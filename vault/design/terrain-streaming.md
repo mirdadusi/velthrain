@@ -9,6 +9,12 @@ status: active
 
 [DD-054](../requirements/DD-054-streaming.md) requires continuous ground during exploration. The first live frame after a crossing must draw the ground under the mage even if the device worker has never replied. Startup and a map preview have time to accept prepared buffers before falling back to the same calculations locally.
 
+## Walking across a tile boundary
+
+A two-metre replan can reveal a single missing square just beyond the visible ring. Starting even one local slice claims the square until it finishes. In [the scheduler](../../src/render/terrain-cache.js), offer that hidden square to the worker before calling the local builder. Only a pending request at 46 m or farther can defer work, for at most four frames. Recheck distance each frame. If the tile becomes visible, the worker is unavailable or the wait expires, render from ready buffers or use the existing foreground path. Keep the same terrain density and cache size.
+
+The [straight walking test](../../tests/terrain-cache.test.js) compares visible squares frame by frame and counts actual local builds. [Follow-up measurements](../evidence/walking-and-loot.md) separate worker availability from real device speed.
+
 ## What stays in the scene
 
 The [cache](../../src/render/terrain-cache.js) reserves the full 56 m catchment before explicit destinations and then common waystones. It holds at most 42 finished meshes including hidden ones. Count distances from the nearest point of each 24 m square to the last planned position. Replan on travel selection or when either horizontal coordinate changes by more than 2 m. The [renderer](../../src/render/realm.js) releases both the ground and its river geometry on eviction.

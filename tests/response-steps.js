@@ -1,9 +1,45 @@
 import assert from 'node:assert/strict'
 import { adaptiveGraphics } from '../src/client/mobile-runtime.js'
-import { castPreview } from '../src/client/prediction.js'
+import { castPreview, motionPrediction } from '../src/client/prediction.js'
+import { diagnosticTiming } from '../src/client/diagnostic-report.js'
 import { acceptInput, inputForStep } from '../src/server/realm-input.js'
 
 export const responseSteps = {
+  'the same eastward walk on the client and the host'(c) {
+    c.walk = motionPrediction()
+    c.receive = (time, ack, now) => c.walk.snapshot({
+      time, players: { me: { id: 'me', hp: 100, x: time * 5.8, z: 0, yaw: Math.PI / 2 } },
+    }, 'me', ack, now)
+    c.receive(0, 0, 0)
+    const first = c.walk.sent({ x: 1 }, 0)
+    c.receive(.1, first, 100)
+    c.ack = c.walk.sent({ x: 1 }, 166)
+    c.receive(.2, c.ack, 200)
+    c.receive(.3, c.ack, 300)
+  },
+  'a world update arrives after a 250 ms gap'(c) {
+    const next = c.walk.sent({ x: 1 }, 333)
+    c.walk.sent({ x: 1 }, 500)
+    c.receive(.4, next, 550)
+  },
+  'the displayed mage continues forward during correction'(c) {
+    const first = c.walk.position(550).x
+    assert.ok(c.walk.position(600).x > first)
+  },
+  'two long gaps between world updates'(c) {
+    c.timing = diagnosticTiming()
+    c.timing.received(0, 1)
+  },
+  'the game submits frames throughout only the first gap'(c) {
+    for (let t = 20; t < 340; t += 20) c.timing.rendered(t)
+    c.timing.received(340, 1.05)
+    c.timing.received(600, 1.35)
+  },
+  'the optional report distinguishes the gaps without recording player input'(c) {
+    const timing = c.timing.snapshot()
+    assert.equal(timing.gaps, 2)
+    assert.deepEqual(timing.gapDetail, { over300: 1, framesKeptUp: 1, smallStep: 1 })
+  },
   'a mage holding the stick east'(c) {
     c.peer = {input:{}, actions:[]}
     acceptInput(c.peer, {x:1, z:0}, 0)

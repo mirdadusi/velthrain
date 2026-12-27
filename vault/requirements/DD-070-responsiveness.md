@@ -20,6 +20,16 @@ Scenario: Moving through a touch command
   When the touch Ultimate arrives without movement axes
   Then walking continues until the original lease expires
 
+Scenario: An online mage walks east during a late update
+  Given the same eastward walk on the client and the host
+  When a world update arrives after a 250 ms gap
+  Then the displayed mage continues forward during correction
+
+Scenario: Distinguish delayed updates from an interrupted game loop
+  Given two long gaps between world updates
+  When the game submits frames throughout only the first gap
+  Then the optional report distinguishes the gaps without recording player input
+
 Scenario: An unavailable spell
   Given a local spell gesture awaiting approval
   When the server acknowledges the input without a cast
@@ -43,6 +53,8 @@ Scenario: Two ice spikes overlap the mage near Veilfall
 
 ## Decisions
 
+[Walking through delayed updates](../design/sustained-play.md#walking-through-delayed-updates) and [reading the gap counters](../guide/diagnostic-reports.md#walking-and-world-updates) cover local movement, collision and the limit on replay. Keep the optional report independent of the detailed local profiler.
+
 [Rendering budget and exceptions](../design/spell-work.md) keep all 24 Winter Crown spikes, their timing and the cyan school tint. Blend translucent facets over the scene at a maximum of 38% opacity per face. Keep the time dial and common cast cues luminous.
 
 [Schedule the school portrait](../design/school-portrait.md) independently from gameplay and admissions.
@@ -56,6 +68,8 @@ Scenario: Two ice spikes overlap the mage near Veilfall
 [Controls](../../src/client/controls.js) · [Local prediction](../../src/client/prediction.js) · [Server input](../../src/server/realm-input.js) · [Frame controller](../../src/client/mobile-runtime.js)
 
 ## Verification
+
+[Timing aggregates](../../tests/diagnostic-report.test.js) · [Deferred public and party messages](../../tests/diagnostics-browser.mjs) · [Follow-up checks](../evidence/walking-and-loot.md)
 
 [0.34.5 device and rendering checks](../evidence/viewport-0345.md)
 

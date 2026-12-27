@@ -9,6 +9,16 @@ status: active
 
 Use [DD-050](../requirements/DD-050-displays.md) for graphics choices, [DD-054](../requirements/DD-054-streaming.md) for travel and [DD-070](../requirements/DD-070-responsiveness.md) for input. Compare against the [one-minute tablet route](../guide/frame-time.md#measure-one-minute-on-a-tablet) on real hardware when available.
 
+## Walking through delayed updates
+
+The [local walking predictor](../../src/client/prediction.js) replays unacknowledged movement in steps of at most 25 ms from the latest confirmed position. A late packet can leave the displayed mage ahead of the rebuilt pose. Paying back that distance in 85 ms could move the mage and follow camera backwards while the stick was held forward.
+
+For a correction shorter than one metre, project the old display offset onto the last server displacement. Multiply that fraction by twice the elapsed server time to spread the adjustment over roughly twice the lead time. Clamp the duration to 85–300 ms. A stop, reversal or stationary sample keeps the quick correction. If the displayed offset would end inside an obstacle, seven bisections limit it to walkable ground. A correction of a metre or more accepts the authoritative position immediately.
+
+Cap both the prediction horizon and the lifetime of a movement command at 300 ms. When the last command expires, freeze the start of replay too. Otherwise the sliding window can undo a turn. A longer interruption can still stop visible movement until a new sample arrives. The server decides actual movement, pickups, hits and rewards.
+
+Use the [repeatable delay cases](../../tests/responsiveness.test.js) and [optional counters](../guide/diagnostic-reports.md#walking-and-world-updates) together. The [walking evidence](../evidence/walking-and-loot.md) distinguishes delayed world updates from slow rendering.
+
 ## Reproduce a session
 
 From the game checkout, use an existing production build or run `npm run build` after the disk check. The [travel profiler](../../tests/travel-profile.mjs) accepts a local production directory after the mode. Leave `ROUNDS`, `FIXED_QUALITY`, `MAP_HOLD_MS` and `WEBKIT_BIN` unset. Each command launches a fresh Chromium process, one loopback server and a synthetic mage. No account is created on a public server. Run one command at a time on an otherwise idle machine.

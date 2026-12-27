@@ -47,6 +47,7 @@ import { passerby, streetPeople } from './world/streets.js'
 import './client/styles/base.css'
 import './client/gamepad.css'
 import { frameReport } from './client/frame-report.js'
+import { lootLabel } from './client/loot-label.js'
 import { localProfile } from './client/local-profile.js'
 import { diagnosticTiming, snapshot as diagnosticSnapshot } from './client/diagnostic-report.js'
 import { diagnosticPanel, mountDiagnostics } from './client/diagnostic-ui.js'
@@ -1484,16 +1485,18 @@ function listen(ws, url, citizen, deadline) {
       play(m.world, m.id, m.code)
     }
     if (m.type === 'state') {
-      if (state.loading || document.hidden || state.panel) timing.pause()
-      else {
-        const received = performance.now()
-        timing.received(received)
-        if (profile.running) profile.received(received)
-      }
+      const received = state.loading || document.hidden || state.panel ? undefined : performance.now()
       const prev = self(),
         before = state.world
       decodeEffects(m)
       m.world = readState(before, m, state.me)
+      // Use the time at receipt with the reconstructed clock for both the
+      // public realm and invitation parties, including sparse field updates.
+      if (received === undefined) timing.pause()
+      else {
+        timing.received(received, m.world.time)
+        if (profile.running) profile.received(received)
+      }
       state.world = m.world
       motion.snapshot(m.world, state.me, m.ack, performance.now())
       anticipation.receive(m.ack, m.events, state.me)
@@ -2212,7 +2215,7 @@ function hud() {
       ? tr('game.leftStickMoveHoldRtAuto')
       : tr('game.wasdMoveHold1AutoCast')
     : ''
-  put('#hint', tip)
+  put('#hint', drop ? lootLabel(drop, w.time, tip) : tip)
   show('#hint', !interact && !!tip && $('#tip').hidden)
   if (performance.now() - mapAt > (graphics.mobile && graphics.quality < 1 ? 150 : 75)) {
     const f = FALLS[fallAt(p)]
@@ -2313,6 +2316,7 @@ function frame(now) {
   }
   if (!state.panel) {
     const finished = performance.now()
+    if (online()) timing.rendered(finished)
     sample?.finish(finished)
     performanceReport.submitted(finished - began, state.view.renderInfo,
       drawingBuffer.width, drawingBuffer.height, weatherQuality(graphics))

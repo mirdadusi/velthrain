@@ -1,5 +1,39 @@
 import { advanceWalking } from '../core/sim.js'
 import { isFighter } from '../core/siege.js'
+import { walkable } from '../world/land.js'
+
+// A late packet can place the walker ahead of the new projection. Removing
+// that lead in a fixed 85 ms can reverse the camera. Spend at most half the
+// observed forward speed on the correction, within the prediction window.
+function settleTime(previous, current, input, dx, dz) {
+  const x = current.x - previous.x, z = current.z - previous.z
+  const distance2 = x * x + z * z
+  if (distance2 < 1e-8 || input.x * x + input.z * z <= 0) return 85
+  const ahead = (dx * x + dz * z) / distance2
+  const intervalMs = (current.stamp - previous.stamp) * 1000
+  return Math.max(85, Math.min(300, 2 * intervalMs * ahead))
+}
+
+function blendPosition(pose, correction, elapsed) {
+  const weight = 1 - elapsed / correction.duration
+  if (weight <= 0) return
+  const dx = correction.x * weight, dz = correction.z * weight
+  if (!dx && !dz) return
+  // Replay already respects contact. Limit the visual offset too, so the
+  // camera never carries the displayed mage into a wall while settling.
+  let scale = 1
+  if (!walkable(pose.x + dx, pose.z + dz)) {
+    let high = 1
+    scale = 0
+    for (let i = 0; i < 7; i++) {
+      const mid = (scale + high) / 2
+      if (walkable(pose.x + dx * mid, pose.z + dz * mid)) scale = mid
+      else high = mid
+    }
+  }
+  pose.x += dx * scale
+  pose.z += dz * scale
+}
 
 // Rebuild only the local walking pose from a confirmed server sample and
 // the unacknowledged stick history. Times on this side are monotonic ms.
@@ -24,11 +58,14 @@ export function motionPrediction() {
     if (!base || disabled || (!confirmed && !queue.length)) return
     // Freeze the bounded projected position on a stalled link. Falling
     // back to the last received coordinates here would visibly rewind.
-    now = Math.min(now, base.received + 300)
+    now = Math.max(base.received, Math.min(now, base.received + 300))
     const {x,z,yaw,stamp,received} = base
     // Display the acknowledged jump on this same bounded local timeline.
     Object.assign(pose, {x,z,yaw,time:stamp+Math.max(0, now-received+lead)/1000})
-    let cursor = Math.max(now - 300, Math.min(received - lead, queue[0]?.at ?? Infinity))
+    // Once the last input expires, stop sliding the replay window. Moving
+    // only its start would undo already displayed steps on a stalled link.
+    const replayEnd = Math.min(now, (queue.at(-1) ?? confirmed).at + 300)
+    let cursor = Math.max(replayEnd - 300, Math.min(received - lead, queue[0]?.at ?? Infinity))
     const start = cursor
     function apply(input, until) {
       if (input && (input.x || input.z)) {
@@ -47,12 +84,8 @@ export function motionPrediction() {
       apply(previous, Math.min(command.at, now))
       previous = command
     }
-    apply(previous, now)
-    if (correction) {
-      const weight = Math.max(0, 1 - (now - received) / 85)
-      pose.x += correction.x * weight
-      pose.z += correction.z * weight
-    }
+    apply(previous, replayEnd)
+    if (correction) blendPosition(pose, correction, now - received)
     return pose
   }
   function snapshot(world, id, applied, now) {
@@ -81,13 +114,17 @@ export function motionPrediction() {
         lead += (estimate - lead) * .35
       }
     }
+    const previous = base
     correction = undefined
     base = {id,x,z,yaw,stamp,received:now}
     if (prior) {
       const next = position(now)
       if (!next) return
       const dx = oldX - next.x, dz = oldZ - next.z
-      if (dx * dx + dz * dz < 1) correction = {x:dx, z:dz}
+      if (dx * dx + dz * dz < 1) {
+        const duration = settleTime(previous, base, queue.at(-1) ?? confirmed, dx, dz)
+        correction = { x: dx, z: dz, duration }
+      }
     }
     // Return to the ordinary track once stopped and settled.
     if (!queue.length && confirmed && !confirmed.x && !confirmed.z &&

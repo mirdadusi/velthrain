@@ -4,25 +4,34 @@ import { mirethAir } from '../expeditions/mireth/mireth-air.js'
 import { avaraZone, windAt } from '../expeditions/avara/avara-plan.js'
 import { lethraZone, eclipseAt } from '../expeditions/lethra/lethra-plan.js'
 import { dhoramZone, flashTimes, STORM_SECONDS } from '../expeditions/dhoram/dhoram-plan.js'
-import { selkaZone, waterPhase } from '../expeditions/selka/selka-plan.js'
+import { selkaZone, SURGE_SECONDS, waterPhase } from '../expeditions/selka/selka-plan.js'
 import { northZone } from '../expeditions/norrveil/norrveil-plan.js'
 import { inOrsava } from '../expeditions/orsava/orsava-plan.js'
 import { solarHour, worldDay } from '../core/almanac.js'
 
-// These fronts run on realm time. Weather continues consistently across reconnects.
+// One row per front, with an optional alternate sky for even realm days.
+// Each realm hour lasts 30 seconds. Keep the 21:00 blood moon on its own clock.
 const fronts = [
   [0, 'fog'],
   [3, 'snow'],
-  [5, 'fog'],
-  [7, 'clear'],
-  [9, 'rain'],
-  [11, 'storm'],
-  [13, 'clear'],
-  [15, 'rain'],
-  [17, 'clear'],
-  [19, 'fog'],
+  [6, 'clear', 'rain'],
+  [9, 'rain', 'storm'],
+  [12, 'storm', 'clear'],
+  [15, 'clear', 'rain'],
   [21, 'blood'],
 ]
+const FADE = 20
+const ease = t => t * t * (3 - 2 * t)
+
+function localFront(index, even, dry, river, bridge) {
+  const [, base, alternate] = fronts[index]
+  const sky = even && alternate ? alternate : base
+  if (sky === 'blood') return sky
+  if (dry) return 'clear'
+  if (river && sky === 'snow') return 'rain'
+  if (bridge && (sky === 'storm' || sky === 'snow')) return 'fog'
+  return sky
+}
 export const skyNames = {
   clear: 'Fair skies',
   rain: 'Rain',
@@ -51,16 +60,12 @@ function snowLine(p) {
 
 export function climate(w, p) {
   const h = solarHour(w)
-  const k = fronts.findLastIndex(([hour]) => h >= hour),
-    [from, base] = fronts[k]
+  const k = fronts.findLastIndex(([hour]) => h >= hour)
+  const from = fronts[k][0]
   const until = fronts[k + 1]?.[0] ?? 24
-  let kind = base
-  if (h >= 7 && h < 19 && worldDay(w) % 2 === 0)
-    kind = { clear: 'rain', storm: 'clear', rain: 'storm' }[kind] ?? kind
-  if (p && inOrsava(p.x) && kind !== 'blood') kind = 'clear'
-  if (p && selkaZone(p.x) === 0 && kind !== 'blood') {
-    if (kind === 'snow' || waterPhase(w.time) !== 'low') kind = 'rain'
-  }
+  const even = worldDay(w) % 2 === 0
+  const dry = p && inOrsava(p.x), river = p && selkaZone(p.x) === 0, bridge = p && dhoramZone(p.x) === 0
+  let kind = localFront(k, even, dry, river, bridge)
   if (p && othrysZone(p.x) === 0) {
     const { t } = starfallAt(w.time)
     const glow = Math.max(0, Math.min(1, (t - 132) / 12, (180 - t) / 5))
@@ -82,7 +87,7 @@ export function climate(w, p) {
     const phase = Math.min(1, progress * 8, (1 - progress) * 8)
     return { kind: 'clear', intensity: 0, until, strike: 0, flash: 0, eclipse: phase * phase * (3 - 2 * phase) }
   }
-  if (p && dhoramZone(p.x) === 0) {
+  if (bridge) {
     // Bridge lamps and lightning strikes use the same timeline as damage.
     // Avoid a false flash from the generic 13-second weather cycle.
     const t = w.time % STORM_SECONDS
@@ -92,19 +97,46 @@ export function climate(w, p) {
       const intensity = Math.min(1, (t - first + 8) / 5, (last + 6 - t) / 4)
       return { kind: 'storm', intensity, until, strike, flash: Math.exp(-strike * 5.2) }
     }
-    if (kind === 'storm' || kind === 'snow') kind = 'fog'
   }
-  const age = (h - from) * 30
-  let intensity = kind === 'clear' ? 0 : Math.min(1, age / 5, (until - h) * 6)
-  const cold = kind === 'blood' ? 0 : snowLine(p)
+  const age = (h - from) * 30, left = (until - h) * 30
+  const edge = Math.min(age, left)
+  let intensity = kind === 'clear' ? 0 : 1
   let mix
+  if (edge < FADE && intensity) {
+    const adjacent = (k + (age < left ? -1 : 1) + fronts.length) % fronts.length
+    const other = localFront(adjacent, even, dry, river, bridge)
+    if (kind === 'blood' || other === 'blood' || other === 'clear') {
+      // Never show ashes outside the moon or carry rain into a clear interval.
+      intensity = ease(edge / FADE)
+    } else if (kind !== other) {
+      // A shared 40-second handover, including rain turning into thunder.
+      const share = ease(.5 + .5 * edge / FADE)
+      mix = { [kind]: share, [other]: 1 - share }
+    }
+  }
+  if (river && kind !== 'blood' && waterPhase(w.time) !== 'low') {
+    // Let Selka's local shower follow the rise and retreat of the water.
+    const tide = w.time % SURGE_SECONDS
+    const surge = ease(Math.min(1, (tide - 75) / 15, (SURGE_SECONDS - tide) / 15))
+    const rain = surge * ease(Math.min(1, h * 30 / FADE, (21 - h) * 30 / FADE))
+    mix ??= { [kind]: intensity }
+    for (const sky in mix) mix[sky] *= 1 - rain
+    mix.rain = (mix.rain ?? 0) + rain
+    intensity += (1 - intensity) * rain
+    if (rain > .5) kind = 'rain'
+  }
+  const cold = kind === 'blood' ? 0 : snowLine(p)
   if (cold > 0) {
     // The local snowfall continues through lowland front changes. Only
     // the blood moon displaces it, with a five-second fade at either end.
     const snow = cold * Math.min(1, h * 6, (21 - h) * 6)
-    const lowland = intensity * (1 - cold)
-    intensity = lowland + snow
-    if (cold < 1 && kind !== 'snow') mix = { [kind]: lowland, snow }
+    if (cold === 1) mix = undefined
+    else {
+      mix ??= { [kind]: intensity }
+      for (const sky in mix) mix[sky] *= 1 - cold
+      mix.snow = (mix.snow ?? 0) + snow
+    }
+    intensity = intensity * (1 - cold) + snow
     if (cold > .5) kind = 'snow'
   }
   const strike = (w.time + 3) % 13

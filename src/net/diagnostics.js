@@ -43,12 +43,17 @@ const interval = exact({
   loop: value => typeof value === 'number' && value >= 0 && value <= 60000 && Number.isInteger(value * 10),
   draws: int(0, 1000000), triangles: int(0, 1000000000), width: size, height: size, effects,
 })
+const gapCount = int(0, 126144000)
+const timingFields = { startupMs: duration, rendererMs: duration, longestGapMs: duration, gaps: gapCount }
+const timing = exact(timingFields)
+const gapDetail = exact({ over300: gapCount, framesKeptUp: gapCount, smallStep: gapCount })
+const detailedTiming = exact({ ...timingFields, gapDetail })
 const schema = exact({
   version: oneOf(1), issue: oneOf(...diagnosticIssues),
   game: text(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/),
   shell: text(/^(Web|(Android|iOS) \d{1,4}\.\d{1,4}(\.\d{1,4})?)$/),
   revision: text(/^(dev|[\w-]{8})$/), mode: oneOf('menu', 'solo', 'online'),
-  timing: exact({ startupMs: duration, rendererMs: duration, longestGapMs: duration, gaps: int(0, 126144000) }),
+  timing: data => timing(data) || detailedTiming(data),
   graphics, session: data => data === null || ((session(data) || sessionWithMenu(data)) && data.p95 <= data.p99),
   timeline: data => Array.isArray(data) && data.length <= 60 &&
     data.every(row => interval(row) && row.worst <= row.ms && row.stalls <= row.frames),
@@ -56,6 +61,8 @@ const schema = exact({
 
 export function validReport(data) {
   if (!schema(data)) return false
+  const { gaps, gapDetail } = data.timing
+  if (gapDetail && (data.mode !== 'online' || !gaps || Object.values(gapDetail).some(n => n > gaps))) return false
   return data.mode === 'menu'
     ? data.session === null && data.timeline.length === 0
     : data.session !== null

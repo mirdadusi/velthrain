@@ -81,11 +81,12 @@ async function check(touch) {
     assert.ok(Math.max(...rgb) > 10 && Math.min(...rgb) < 220, 'blank image ' + rgb)
     return rgb
   }
-  await paint([0], 'fog')
+  await paint([0], 'clear')
+  await paint([565], 'fog')
   await paint([35], 'clear')
   const rain = await paint([103], 'rain')
-  const storm = await paint([151], 'storm')
-  const bolt = await paint([166.04], 'storm')
+  const storm = await paint([187], 'storm')
+  const bolt = await paint([192.04], 'storm')
   assert.ok(bolt[2] > storm[2], 'lightning must illuminate the scene')
   const blood = await paint([452], 'blood')
   assert.ok(blood[0] > blood[2] && blood[0] / blood[2] > rain[0] / rain[2])
@@ -105,7 +106,7 @@ async function check(touch) {
     assert.deepEqual(frame.instances, [4185])
   }
   assert.ok(delta < 2, 'The scenery jumped when the weather label changed')
-  await paint([166, CAVES[0].cx, 17], 'storm')
+  await paint([190, CAVES[0].cx, 17], 'storm')
   await paint([103, 0, 0, 1, true], 'rain')
   await paint([452, 0, 0, 0.75], 'blood')
   await paint([35, 26, -139, 2], 'clear')

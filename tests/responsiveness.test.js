@@ -59,6 +59,8 @@ test('a button-only Ultimate preserves movement just like a keyboard command and
 
 import { motionPrediction, castPreview } from '../src/client/prediction.js'
 import { advanceWalking } from '../src/core/sim.js'
+import { actorRadius, walkable } from '../src/world/land.js'
+import { contactRoute } from './contact-route.js'
 import { withAck } from '../src/server/realm-input.js'
 import { present } from '../src/render/presentation.js'
 import { liftAt } from '../src/core/leap.js'
@@ -77,6 +79,89 @@ test('sequenced movement acknowledges only the input used for the tick and only 
 
 const scene = (time=0, x=0, attrs={}) => ({
   time, players:{me:Object.freeze({id:'me',x,z:0,yaw:0,hp:100, ...attrs})}
+})
+
+// One walker, filtered 30 Hz inputs, 20 Hz host, 10 or 20 Hz snapshots. Delay
+// a packet, then deliver the following packets in order.
+function delayedWalk(gap, stick, origin = { x: 0, z: 0 }, delayed = 4, interval = 100) {
+  const motion = motionPrediction(), send = controlChannel()
+  const peer = { input: {}, actions: [] }, player = { ...origin }
+  const pending = [], frames = []
+  let delivery = 0
+  motion.snapshot(scene(0, player.x, { z: player.z }), 'me', 0, 0)
+  for (let ms = 0; ms <= 750; ms++) {
+    if (ms % 33 === 0) {
+      const input = { ...stick, cast: -1 }
+      if (send(input, ms)) acceptInput(peer, { ...input, seq: motion.sent(input, ms) }, ms)
+    }
+    if (ms && ms % 50 === 0) {
+      const input = inputForStep(peer, ms)
+      advanceWalking(player, input, .025, (ms - 25) / 1000)
+      advanceWalking(player, input, .025, ms / 1000)
+      if (ms % interval === 0) {
+        delivery = ms === delayed * interval ? delivery + gap : Math.max(ms, delivery + 25)
+        pending.push({ at: delivery, world: scene(ms / 1000, player.x, { z: player.z }), ack: peer.ack })
+      }
+    }
+    if (pending[0]?.at === ms) {
+      const { world, ack } = pending.shift()
+      motion.snapshot(world, 'me', ack, ms)
+    }
+    if (ms % 10 === 0) frames.push({ ...motion.position(ms) })
+  }
+  return frames
+}
+
+test('one walking mage keeps moving forward across delayed snapshots and ordered bursts', () => {
+  // Cover a quiet realm and the lower update rate used for a crowd.
+  for (const interval of [50, 100]) for (const at of [300, 400]) {
+    for (const gap of [interval, 199, 230, 250, 275, 299]) for (const speed of [1, .3]) {
+      const poses = delayedWalk(gap, { x: speed, z: 0 }, undefined, at / interval, interval)
+      for (let i = 1; i < poses.length; i++) {
+        const step = poses[i].x - poses[i - 1].x
+        assert.ok(step > .02 * speed, `interval ${interval}, gap ${gap} ms, stick ${speed}, t=${10 * i} ms, step ${step}`)
+      }
+    }
+  }
+})
+
+test('a 330 ms delivery gap holds the last bounded projection until the host resumes', () => {
+  const frames = delayedWalk(330, { x: 1, z: 0 })
+  assert.ok(frames[60].x > frames[55].x)
+  assert.deepEqual(frames[61], frames[60])
+  assert.deepEqual(frames[62], frames[60])
+  assert.ok(frames[70].x > frames[60].x)
+})
+
+test('a late walking correction cannot push the displayed mage into a Rookhaven wall', () => {
+  const wall = contactRoute().find(item => item.type === 'house')
+  const limit = wall.z - wall.r - actorRadius
+  const frames = delayedWalk(250, { x: 0, z: 1 }, { x: wall.x, z: limit - 3.2 })
+  for (const pose of frames) {
+    assert.ok(walkable(pose.x, pose.z))
+    assert.ok(pose.z <= limit)
+  }
+  assert.ok(Math.abs(frames.at(-1).z - limit) < .001)
+})
+
+test('after a delayed acknowledgement a turn or release settles and a stale link stays bounded', () => {
+  for (const z of [0, 1]) {
+    const motion = motionPrediction()
+    motion.snapshot(scene(), 'me', 0, 0)
+    const walk = motion.sent({ x: 1 }, 0)
+    const turn = motion.sent({ x: 0, z }, 200)
+    motion.snapshot(scene(.1, .58), 'me', walk, 250)
+    motion.snapshot(scene(.2, 1.16), 'me', turn, 300)
+    const settled = motion.position(390)
+    if (!z) assert.ok(!settled || (settled.x === 1.16 && settled.z === 0))
+    else {
+      assert.equal(settled.x, 1.16)
+      assert.ok(settled.z > 0)
+      const stopped = motion.position(500).z
+      assert.equal(motion.position(600).z, stopped)
+      assert.equal(motion.position(1000).z, stopped)
+    }
+  }
 })
 
 test('walking predicts before the first acknowledgement, replays a turn and settles with the server', () => {

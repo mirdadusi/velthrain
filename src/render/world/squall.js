@@ -57,11 +57,17 @@ export function precipitation(scene) {
         float flake=step(0.,edge);
         float dust=flake+ash;
         float phase=clock*(1.1 + drop.z*.41)+drop.w*325.;
-        vec2 drift=vec2(1.63,.69)+vec2(2.6,.6)*force*(1.-flake);
+        vec2 drift=vec2(1.63,.69);
+        vec2 gust=vec2(2.6,.6)*force*(1.-dust);
         float speed=mix(13.7+5.6*drop.w,1.14+drop.w*1.1,dust);
         vec3 motion=vec3(drift.x, mix(-speed,.39+drop.w,ash), drift.y);
         vec3 size=vec3(34.,17.,34.);
         vec3 p=drop.xyz * size + clock*motion;
+        // Only the current fall feels the gust. Multiplying a changing
+        // wind by the whole session clock would fling drops sideways.
+        float fall=mod(eye.y+8.5-p.y,17.)/speed;
+        p.xz+=gust*fall;
+        motion.xz+=gust;
         p.xz+=dust*vec2(sin(phase), cos(phase*.93))*.45;
         vec3 d=mod(p-eye+size*.5,size)-size*.5;
         p=eye+d;
@@ -113,7 +119,7 @@ export function precipitation(scene) {
     uniforms.strength.value = intensity - rain * .17 + (air.flash ?? 0) * effects.flash * .21
     uniforms.snow.value = 4370 * snow / mass
     uniforms.ash.value = Number(blood > 0)
-    uniforms.force.value = Number(storm > 0)
+    uniforms.force.value = storm / (rain + storm || 1)
     uniforms.pixelWidth.value = 1.09 / (innerHeight * Math.min(devicePixelRatio, quality))
   }
 }

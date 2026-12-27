@@ -36,6 +36,27 @@ try {
   page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/diagnostics')) posts.push(r) })
   await page.context().addCookies([{ name: 'test', value: 'sampleSecret', url: origin }])
   await page.addInitScript(() => {
+    // Hold one ordered batch while the real game loop continues to render.
+    // The local host still advances and acknowledges the same inputs.
+    window.WebSocket = class extends window.WebSocket {
+      set onmessage(handler) {
+        if (!handler) { super.onmessage = handler; return }
+        let held
+        super.onmessage = event => {
+          if (held) { held.push(event); return }
+          if (!window.delayNextUpdate || JSON.parse(event.data).patch?.v !== window.delayNextUpdate)
+            return handler.call(this, event)
+          window.delayNextUpdate = false
+          held = [event]
+          setTimeout(() => {
+            for (const queued of held) handler.call(this, queued)
+            held = undefined
+            window.batchDelivered = true
+          }, 350)
+        }
+      }
+      get onmessage() { return super.onmessage }
+    }
     // Keep host clipboards untouched and verify that copying is user-initiated.
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
       writeText: async text => { window.copiedReport = text },
@@ -55,6 +76,10 @@ try {
     assert.match(await page.innerText('#heading'), safari ? /Game diagnostics/ : /Diagnostika hry/)
   }
   const snapshot = () => page.textContent('#diagnosticPayload')
+  const delayUpdate = async version => {
+    await page.evaluate(v => { window.delayNextUpdate = v }, version)
+    await page.waitForFunction(() => window.batchDelivered)
+  }
   const noOverflow = async () =>
     assert.ok(await page.locator('#panel').evaluate(el => el.scrollWidth <= el.clientWidth + 1))
   const quit = () => page.click('.diagnostic [data-do=back]')
@@ -94,7 +119,11 @@ try {
   await page.click('#accountForm button')
   await page.waitForSelector('#heroName')
   await page.waitForSelector('#loading', { state: 'hidden' })
-  await page.waitForTimeout(2250)
+  await page.waitForTimeout(1150)
+  await page.keyboard.down('d')
+  await delayUpdate(2)
+  await page.keyboard.up('d')
+  await page.waitForTimeout(800)
   await report()
   await page.selectOption('#diagnosticIssue', 'graphics')
   await page.click('.diagnostic summary')
@@ -113,6 +142,7 @@ try {
   assert.equal(data.issue, 'graphics')
   assert.ok(data.timeline.length >= 2 && data.timeline.at(-1).triangles > 0)
   assert.ok(data.timing.rendererMs > 0 && data.timing.longestGapMs > 0)
+  assert.ok(data.timing.gapDetail.over300 >= 1)
   assert.ok(data.session.seconds >= 2)
   assert.ok(data.session.menu.responses >= 1)
   assert.ok(data.session.menu.longestFrameMs > 0)
@@ -138,12 +168,28 @@ try {
   assert.ok(!headers.referer?.includes('sampleSecret'))
   assert.deepEqual(JSON.parse(review('json', id)).report, data)
   assert.ok(review('show', id).includes('triangles'))
+  assert.ok(review('show', id).includes('gaps >300 ms'))
   assert.equal(await page.isVisible('#diagnosticActions'), false)
   review('delete', id)
   assert.deepEqual(readdirSync(join(dir, 'diagnostics')), [])
   await quit()
   await page.click('#panel [data-do=done]')
   assert.equal(await page.isVisible('#panel [data-do=settings]'), true)
+
+  // Invitation parties send clock changes inside v3 field deltas. A delay
+  // between those packets must appear in the preview without submitting it.
+  await page.goto(origin + '/?online=1')
+  await page.check('#conduct')
+  await page.click('[data-do=create]')
+  await page.waitForSelector('#heroName')
+  await page.waitForSelector('#loading', { state: 'hidden' })
+  await page.waitForTimeout(1150)
+  await delayUpdate(3)
+  await report()
+  const party = JSON.parse(await snapshot())
+  assert.equal(party.mode, 'online')
+  assert.ok(party.timing.gapDetail?.over300 >= 1)
+  assert.equal(posts.length, 1)
   await page.close()
 
   const solo = await browser.newPage({ viewport: { width: 1280, height: 800 } })

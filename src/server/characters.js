@@ -1,4 +1,5 @@
 import { mageLook } from '../core/lineage.js'
+import { placeGroundDrop } from '../core/ground-loot.js'
 import { join, resumeHero, validDrop } from '../core/sim.js'
 import { regionKeys } from '../expeditions/regions.js'
 import { acceptableContent } from './moderation.js'
@@ -118,7 +119,7 @@ export function chooseCharacter(room, hash, data, capacity, checkpoint) {
   if (switching && entry.hero.markUntil > world.time) hero.markUntil = entry.hero.markUntil
   hero.leap = null
   const drops = create ? [] : selected.drops
-  next.drops.push(...drops)
+  for (const drop of drops) placeGroundDrop(next, drop)
   if (switching) {
     const previous = { slot: activeSlot(entry), hero: entry.hero, drops: entry.drops, cycle: entry.cycle }
     const bench = [...(entry.bench ?? []).filter((other) => other !== selected), previous]

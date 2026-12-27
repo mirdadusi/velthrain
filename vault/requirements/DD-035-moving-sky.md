@@ -37,9 +37,21 @@ Scenario: Keep snow through a distant front change
   Given a mage in Norrveil at the turn of a lowland storm
   When the lowland rain gives way to thunder
   Then the snow stays at full strength until the blood moon approaches
+
+Scenario: Travel through a longer weather front
+  Given a traveller on the open Vale road
+  When two full realm days pass in one-second steps
+  Then ordinary weather lasts at least ninety seconds and fog covers only three hours per day
+
+Scenario: Keep rain through a storm front
+  Given a traveller on the open Vale road
+  When two full realm days pass in one-second steps
+  Then rain rolls into thunder without a break in the downpour
 ```
 
 ## Decisions
+
+Follow [the Vale forecast](../design/moving-sky.md#longer-forecasts-and-a-clearer-road). Give a fresh world a clear morning, ease changes into daylight or night and keep the terrain boundary hidden. In a landscape view with an 8–35 m clear range, full fog should start beyond 5.5 m and become opaque beyond 29 m. Preserve the 12-minute day, moon damage, local warnings and scheduled encounters.
 
 Preserve the seeded 256 × 256 cloud and surface map byte for byte while preparing it once for all materials. One atmospheric mist tint must follow the lit scene, while each wisp keeps its own motion and opacity. Skip unused mist work indoors and under Minimal weather. Switching back to Full must immediately restore every visible layer at its current position. Keep the Mireth spore warning independent.
 

@@ -155,11 +155,14 @@ try {
           // Inspect the live draw list at ten-degree intervals in Rookhaven,
           // then go through the cathedral door and repeat inside the nave.
           const { BUILDINGS } = await import('/src/world/houses.js')
+          const { walkable } = await import('/src/world/land.js')
+          const cathedral = BUILDINGS[0]
           metrics.routes = []
           orbit = true
           for (const [location, x, z] of [
-            ['street', -29.8, 2.4], ['door', -40, 4.35], ['nave', BUILDINGS[0].cx, 0],
+            ['street', -29.8, 2.4], ['door', cathedral.x, cathedral.z], ['nave', cathedral.cx, 0],
           ]) {
+            if (!walkable(x, z)) throw new Error('Unreachable camera fixture at ' + location)
             Object.assign(hero, { x, z })
             view.center()
             view.vista(true, true)

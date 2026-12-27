@@ -25,10 +25,10 @@ const setup = (level = 20, other = {}) => {
 }
 test('weather follows the same clock, including snow above Frostvein and a moon each evening', () => {
   for (const [time, kind] of [
-    [0, 'fog'],
+    [0, 'clear'],
     [41, 'clear'],
     [95, 'rain'],
-    [148, 'storm'],
+    [190, 'storm'],
     [472, 'blood'],
     [580, 'fog'],
   ]) {

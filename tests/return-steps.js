@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { Group } from 'three'
-import { createWorld, join, step } from '../src/core/sim.js'
+import { advanceTime, createWorld, join, step } from '../src/core/sim.js'
+import { placeGroundDrop } from '../src/core/ground-loot.js'
 import { commitClan, changeClan } from '../src/server/party-store.js'
 import { dormantDrops, packDrops, unpackRoster } from '../src/server/drop-pages.js'
 import { rotateRecovery, matchesRecovery } from '../src/server/account-recovery.js'
@@ -15,6 +16,21 @@ import pkg from '../package.json' with { type: 'json' }
 import cs from '../src/i18n/cs/index.js'
 
 export const returnSteps = {
+  'a mage with a full belt and a newly dropped potion'(c) {
+    c.world = createWorld()
+    c.mage = join(c.world, 'me', 'Mora')
+    c.mage.potions = 5
+    placeGroundDrop(c.world, { id: 'spare', owner: 'me', x: 0, z: 0, slot: 'potion', tier: 0, name: 'Healing Potion' })
+  },
+  'the world clock reaches the two-minute deadline'(c) {
+    advanceTime(c.world, 119.5)
+    assert.equal(c.world.drops[0].id, 'spare')
+    advanceTime(c.world, .5)
+  },
+  'the spare potion is gone and the belt is intact'(c) {
+    assert.equal(c.world.drops.length, 0)
+    assert.equal(c.mage.potions, 5)
+  },
   'the last member of Ravens owns a crown'(c) {
     c.world = createWorld()
     c.hero = join(c.world, 'me', 'Mora')

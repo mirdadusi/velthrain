@@ -9,6 +9,16 @@ status: active
 
 [DD-075](../requirements/DD-075-progress.md) covers the public Vale and private parties. The client can animate a spell immediately. Only the server can settle the outcome. A client entering a room receives the authoritative balances, drops and boss state in its welcome.
 
+## Unclaimed items on the ground
+
+Follow [DD-065](../requirements/DD-065-dormant-loot.md) from [the kill](../../src/core/sim.js) to [ground loot](../../src/core/ground-loot.js). A new weapon, armor piece, potion or scroll receives one absolute deadline of world time plus 120 seconds. Ordinary collection and the public spare-stack cap can remove it earlier. Gold, XP, direct awards and equipped or stored items follow their existing rules.
+
+The host or solo simulation advances its clock and expires drops **before** resolving pickup. A weak map associates each active drop array with a lower bound on its next deadline. Inserting a returning owner's older item brings the bound forward. Removing the earliest item can trigger one early scan. When due, compact in place in award order and recalculate the minimum. A replaced array gets its own bound. No interval timer, per-tick countdown message or full roster scan is needed.
+
+Save the deadline with the item. On restore validate the full record, including ownership, even if a deadline has passed. [Party return](../../src/server/party-store.js) and [character activation](../../src/server/characters.js) exclude stale items when returning a dormant list to the live room. Frozen offline pages may still contain expired records until activation. Legacy untimed items receive their first 120 seconds on activation. Solo pause stops this clock. Rest, catch-up and ongoing online play can advance it.
+
+The [label](../../src/client/loot-label.js) rounds remaining time up in the final 15 seconds. The client waits for the simulation to remove the item. A delayed packet can briefly leave a label onscreen after the host has closed pickup. See [boundary and persistence examples](../../tests/ground-loot.test.js).
+
 ## What failed
 
 Previously [the room loop](../../src/rooms.js) attempted a checkpoint for a rift reward and continued into network delivery even if the write failed. A winner could see the mark, a spectator could see the cooldown and a restarted host could still be fighting the same boss. Ordinary gold and loot could also be visible until the next routine save without ever reaching disk.

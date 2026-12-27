@@ -1,5 +1,13 @@
 # Velthrain Android closed test
 
+## 27 December 2026 · Follow-up awaiting release
+
+Testers described pauses during solo travel on the public realm, long-lived unclaimed loot, frequent weather changes and dense fog. The [candidate](../../vault/evidence/walking-and-loot.md) smooths walking after delayed updates, sends more terrain preparation to the worker, gives ground loot a two-minute lifetime and lengthens the Vale forecast. These changes remain outside the hosted build below.
+
+Once this update is available, walk out of town and along a road for at least two minutes. Turn the camera near a facade. If movement pauses, note whether the camera, rain or other animation keeps moving. Open Settings → Diagnostics to review and optionally send one report. Try the same route at your usual graphics setting. Check a spare potion with a full belt, watch the last 15 seconds and confirm the item disappears. Compare visibility during fog and the transition from rain to thunder.
+
+**Česky.** Po vydání aktualizace vyjděte z města a jděte alespoň dvě minuty po cestě. U budovy otočte kamerou. Pokud se postava zastaví, všimněte si, zda se dál hýbe kamera nebo padá déšť. V nabídce Nastavení → Diagnostika si můžete zprávu prohlédnout a dobrovolně odeslat. S plným opaskem nechte lektvar na zemi a zkontrolujte odpočet posledních 15 sekund. Po dvou minutách má lektvar zmizet. Vyzkoušejte také viditelnost v mlze a přechod z deště do bouřky.
+
 ## 27 December 2026 · Hosted game 0.37.2
 
 **Update available to existing testers.** Play Console showed the closed track active in two countries with build 3200 (Android 0.32.0) listed as the latest release. This [hosted update](../../vault/evidence/qualification-0372.md#hosted-update-for-closed-testers) preserved the Android package, test enrollment and store settings. The installed launcher opens the same game as the browser.

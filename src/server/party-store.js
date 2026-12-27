@@ -1,4 +1,5 @@
 import { mageLook } from '../core/lineage.js'
+import { placeGroundDrop } from '../core/ground-loot.js'
 import { migrateHero } from '../world/geography.js'
 import { INTERIORS } from '../world/places.js'
 // Only the host opens these files. Each party has one atomic checkpoint of its
@@ -454,7 +455,9 @@ export function enterParty(room, data, full) {
         : join(world, hero.id, hero.name, { ...hero, potions: Math.max(3, hero.potions) })
     if (!p) return { error: 'The saved mage could not be loaded.' }
     p.clan = hero.clan ?? null
-    if (cycle === world.cycle) world.drops.push(...drops)
+    if (cycle === world.cycle) {
+      for (const drop of drops) placeGroundDrop(world, drop)
+    }
     return { token, id: p.id, hash }
   }
   if (full) return noSpace

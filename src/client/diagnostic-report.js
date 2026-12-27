@@ -8,23 +8,46 @@ const percentile = value => value === '≥1023' ? 1023 : value
 // gaps describe what the client saw and are never presented as network RTT.
 export function diagnosticTiming() {
   let startupMs = 0, rendererMs = 0, last, longestGapMs = 0, gaps = 0
+  let world, lastFrame, slowFrame, gapDetail
   return {
     ready(ms) { startupMs = duration(ms) },
     prepared(ms) { rendererMs = duration(ms) },
-    pause() { last = undefined },
+    pause() { last = lastFrame = undefined },
     reset() {
-      last = undefined
+      last = lastFrame = undefined
+      gapDetail = undefined
       longestGapMs = gaps = 0
     },
-    received(now) {
+    rendered(now) {
+      if (last === undefined) return
+      if (now - lastFrame > 100) slowFrame = true
+      lastFrame = now
+    },
+    received(now, stamp) {
       if (last !== undefined) {
         const gap = now - last
         longestGapMs = Math.max(longestGapMs, duration(gap))
-        if (gap >= 250) gaps++
+        if (gap >= 250) {
+          gaps++
+          // The two clocks have different origins. Compare intervals only.
+          if (Number.isFinite(stamp) && Number.isFinite(world)) {
+            gapDetail ??= { over300: 0, framesKeptUp: 0, smallStep: 0 }
+            if (gap > 300) gapDetail.over300++
+            if (!slowFrame && now - lastFrame <= 100) gapDetail.framesKeptUp++
+            if (stamp >= world && stamp - world <= .100001) gapDetail.smallStep++
+          }
+        }
       }
       last = now
+      lastFrame ??= now
+      slowFrame = false
+      world = stamp
     },
-    snapshot() { return { startupMs, rendererMs, longestGapMs, gaps } },
+    snapshot() {
+      const result = { startupMs, rendererMs, longestGapMs, gaps }
+      if (gapDetail) result.gapDetail = { ...gapDetail }
+      return result
+    },
   }
 }
 

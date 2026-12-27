@@ -11,6 +11,26 @@ status: active
 
 Stand on the Stillglass causeway and look east. A dark cloud crosses the disc, the paving loses its hard highlight and the amber staff stays readable against the mountain. Turn around. The light on the paving must still come from the east.
 
+## Longer forecasts and a clearer road
+
+[The forecast](../../src/world/climate.js) is a pure function of location and simulation time. The ordinary Vale day has seven periods. A fresh solo world begins at 06:45 on day one. A mage joining a running realm sees its current forecast.
+
+| Realm time | Odd day | Even day |
+| --- | --- | --- |
+| 00:00–03:00 | Fog | Fog |
+| 03:00–06:00 | Snow | Snow |
+| 06:00–09:00 | Clear | Rain |
+| 09:00–12:00 | Rain | Thunderstorm |
+| 12:00–15:00 | Thunderstorm | Clear |
+| 15:00–21:00 | Clear | Rain |
+| 21:00–00:00 | Blood moon | Blood moon |
+
+Each label lasts 90 or 180 seconds. At a clear or blood-moon boundary, ease each active effect in or out over 20 seconds on its own side. For consecutive active fronts, blend the two weights over 40 seconds centred on the boundary. The curve `u²(3 − 2u)` has zero slope at both ends. At noon on day one rain and thunder each have half weight. Their sum stays one. The [rain shader](../../src/render/world/squall.js) applies a changing gust only to the current fall. Multiplying it by the entire animation clock would shift drops abruptly as a long session progresses.
+
+The [panorama](../../src/render/vista.js) scales each outdoor scene's own fog distances. In landscape view with an 8–35 m clear range, full fog now spans 5.6–29.4 m, previously 3.04–22.4 m. Storm and snow also leave more of the road visible. The sky and ground wisps carry less grey. Clear distance, mesh resolution, terrain streaming and the weather preferences stay unchanged. Town skylines, interiors and regional horizons have their own base distances.
+
+[Selka showers](selka.md#one-river-clock) follow the surge. The snow line still applies after combining lowland fronts. The [walking checks](../evidence/walking-and-loot.md) cover the rain handover, visibility and camera views.
+
 ## One frame
 
 1. [Almanac](../../src/core/almanac.js) turns simulation seconds into a realm hour. A fresh world starts at 06:45. One day takes 720 seconds. The phase travels through π radians from 06:00 to 18:00. East is +X and north is −Z.

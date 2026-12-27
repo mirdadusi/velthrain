@@ -1,5 +1,6 @@
 import notices from '../i18n/en/notices.json' with { type: 'json' }
 import { airborne, tickLeap, sweepContact } from './leap.js'
+import { expireGroundDrops, placeGroundDrop } from './ground-loot.js'
 import { mageNeighborhood, stationaryTargets } from './battle-grid.js'
 import { arenaZone } from '../world/arena.js'
 import {
@@ -877,7 +878,7 @@ function drop(w, p, source, slot, tier = 0, unclaimed = w.drops) {
       : slot === 'potion'
         ? 'Healing Potion'
         : (slot === 'weapon' ? WEAPONS : ARMORS)[tier].name
-  w.drops.push({ id: 'drop' + ++w.serial, x: source.x, z: source.z, owner: p.id, name, slot, tier })
+  placeGroundDrop(w, { id: 'drop' + ++w.serial, x: source.x, z: source.z, owner: p.id, name, slot, tier })
 }
 
 function gainXP(p, amount, events) {
@@ -1929,6 +1930,7 @@ export function advanceTime(w, delta, events = [], combatStep = false) {
   const day = worldDay(w)
   const previous = w.time
   w.time += delta
+  expireGroundDrops(w)
   if (Math.floor(previous) !== Math.floor(w.time)) repairBreakables(w)
   if (!combatStep) skipRiftTime(w, delta)
   if (w.won) return
@@ -2054,6 +2056,7 @@ const position = (a) => Number.isFinite(a?.x) && Number.isFinite(a?.z)
 export function validDrop(d) {
   return (
     position(d) &&
+    (d.expiresAt === undefined || (Number.isFinite(d.expiresAt) && d.expiresAt >= 0)) &&
     ['potion', 'armor', 'weapon', 'scroll'].includes(d.slot) &&
     Number.isInteger(d.tier) &&
     d.tier >= 0 &&
@@ -2253,5 +2256,11 @@ export function loadWorld(snapshot, { party = false } = {}) {
     if (e.patrol) e.patrol = openSpot(e.patrol.x, e.patrol.z)
   }
   for (const d of restored.drops) Object.assign(d, openSpot(d.x, d.z))
+  // A host must validate every dormant owner before filtering on entry.
+  if (!party) {
+    const saved = restored.drops
+    restored.drops = []
+    for (const drop of saved) placeGroundDrop(restored, drop)
+  }
   return restored
 }

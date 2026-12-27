@@ -134,6 +134,10 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
       const close = queue[0].distance < 23
       const index = work && queue[0].distance >= 38 ? queue.findIndex(q => q.key === work.key) : 0
       const next = queue[index]
+      // Walking can add a single hidden tile to an empty queue. Offer it
+      // before advance starts a local slice, which takes ownership until
+      // completion. A visible tile never waits for a new request.
+      if (next.distance >= 46 && !work && !staged.has(next.key)) prefetch()
       const entry = staged.get(next.key)
       if (next.distance >= 46 && entry?.pending && entry.frames-- > 0) break
       if (!advance(index, next.distance < 38) || !close) break

@@ -105,10 +105,14 @@ function summarize(files, now) {
 function show(row) {
   console.log(configuration(row.report))
   console.log(overview(row))
-  const { startupMs, rendererMs, longestGapMs, gaps } = row.report.timing
+  const { startupMs, rendererMs, longestGapMs, gaps, gapDetail } = row.report.timing
   console.log([
     'menu ready ' + startupMs + ' ms', 'renderer preparation ' + rendererMs + ' ms',
     'longest world update gap ' + longestGapMs + ' ms', gaps + ' update gaps ≥250 ms',
+  ].join(' · '))
+  if (gapDetail) console.log([
+    gapDetail.over300 + ' gaps >300 ms', gapDetail.framesKeptUp + ' with frame intervals ≤100 ms',
+    gapDetail.smallStep + ' with world advance ≤100 ms',
   ].join(' · '))
   let time = 0
   for (const sample of row.report.timeline) {

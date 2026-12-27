@@ -41,6 +41,7 @@
   "diagnostic.session": "Session · {stalls} stalls · longest frame {worst} ms · {width} × {height} px",
   "diagnostic.load": "Startup {startupMs} ms · renderer {rendererMs} ms",
   "diagnostic.gap": "Longest gap between world updates {longestGapMs} ms · gaps of at least 250 ms · {gaps}",
+  "diagnostic.gapDetail": "Of these gaps, {over300} exceeded 300 ms, {framesKeptUp} had frame intervals of at most 100 ms and {smallStep} saw the world advance by at most 100 ms.",
   "diagnostic.menuFrames": "Menus · longest frame {longestFrameMs} ms · frames ≥250 ms · {stalls}",
   "diagnostic.menuResponse": "Estimated menu response · longest {longestResponseMs} ms · {slowResponses} of {responses} took ≥250 ms",
   "diagnostic.local": "This report stays on your device. Sending is unavailable on this server.",

@@ -5,13 +5,43 @@ import { rehearsal } from '../src/client/atlas/rehearsal.js'
 import { skyCycle } from '../src/render/sky-cycle.js'
 import { createActor } from '../src/render/actors/actors.js'
 import { floors } from '../src/expeditions/abyss/abyss-plan.js'
-import { climate } from '../src/world/climate.js'
+import { climate, weatherAmount } from '../src/world/climate.js'
 import { NORTH } from '../src/expeditions/norrveil/norrveil-plan.js'
 import { dials } from '../src/expeditions/lethra/lethra-plan.js'
 import { createWorld, join, saveWorld } from '../src/core/sim.js'
 
 const bosses = horizons.flatMap((l) => l.stops.filter((s) => s.boss))
 export const heavensSteps = {
+  'a traveller on the open Vale road'(c) {
+    c.vale = { x: 0, z: 0 }
+  },
+  'two full realm days pass in one-second steps'(c) {
+    // Start at midnight so that the first and last fronts are complete.
+    c.skies = Array.from({ length: 1440 }, (_, i) => climate({ time: 517.5 + i }, c.vale))
+  },
+  'ordinary weather lasts at least ninety seconds and fog covers only three hours per day'({ skies }) {
+    let start = 0
+    for (let i = 1; i <= skies.length; i++) {
+      if (skies[i]?.kind === skies[start].kind) continue
+      assert.ok(i - start >= 90, skies[start].kind + ' lasted ' + (i - start) + ' seconds')
+      start = i
+    }
+    for (const first of [0, 720]) {
+      const day = skies.slice(first, first + 720)
+      assert.equal(day.filter(a => a.kind === 'fog').length, 90)
+      assert.equal(day.filter(a => a.kind === 'blood').length, 90)
+    }
+  },
+  'rain rolls into thunder without a break in the downpour'({ skies }) {
+    let crossings = 0
+    for (let i = 1; i < skies.length; i++) {
+      if (skies[i - 1].kind !== 'rain' || skies[i].kind !== 'storm') continue
+      crossings++
+      for (const air of skies.slice(i - 20, i + 21))
+        assert.ok(Math.abs(weatherAmount(air, 'rain') + weatherAmount(air, 'storm') - 1) < 1e-6)
+    }
+    assert.equal(crossings, 2)
+  },
   'a rain front approaching the northern snow line'(c) {
     c.world = Object.freeze({ time: 103 })
   },

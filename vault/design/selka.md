@@ -28,6 +28,8 @@ The [rules](../../src/expeditions/selka/selka.js) store an integer stage on the 
 
 ## One river clock
 
+The [local weather](../../src/world/climate.js) blends a shower into the lowland sky over the first 15 seconds of rising water and fades it over the last 15 seconds of the surge. Moonlight keeps its own window. This changes presentation only. The [water clock](../../src/expeditions/selka/selka-plan.js), damage, flood warning and crossing checks keep their original timestamps. See [the shower test](../../tests/weather-quality.test.js).
+
 | Seconds in a 120-second cycle | Behavior |
 | --- | --- |
 | 0–75 | Low water reveals the banks |

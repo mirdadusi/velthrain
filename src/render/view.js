@@ -24,6 +24,7 @@ import { present } from './presentation.js'
 import { actorDestination } from './ground-sampling.js'
 import { shadowClock, shadowSize, labelScale, lightBudget, lightingChanged, reducedActors, compactActors, initialZoom } from './frame-budget.js'
 import { renderScale } from '../client/mobile-runtime.js'
+import { lootLabel } from '../client/loot-label.js'
 import { vaultSigns } from '../expeditions/vaults/vault-signs.js'
 import { floors, floorAt } from '../expeditions/abyss/abyss-plan.js'
 import { directBoss, titleCard } from '../expeditions/abyss/abyss-film.js'
@@ -1599,7 +1600,7 @@ export async function createView(canvas, labels, settings) {
       obj.position.copy(at(d.x + dx, d.z, 0.45 + 0.09 * sin(t * 3 + index)))
       obj.rotation.y = d.slot === 'scroll' ? sin(t) * 0.5 : t
       const [x, y] = project(at(d.x, d.z, 1.26))
-      nameplate(d.name, x, y, color)
+      nameplate(lootLabel(d, world.time), x, y, color)
     }
     for (const m of [shots, loot])
       for (const [id, obj] of m)

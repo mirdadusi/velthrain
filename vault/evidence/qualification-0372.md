@@ -105,4 +105,4 @@ These deterministic exercises cover movement, input filtering and damage without
 
 All 1,342 repository tests passed with zero skips, including 239 Vaultbench scenarios. The guide check covered 859 source map entries. Separate vault and language checks also passed. The revised source and checks digest is `32cc3326eaf6e80ab1069cfd24ee29f3c664f010a2827337a5df4f912ba14cc6`. The built web directory and entry match the original build above.
 
-Start a fresh [local sequence](../design/day-observation.md#run-locally) with the revised fingerprint. The rehearsal, two hours and full day must each pass in order. A controlled simulation cannot qualify a day or increase public admission.
+On 27 December 2026 the fresh [local sequence](../design/day-observation.md#run-locally) with the revised fingerprint passed rehearsal and the two-hour stage. The latter completed ten sieges and restored all 200 players. The full day was running when the [closed-test follow-up](walking-and-loot.md) was developed in a different checkout. Keep the day result open until independent replay. The admission limit stays at 200.

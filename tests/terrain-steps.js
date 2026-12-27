@@ -3,6 +3,28 @@ import { terrainCache } from '../src/render/terrain-cache.js'
 import { finishNow } from '../src/render/slices.js'
 
 export const terrainSteps = {
+  async 'a settled terrain patch and an available worker'(c) {
+    c.newTiles = []
+    c.ground = terrainCache(function* (i, j, data) {
+      c.newTiles.push({ i, j, data })
+      return {}
+    }, () => {}, [], job => Promise.resolve(job))
+    for (let frame = 0; frame < 100; frame++) {
+      c.ground(0, 0)
+      await Promise.resolve()
+    }
+    c.newTiles.length = 0
+  },
+  async 'walking brings new ground into the hidden preload ring'(c) {
+    for (let frame = 1; frame <= 180; frame++) {
+      c.ground(frame * 5.8 / 30, 0)
+      await Promise.resolve()
+    }
+  },
+  'the worker prepares the new ground before a local build begins'(c) {
+    assert.ok(c.newTiles.length > 0)
+    for (const { i, j, data } of c.newTiles) assert.deepEqual(data, { kind: 'tile', i, j })
+  },
   'four pending terrain requests under the starting mage'(c) {
     c.jobs = []
     c.tiles = []

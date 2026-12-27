@@ -346,7 +346,7 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
     if (grove === 0) mistColour.lerp(jade, 0.6)
     const fog = weatherAmount(air, 'fog')
     const opacity =
-      (0.083 + pass * 0.14 + shore * 0.13 + .33 * fog + .05 * Math.max(0, cloud - .34 * fog)) *
+      (0.083 + pass * 0.14 + shore * 0.13 + .19 * fog + .05 * Math.max(0, cloud - .34 * fog)) *
       (1.13 - day * 0.32 + twilight * 0.43)
     for (let i = 0; i < effects.wisps; i++) {
       const o = layers[i]

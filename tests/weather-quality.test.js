@@ -6,6 +6,7 @@ import { atmosphere } from '../src/render/weather.js'
 import { panorama } from '../src/render/vista.js'
 import { climate, weatherAmount } from '../src/world/climate.js'
 import { MIRETH } from '../src/expeditions/mireth/mireth-plan.js'
+import { SELKA, waterPhase } from '../src/expeditions/selka/selka-plan.js'
 import { INTERIORS } from '../src/world/places.js'
 
 function viewport(t) {
@@ -28,6 +29,60 @@ function viewport(t) {
   })
 }
 
+test('ordinary fronts ease over time, including sleet, without changing the blood moon', () => {
+  for (const p of [{ x: 0, z: 0 }, { x: -59, z: -98 }]) {
+    let before = climate({ time: 0 }, p)
+    for (let time = 1; time <= 1440; time++) {
+      const air = climate({ time }, p)
+      const hour = ((time + 202.5) % 720) / 30
+      assert.equal(air.kind === 'blood', hour >= 21)
+      let total = 0
+      for (const kind of ['rain', 'storm', 'snow', 'fog', 'blood']) {
+        const weight = weatherAmount(air, kind)
+        total += weight
+        // The local snow line retains its five-second moon warning.
+        const bound = p.x && kind === 'snow' && (hour < .25 || hour >= 20.75) ? .21 : .076
+        assert.ok(Math.abs(weight - weatherAmount(before, kind)) <= bound, kind + ' jumped at ' + time)
+      }
+      assert.ok(total >= 0 && total <= 1.000001)
+      before = air
+    }
+  }
+})
+
+test('Selka showers ease through rising and falling water without moving the flood warning', () => {
+  const river = { x: SELKA, z: 0 }
+  const rain = time => weatherAmount(climate({ time }, river), 'rain')
+  assert.equal(waterPhase(315), 'rising')
+  assert.equal(rain(315), 0)
+  assert.equal(rain(322.5), .5)
+  assert.equal(waterPhase(330), 'flood')
+  assert.equal(rain(330), 1)
+  assert.equal(rain(352.5), .5)
+  assert.equal(waterPhase(360), 'low')
+  assert.equal(rain(360), 0)
+})
+
+test('full fog keeps the road visible across weather tiers without exposing the terrain edge', t => {
+  viewport(t)
+  globalThis.matchMedia = () => ({ matches: true })
+  t.after(() => { delete globalThis.matchMedia })
+  const scene = new T.Scene()
+  const settings = { mobile: true, quality: .75 }
+  const camera = new T.PerspectiveCamera()
+  const { update } = panorama(scene, new T.DirectionalLight(), settings)
+  const world = { time: 565 }
+  const air = climate(world)
+  assert.equal(weatherAmount(air, 'fog'), 1)
+  for (const weather of ['minimal', 'light', 'full', 'auto']) {
+    settings.weather = weather
+    scene.fog = new T.Fog(0x445566, 8, 35)
+    update(camera, 1, -1, world.time, world, air)
+    assert.ok(scene.fog.near >= 5.5 && scene.fog.near < 8)
+    assert.ok(scene.fog.far >= 29 && scene.fog.far < 35)
+  }
+})
+
 test('one seeded field carries rain and snow through both roads without doubling the instance budget', t => {
   viewport(t)
   const scene = new T.Scene()
@@ -36,7 +91,7 @@ test('one seeded field carries rain and snow through both roads without doubling
   const { drop } = field.geometry.attributes
   const { snow, force, strength } = field.material.uniforms
   for (const point of [{ x: -59, z: -98 }, { x: 6, z: -134 }, { x: 6, z: -98 }]) {
-    for (const [time, wet, capacity] of [[103, 'rain', 4000], [166, 'storm', 5200]]) {
+    for (const [time, wet, capacity] of [[103, 'rain', 4000], [190, 'storm', 5200]]) {
       const { x, z } = point
       const air = climate({ time }, point)
       assert.equal(weatherAmount(air, wet), .5)

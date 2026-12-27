@@ -1,5 +1,5 @@
-// Run with node tests/hunts-browser.mjs. Only the starting hero and loot seed
-// are prepared. Every action after loading the initial checkpoint uses the UI.
+// Run with node tests/hunts-browser.mjs. Each profile uses the UI after
+// loading its initial checkpoint.
 import { strict as assert } from 'node:assert'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -220,6 +220,30 @@ async function customizeAndCast() {
   )
 }
 
+async function sparePotion() {
+  // Resume a saved item near its deadline. Exercise the real HUD, solo
+  // simulation and autosave without sleeping for the full two minutes.
+  await openPage()
+  const world = createWorld()
+  const p = join(world, 'me', 'Vael', { level: 5, kills: 2, potions: 5 })
+  world.drops.push({
+    id: 'drop' + ++world.serial, owner: p.id, x: p.x, z: p.z, name: 'Healing Potion',
+    slot: 'potion', tier: 0, expiresAt: world.time + 6,
+  })
+  await page.evaluate(save => localStorage.setItem('dd.solo', JSON.stringify(save)), saveWorld(world))
+  await resume()
+  await see('#hint', 'Potion belt full ·')
+  await page.locator('#hint').waitFor()
+  await see('#hint', 'Potion belt full · 1 s')
+  await page.waitForFunction(() => !document.querySelector('#hint').textContent.includes('Potion belt full'))
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('dd.solo')).world.drops.length === 0)
+  await resume()
+  await page.waitForSelector('#loading', { state: 'hidden' })
+  assert.equal((await snapshot()).drops.length, 0)
+  assert.equal((await hero()).potions, 5)
+  console.log('Passed full belt, last-second countdown, ground expiry and reload')
+}
+
 async function midnightAndTouch() {
   // A second browser profile starts with a fresh world and no prepared save.
   await openPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
@@ -269,6 +293,7 @@ try {
   await shopAndPassage()
   await customizeAndCast()
   await midnightAndTouch()
+  await sparePotion()
   assert.deepEqual(errors, [])
 } catch (error) {
   if (page && !page.isClosed()) await shot('last-state').catch(() => {})

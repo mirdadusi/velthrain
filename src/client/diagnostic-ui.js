@@ -64,6 +64,7 @@ function preview(container, report) {
   }
   line('span', t('diagnostic.load', timing))
   if (report.mode === 'online') line('span', t('diagnostic.gap', timing))
+  if (timing.gapDetail) line('small', t('diagnostic.gapDetail', timing.gapDetail))
   const menu = session?.menu
   if (menu?.longestFrameMs) line('span', t('diagnostic.menuFrames', menu))
   if (menu?.responses) line('span', t('diagnostic.menuResponse', menu))

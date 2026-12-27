@@ -23,6 +23,11 @@ Scenario: Turn away mid-build
   When the mage moves eight terrain cells east
   Then the old job stops and only the new region remains
 
+Scenario: Walk across an outdoor tile boundary
+  Given a settled terrain patch and an available worker
+  When walking brings new ground into the hidden preload ring
+  Then the worker prepares the new ground before a local build begins
+
 Scenario: Use the terrain already being prepared
   Given four pending terrain requests under the starting mage
   When the worker replies between two startup slices

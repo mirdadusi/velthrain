@@ -519,7 +519,7 @@ Press **X** or tap the glowing sigil beside the spell bar to invoke your signatu
 
 ## A day in the Vale
 
-Press **H** or tap the clock for weather, world events, directions and rumors of treasure. One day takes twelve minutes while playing. Rain, fog, snow, thunder and the blood moon follow the realm clock. Look for deer in the woods and ravens overhead.
+Press **H** or tap the clock for weather, world events, directions and rumors of treasure. One day takes twelve minutes while playing. A new world starts on a clear morning. In the Vale, each forecast lasts at least 90 seconds. Rain builds into thunder, and fog settles between midnight and 03:00. The blood moon still rises at 21:00. Look for deer in the woods and ravens overhead.
 
 - **06:00–19:00** The Wayfarer sells potions and Passage scrolls west of Alderwick market. The wagon leaves at 11:30. Rescue it from an ambush between noon and 15:00 to bring it back early.
 - **18:00–22:00** Townsfolk gather in the Lantern Inn and Silk House before retiring. Look for them in the streets again at 05:30.
@@ -643,6 +643,8 @@ For a quick solo hunt, stand at the Sanctuary out of combat, press **H**, then c
 ## Loot and upgrades
 
 Defeat enemies to earn gold automatically. Walk across your personal loot or press **R** nearby. A fresh mage’s first two ordinary kills guarantee starter gear. After that, each category rolls separately. A monster can leave several items at once.
+
+Collect dropped gear, potions and scrolls within **two minutes of world time**. The ground label and nearby pickup prompt count down the last 15 seconds. A full belt or scroll stack does not pause the timer. Solo pause stops the clock, while resting advances it. The online world can advance while you are away. Items already in your inventory stay yours.
 
 | Enemy rank | Potion | Equipment | Scroll |
 | --- | --- | --- | --- |

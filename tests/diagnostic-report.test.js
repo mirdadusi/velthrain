@@ -55,6 +55,40 @@ test('Message timing measures only active world intervals and resets on session 
   assert.deepEqual(timing.snapshot(), { startupMs: 150, rendererMs: 330, longestGapMs: 0, gaps: 0 })
 })
 
+test('update gap details require online play, survive sparse snapshots and exclude paused time', () => {
+  const timing = diagnosticTiming()
+  timing.received(0, 10)
+  for (let now = 50; now < 300; now += 50) timing.rendered(now)
+  timing.received(300, 10.1)
+  timing.pause()
+  timing.rendered(350)
+  timing.received(3000, 12)
+  timing.received(3320, 12.32)
+  const report = { ...exampleReport(), mode: 'online', timing: timing.snapshot() }
+  assert.equal(report.timing.gaps, 2)
+  assert.deepEqual(report.timing.gapDetail, { over300: 1, framesKeptUp: 1, smallStep: 1 })
+  assert.ok(validReport(report))
+  assert.equal(validReport({ ...report, mode: 'solo' }), false)
+  for (const bad of [{ over300: -1 }, { smallStep: 3 }, { framesKeptUp: 1.5 }, { x: 2 }]) {
+    const gapDetail = { ...report.timing.gapDetail, ...bad }
+    assert.equal(validReport({ ...report, timing: { ...report.timing, gapDetail } }), false)
+  }
+  timing.received(3700, 12.4)
+  assert.equal(report.timing.gapDetail.over300, 1)
+  timing.reset()
+  assert.equal(timing.snapshot().gapDetail, undefined)
+})
+
+test('a packet does not split a slow render into two apparently quick intervals', () => {
+  const timing = diagnosticTiming()
+  timing.received(0, 0)
+  timing.rendered(10)
+  timing.received(100, .1)
+  for (const now of [190, 260, 335]) timing.rendered(now)
+  timing.received(360, .1)
+  assert.deepEqual(timing.snapshot().gapDetail, { over300: 0, framesKeptUp: 0, smallStep: 1 })
+})
+
 test('Only bounded menu aggregates may accompany an in-game session and older reports still validate', () => {
   const frames = frameReport(callback => callback(562))
   frames.sample(10, false, true)

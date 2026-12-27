@@ -141,6 +141,56 @@ test('A cold live cut sends only work the worker can still complete', () => {
   assert.ok(jobs.slice(0, 4).every(j => !j.current()))
 })
 
+test('Walking offers the first new hidden tile to the worker before starting a local build', async t => {
+  const popular = WAYPOINTS.slice(0, 1 + VILLAGES.length)
+  async function walk(prepare) {
+    const { patch, live, started } = terrain(prepare, popular)
+    for (let frame = 0; frame < 100; frame++) {
+      patch(0, 0)
+      await Promise.resolve()
+    }
+    started.length = 0
+    const visible = []
+    // Sample a straight outdoor walk at 30 Hz for 42 seconds.
+    for (let frame = 1; frame <= 1260; frame++) {
+      patch(frame * 5.8 / 30, 0)
+      await Promise.resolve()
+      visible.push([...live.keys()].filter(key => live.get(key).visible).sort().join(';'))
+    }
+    return { visible, started }
+  }
+  const offline = await walk()
+  const ready = await walk(job => Promise.resolve(job))
+  const local = ready.started.filter(tile => !tile.data)
+  t.diagnostic(`${local.length} local builds of ${ready.started.length} walking tiles with next-turn replies`)
+  assert.ok(ready.started.length > 42)
+  assert.equal(local.length, 0)
+  assert.deepEqual(ready.visible, offline.visible)
+  for (const { key, data } of ready.started) assert.equal(data.i + ',' + data.j, key)
+})
+
+test('A hidden walking tile falls back after four frames and ignores its late worker reply', async () => {
+  const jobs = []
+  const { patch, live, started } = terrain(pending(jobs))
+  for (let frame = 0; frame < 250; frame++) patch(0, 0)
+  started.length = jobs.length = 0
+  // The next two squares are 55 m away, still outside the 46 m visible ring.
+  for (let frame = 0; frame < 4; frame++) patch(17, 0)
+  assert.equal(started.length, 0)
+  const first = jobs[0]
+  assert.ok(first.current())
+  patch(17, 0)
+  assert.equal(first.current(), false)
+  const key = first.job.i + ',' + first.job.j
+  assert.deepEqual(started, [{ key, data: undefined }])
+  first.resolve(first.job)
+  await Promise.resolve()
+  patch(50, 0)
+  assert.ok(live.get(key).visible)
+  assert.equal(live.get(key).data, undefined)
+  assert.equal(started.filter(tile => tile.key === key).length, 1)
+})
+
 test('A stalled worker cannot strand the outer ring or block a synchronous or sliced arrival', async () => {
   const { patch, live } = terrain(() => new Promise(() => {}))
   finishNow(patch.prepare(0, 0))

@@ -109,7 +109,7 @@
   "game.friendsMarketplaceChat": "Friends / Marketplace / Chat",
   "game.hideOrShowHudOutsideCombat": "Hide or show HUD outside combat",
   "game.menu": "Menu",
-  "game.holdASpellToRepeatIt": "Hold a spell to repeat it. Aim with the mouse. On touch, swipe the world to rotate, pinch to zoom, drag the stick to move and press a spell to auto-aim. Walk over loot to collect it. Stronger gear equips automatically. Waystone travel is free within five steps of a stone. Carry scrolls to teleport in the wilds. Spend gold on training and forging at either village. Customize spells in the spellbook.",
+  "game.holdASpellToRepeatIt": "Hold a spell to repeat it. Aim with the mouse. On touch, swipe the world to rotate, pinch to zoom, drag the stick to move and press a spell to auto-aim. Walk over loot to collect it. Uncollected drops vanish after two minutes of world time. A countdown appears for the last 15 seconds. Stronger gear equips automatically. Waystone travel is free within five steps of a stone. Carry scrolls to teleport in the wilds. Spend gold on training and forging at either village. Customize spells in the spellbook.",
   "game.sourceCode": "Source code on GitHub",
   "game.licensesCredits": "Licenses &amp; credits",
   "game.loading": "Loading…",

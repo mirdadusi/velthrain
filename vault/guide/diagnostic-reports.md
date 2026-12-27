@@ -15,6 +15,18 @@ Ask the tester to open **Settings → Game diagnostics** during the affected ses
 
 The [snapshot](../../src/client/diagnostic-report.js) adds startup, renderer preparation, current graphics settings, public build versions, session totals and the longest gap and count of gaps of at least 250 ms between world updates. Menus and hidden tabs break active-play timing continuity. Loading a new world, reconnecting with a fresh baseline or returning home clears play and menu statistics. Startup and first renderer preparation describe the current page. Zero can mean no measurement yet. Closing the page clears the entire buffer. A hard crash before opening the panel leaves no saved report.
 
+## Walking and world updates
+
+With an active online session, the [client](../../src/main.js) pairs the local receipt time with the reconstructed world clock for both public and invitation streams. After a gap of at least 250 ms, the optional preview can include three counts under `timing.gapDetail`. Each counts a subset of the long gaps. A gap can contribute to all three.
+
+| Counter | What it measures |
+| --- | --- |
+| `over300` | Gaps longer than the 300 ms local prediction window. Walking may pause. |
+| `framesKeptUp` | No observed frame submission interval or tail through receipt exceeded 100 ms. This can include 10 fps and says nothing about display or GPU completion. |
+| `smallStep` | The reconstructed world advanced by 0 to 100 ms across the gap. A delayed packet followed by a burst can produce this pattern. |
+
+Compare these counts with the frame timeline and host metrics. They cannot identify where a delay originated or show that the player was moving. Earlier reports may lack the entire group. The [validator](../../src/net/diagnostics.js) accepts the older shape and bounds each new count by the total gaps. Only aggregates enter the preview and a consented submission. The local profiler, raw timestamps, player positions and commands stay out. Verify both streams with [the browser test](../../tests/diagnostics-browser.mjs).
+
 ## Investigating slow menus
 
 Open the affected panel, switch tabs several times and let the view settle before opening diagnostics. Play FPS excludes time in a panel. Look for the optional `session.menu` block in solo or online reports. Older reports and the title screen lack these measurements.
