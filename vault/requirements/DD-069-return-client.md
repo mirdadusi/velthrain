@@ -36,6 +36,8 @@ Supply the hosted version at build time and preserve the native version from the
 
 ## Verification
 
+The [0.37.2 hosted check](../evidence/qualification-0372.md#hosted-update-for-closed-testers) exercised a returning Czech profile and a new English profile with different Android launcher identifiers. Compare game and launcher versions independently after a cached restart.
+
 [Steps](../../tests/return-steps.js) · [notice-events.test.js](../../tests/notice-events.test.js) · [client-build.test.js](../../tests/client-build.test.js) · [client-archives.test.js](../../tests/client-archives.test.js) · [cross-platform.mjs](../../mobile/checks/cross-platform.mjs) · [Test record](../evidence/safe-return.md)
 
 For the 0.37.2 candidate, the first Settings assertion exposed a simulated client version taken from the web package. With the identifiers read from the native projects, WebKit and Chromium showed game 0.37.2 with iOS and Android 0.32.0 respectively. Two local accounts exchanged chat, rotated and took an elder quest. The WebKit mage signed back in through Chromium with its quest intact. The archive check rejected both local 0.31.0 (3100) test binaries and accepted the explicit web-only selection. These checks cover local browser engines and packaging. Physical upgrades, device performance and store availability remain separate checks.

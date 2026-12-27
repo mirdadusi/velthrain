@@ -7,7 +7,9 @@ status: active
 
 # Velthrain 0.37.2 release decision
 
-**Hold public rollout.** On 26 December 2026 the candidate passed local upgrade, rollback and gameplay checks. Keep the public ceiling at **200 simultaneous players**. This stage establishes no new hosted capacity. [0.36.0](reliability-0360.md#live-rollout) is the last recorded deployment. No deployment, GitHub release, native distribution, store submission or public load test is part of this decision.
+**Hosted game live from 27 December 2026.** The owner authorized delivery to existing closed testers before the endurance run. See the [hosted verification](#hosted-update-for-closed-testers). Keep the limit at **200 simultaneous players**. Native distribution, production store access and capacity increases remain separate decisions.
+
+**Initial decision on 26 December.** The candidate passed the local upgrade, rollback and gameplay checks. The rollout was held at [0.36.0](reliability-0360.md#live-rollout) pending review. The evidence below records that assessment.
 
 ## Tested build
 
@@ -60,11 +62,26 @@ The browser profiles used the real launcher identifiers from Java and Swift afte
 * The [notice check](../../THIRD_PARTY_NOTICES.md) verified seven shipped packages, 43 tool packages, 23 texture maps and 186 asset digests. The [rights inventory](../../tools/asset-rights.json) still marks 163 entries for review for both commercial use and redistribution. These comprise 125 previews, 18 illustrations, ten crests, six portraits, three captures and one model. Review the selected files against provenance and permissions before distributing. A digest alone establishes no rights.
 * The [package guard](../../tools/package.mjs) correctly rejected local 0.31.0 APK and simulator archives against 0.32.0 sources. A temporary web-only package passed ZIP integrity, license and exclusion checks. All 100 built web files matched byte for byte. The archive contained no mobile packages, private test tree, world saves or files matching the checked key extensions. Older optional client archives remain unusable for this candidate.
 * Both engines exercised diagnostic preview, consent, sending to a disposable server, failure handling and deletion. Reconcile deployed practices and provider retention with [the data worksheet](../../mobile/play/data-safety.md) and [policy](../../public/privacy.html) before release. Verify the in-app and [web deletion path](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en) against the intended deployment.
-* **Google Play remains on hold.** Refresh the listing images, check the actual track and obtain current tester evidence. The [personal account testing requirement](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) involves at least 12 testers continuously opted in for 14 days before applying for production access. Browser simulations supply no enrollment evidence.
+* **Google Play production promotion remains on hold.** Refresh the listing images, check the actual track and obtain current tester evidence. The [personal account testing requirement](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) involves at least 12 testers continuously opted in for 14 days before applying for production access. Browser simulations supply no enrollment evidence.
 * **Apple distribution remains on hold.** Review account controls against [Apple's deletion guidance](https://developer.apple.com/support/offering-account-deletion-in-your-app/) and assess player content moderation and native functionality against [App Review sections 1.2 and 4.2](https://developer.apple.com/app-store/review/guidelines/). No store account, review or approval was checked.
 
-## Endurance and next decision
+## Initial endurance assessment
 
 The [old two-hour pass and interrupted day](stability-0370.md#two-hour-result-and-interrupted-day) belong to 0.37.0. The candidate check rejected that incomplete sequence. The Mac was on battery during the short tests. A cancellation while waiting for power created no workload or passing report. A full, uninterrupted [observation](../design/day-observation.md) for this candidate is outstanding. Audit the three original journals with the frozen source, account restores and timings. Keep raw reports private.
 
 Before reconsidering a rollout, record the missing device results and sustained observation, resolve distribution checks for the chosen channel, review remaining warnings and confirm the authorized deployment and cost scope. Rehearse the [operator procedure](../design/release-checks.md#decide-and-operate) before opening admission.
+
+## Hosted update for closed testers
+
+On 27 December 2026 at 13:52 UTC the [tested source](https://github.com/mirdadusi/velthrain/commit/e51c361227c164b1a25e3e325b62332983b64db0) replaced 0.36.0 at [Velthrain](https://relax.inspaired.tech/velthrain/). The Android launcher uses the same URL as browser and iOS clients. The change reached that shared origin. Play Console showed an active closed track in two countries, with Android 0.32.0 (build 3200) as the latest release. No Android upload, production promotion, tester list edit or GitHub release occurred. See the [English and Czech test instructions](../../mobile/play/closed-test-feedback.md#27-december-2026--hosted-game-0372).
+
+* The hosting source and complete web build matched the frozen digests above. All 1,337 game tests and 31 hosting checks passed. The existing proxy configuration, service unit and Relax menu matched the live versions. Both connection checks passed before stopping the old host.
+* The previous program captured the stopped world in a private backup. The new loader verified it before the switch. An independent comparison on the host matched the roster, market, progress ID and reports. The first local health request reached the service while it was starting. The automatic retry succeeded. The service recorded zero automatic restarts.
+* The [health endpoint](https://relax.inspaired.tech/velthrain/health) returned 0.37.2. The [realm](https://relax.inspaired.tech/velthrain/realm-status) was available with 200 seats and optional diagnostics enabled. All 100 public files matched the frozen build by SHA-256. Three consecutive private samples were ready, with no critical alerts, warnings, skipped deliveries or failed saves. These samples covered an idle host.
+* Before the switch a disposable Czech touch profile with the 0.32.0 launcher identifier cached the old entry and installed the worker. After closing and reopening it online, Settings showed **Hra 0.37.2 · Klient Android 0.32.0 · mKc4t13t**. The browser retained its storage marker. A fresh English profile using 0.31.0 also loaded the new revision. Both reloaded with the worker controlling the page and the new entry cached. Neither generated an account nor used a real tester login. Test on hardware before closing the Redmi issue.
+
+### Local observation after the switch
+
+The previous power wait ended across a Mac restart before recording any stages. The fresh sequence used the same frozen source on AC power. The 120-second rehearsal admitted 200 synthetic mages, refused client 201 and restored all 200 after one siege. Clock speed was 100%. The worst client p95 was 106.6 ms, p99 was 115.2 ms and the longest gap was 218.7 ms. All 24 samples passed without warnings.
+
+The two-hour stage started at 13:55 UTC. The supervisor starts a fresh 24-hour stage only after a successful two-hour report and sufficient disk headroom. The local wrapper then replays all three journals against the frozen build. Neither longer result is certified here. No load was sent to the public host.

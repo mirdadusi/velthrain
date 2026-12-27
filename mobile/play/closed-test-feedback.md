@@ -1,5 +1,15 @@
 # Velthrain Android closed test
 
+## 27 December 2026 · Hosted game 0.37.2
+
+**Update available to existing testers.** Play Console showed the closed track active in two countries with build 3200 (Android 0.32.0) listed as the latest release. This [hosted update](../../vault/evidence/qualification-0372.md#hosted-update-for-closed-testers) preserved the Android package, test enrollment and store settings. The installed launcher opens the same game as the browser.
+
+**What to try.** Close Velthrain completely and reopen it online. Keep app data. In Settings look for **Game 0.37.2** and **mKc4t13t**. Open an existing mage, try closing Settings with your thumb, rotate the tablet and cast while moving past a tree or wall. Enter a city and dungeon. Report any freezes, blur or missed taps with the device, graphics setting, two versions and location. You can optionally preview a diagnostic report before sending it. Leave out names and sign-in information.
+
+**Česky.** Úplně zavřete hru Velthrain a znovu ji spusťte s připojením k internetu. Data aplikace nemažte. V nastavení ověřte, že vidíte **Hra 0.37.2** a **mKc4t13t**. Otevřete uloženou postavu, zkuste palcem zavřít nastavení, otočte tablet a při chůzi kolem stromu nebo zdi sešlete kouzlo. Navštivte město a podzemí. Pokud se hra zasekne, obraz se rozmaže nebo hra nezareaguje na dotyk, napište nám, kde se to stalo. Přidejte model zařízení, nastavení grafiky a verzi hry i klienta. Diagnostickou zprávu si můžete před odesláním prohlédnout. Neposílejte přihlašovací údaje.
+
+**Developer evidence.** A Czech Android 0.32.0 browser profile reopened from 0.36.0 with the same service worker, cache and local marker. An English 0.31.0 profile also reached sign-in. These are browser checks. Physical device results and new tester feedback for this update remain open.
+
 ## 23 December 2026 · Redmi Pad SE
 
 **Status — first device measurements received. Playability remains a release blocker.** One tester reported two issues directly to the developer. The original report described landscape use. There was no matching entry in Play Console's **Testing feedback** inbox when checked.

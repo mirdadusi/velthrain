@@ -80,6 +80,8 @@ Use the [power and storage procedure](day-observation.md#run-locally) after shor
 
 ## Decide and operate
 
+For a working example see the [0.37.2 hosted update](../evidence/qualification-0372.md#hosted-update-for-closed-testers). The Android launcher uses a fixed shared URL. A hosted deployment for testers also updates browsers and iOS clients on that origin. Check the existing Play track independently. Keep the launcher build number separate from the game version and web revision when collecting feedback.
+
 1. Record each platform, revision, measured limits, known failures, tester feedback, unresolved risks and authorization in a dated note. Review [mobile packaging](../guide/platforms.md#7-build-inspect-and-package), [privacy](../../public/privacy.html), [moderation](../../src/server/MODERATION.md) and [asset provenance](../../tools/asset-rights.json). An optional client can be omitted from a web archive with `--web-only`. Passing that option supplies no native evidence.
 2. Before any authorized rollout, check cost coverage, current live version, disk space and healthy monitoring. Close admission, drain writes and capture a verified, protected recovery generation. Preserve the matching old program. Keep one writer for each world. Never let a rehearsal touch the live directory.
 3. Stage the verified candidate privately. Match the exact build, health version and realm status. Check the [operator dashboard](realm-ops.md#alert-policy), sign-in and an older save on isolated data. Stop for a stale snapshot, failed or overdue write, wrong game, changed limit or reconciliation failure. Investigate warnings before widening access. The staging rehearsal cannot verify DNS, TLS, a reverse proxy upgrade or a physical device.
