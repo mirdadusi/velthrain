@@ -22,9 +22,16 @@ Scenario: Keep the two-hour and day results distinct
   Given a matching restart after a full local two-hour run
   When an operator requests a full day of evidence
   Then the short run cannot certify a day
+
+Scenario: A traveller walks into a warned strike while leaving Alderwick
+  Given a departing mage outside a visible knight warning
+  When a later position crosses into danger before impact
+  Then the mage requests one jump and waits for combat to clear before travel
 ```
 
 ## Decisions
+
+Use only received positions and warnings to guide test clients. Continue to count every mage at the first update five seconds into the window. An arrival count of 189 out of 200 still stops the run, including during a siege.
 
 In 0.37.2 a Mac may wait for power before starting the first rehearsal. A deadline, cancellation or changed source prevents launch. After a run starts, a power interruption still invalidates it. The [release check](DD-081-release.md) verifies the matching source, Node version and three ordered runs.
 
@@ -38,4 +45,4 @@ Starting with 0.37.1 the local supervisor records separate reasons for loss of e
 
 ## Verification
 
-[Executable examples](../../tests/observation-steps.js) · [Missing and interrupted observations](../../tests/realm-observation.test.js) · [Evidence](../evidence/stability-0370.md)
+[Executable examples](../../tests/observation-steps.js) · [Siege departures](../../tests/realm-siege.test.js) · [Missing and interrupted observations](../../tests/realm-observation.test.js) · [Evidence](../evidence/stability-0370.md)

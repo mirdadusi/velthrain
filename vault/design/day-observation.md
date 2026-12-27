@@ -62,13 +62,15 @@ The [journal](../../tools/realm-observation.mjs) opens a fresh private file excl
 
 ## Thresholds and failure behavior
 
+For an `activity` failure read the last journal entry and the preceding progress window together. The reported second closes a ten-second window. Each mage contributes its first position update at or after the midpoint. A later successful travel request cannot repair that sample. Separate combat at the previous stone from deaths, out-of-range positions and waiting for travel. The [Alderwick example](../evidence/qualification-0372.md#alderwick-departure) shows how to reproduce a possible mechanism without inferring an individual's hit history. After changing the generator, freeze again and restart at the rehearsal.
+
 If the private status file reports `off-ac-power`, the Mac lost external power. Even a full battery triggers this guard. A `disk-reserve` reason means the journal or temporary volume could not meet the free space requirement. Earlier supervisors reported a combined error. Check the last heartbeat and local power history when reviewing those runs. Only allowlisted resource reasons go into the status file. Keep detailed errors in the private logs. A stage halted by either guard supplies partial evidence only.
 
 | Window | Evidence and rejection rule |
 |---|---|
 | Each update | Keep bounded histograms per receiver for the entire run, each travel phase and the current interval. Carry the last timestamp across a boundary so one long gap cannot become two short ones. Check the final silent tail. |
 | Every five seconds | Reject a stale or non-monotonic heartbeat, different host, lost socket, reconnect, skipped delivery, failed save or critical alert. Keep noncritical warnings visible for review. The generator stops after six seconds without a pulse. A supervisor also checks power, disk and the age of the journal. |
-| Every ten seconds | At least 190 mages must move, cast and reach the scheduled area. Position is sampled midway through each window. Keep failures even when subsequent movement succeeds. |
+| Every ten seconds | Each count must independently reach 190 for movement, successful casting and arrival. Position is sampled midway through each window. Keep failures even when subsequent movement succeeds. |
 | Every ten minutes | Each receiver must sustain at least eight updates per second, p95 below 200 ms and a maximum gap below one second. Validate world speed between 99% and 101%. Record p99 and the longest gap. The short rehearsal ends with one partial interval. |
 | End of stage | Reconcile all receiver frame totals, server windows, elapsed time, steps and save totals with the second evidence file. Check [the full workload](../requirements/DD-006-capacity.md), all original heroes, their persisted fields and a successful final save. A day includes 120 attacks in alternating towns. The two-hour check requires ten. |
 

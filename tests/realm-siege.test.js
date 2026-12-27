@@ -186,7 +186,7 @@ test('a late target can delay a whole group even when they had no combat warning
 })
 
 test('a traveller responds once to a nearby warning and discards late cues', () => {
-  const c = { waitingFor: 2, combat: 1 }
+  const c = { leaving: true, waitingFor: 2, combat: 1 }
   const warning = { type: 'attack', tx: 1, tz: 0, radius: 1, delay: .7 }
   const sample = (time, events, action) => {
     c.time = time
@@ -205,6 +205,104 @@ test('a traveller responds once to a nearby warning and discards late cues', () 
   assert.equal(sample(3, [warning]), undefined)
   assert.equal(sample(3.3, [], 'travel:2'), undefined)
   assert.equal(sample(4), undefined)
+})
+
+test('a cleared lock keeps the dodge available until the staggered departure', () => {
+  const c = { ...WAYPOINTS[2], hp: 100, combat: .2 }
+  const warning = { type: 'attack', tx: c.x, tz: c.z, radius: 2.4, delay: .8 }
+  const sample = (time, target, preparing, retry, events) => {
+    c.time = time
+    readDefender(c, { hero: c, events, patch: { world: { time } } })
+    const input = { x: 1, z: 0, cast: -1 }
+    approach(input, c, WAYPOINTS, target, preparing, retry, time * 1000)
+    defend(input, c, target)
+    return input
+  }
+  assert.equal(sample(5489.7, 2, true, true, [warning]).jump, undefined)
+  c.combat = 0
+  const waiting = sample(5490.1, 0, false, false)
+  assert.equal(waiting.action, undefined)
+  assert.equal(waiting.jump, true)
+  assert.equal(sample(5490.7, 0, false, true).action, 'travel:0')
+})
+
+test('a sparse update respects the jump cooldown and walking clear cancels a dodge', () => {
+  const c = { leaving: true }
+  const strike = { type: 'attack', tx: 0, tz: 0, radius: 2.4, delay: .8 }
+  const sample = (time, hero, events) => {
+    c.time = time
+    readDefender(c, { hero: { x: 2, z: 0, ...hero }, events, patch: { world: { time } } })
+    const input = { cast: -1 }
+    defend(input, c, 0)
+    return input.jump
+  }
+  assert.equal(sample(1, { jumpReady: 2 }, [strike]), undefined)
+  assert.equal(sample(1.4), undefined)
+  assert.equal(sample(2, {}, [strike]), undefined)
+  assert.equal(sample(2.4, { x: 5 }), undefined)
+  assert.equal(sample(3), undefined)
+  assert.equal(c.warnings.length, 0)
+})
+
+// A controlled day-eight departure. Nova is cooling down and a surviving
+// knight winds up before the split. Travellers are already taking the wider
+// path around the stone. The server chooses the target and resolves the hit.
+test('a late Alderwick strike leaves at least 190 of 200 mages at their assigned stones after five seconds', () => {
+  const world = createWorld()
+  world.publicRealm = true
+  advanceTime(world, 5488)
+  const stone = WAYPOINTS[2]
+  const knight = world.enemies.find(e => e.raid === 'moon' && e.kind === 'knight')
+  const home = { x: stone.x - 4.1, z: stone.z - 1 }
+  Object.assign(knight, { ...home, home, aggro: true, cd: 1.49 })
+  world.enemies = [knight]
+  const group = Array.from({ length: 200 }, (_, index) => {
+    const hero = join(world, 'p' + index, 'Mage' + index, { level: 4 })
+    Object.assign(hero, { x: stone.x, z: stone.z, combat: 3.1, safe: 0 })
+    hero.cd[2] = 3
+    return { index, hero, evadeUntil: world.time + 4, channel: controlChannel(), input: {}, actions: [] }
+  })
+  const destination = routeFor('mixed', 30)
+  const split = 5460000
+  // Seven extra input frames over 91 minutes changes which mages walk
+  // into the strike. The old controller stranded eleven at this phase.
+  const firstFrame = (split - 2000) * 30 / 1000 + 7
+  let frame = 0, events = [], warned = false, struck = false
+  const controls = {}
+  for (let now = 0; now < 7000; now += 50) {
+    if (now % 100 === 0) {
+      for (const c of group) {
+        const { x, z, hp, combat } = c.hero
+        Object.assign(c, { x, z, hp, combat, time: world.time })
+        readDefender(c, { hero: c.hero, events, patch: { world: { time: world.time, vigil: world.vigil } } })
+      }
+      events = []
+    }
+    while (frame * 1000 / 30 <= now) {
+      const ms = split - 2000 + frame * 1000 / 30
+      const sample = firstFrame + frame
+      for (const c of group) {
+        const target = destination(c.index, ms)
+        const departing = ms < split && destination(c.index, split) !== target
+        const a = c.index * 2.39996323 + sample * .95 / 30
+        const input = { auto: true, x: Math.cos(a), z: Math.sin(a), cast: scheduledCast(sample, c.index, ms, departing) }
+        approach(input, c, WAYPOINTS, target, departing, (sample + c.index) % 30 === 0, ms)
+        defend(input, c, target)
+        if (input.action?.startsWith('travel:')) assert.equal(c.combat, 0)
+        if (c.channel(input, ms)) acceptInput(c, input, ms)
+      }
+      frame++
+    }
+    for (const c of group) controls[c.hero.id] = inputForStep(c, now)
+    for (const e of step(world, controls, .05)) {
+      if (e.type === 'attack' && now < 2000) warned = true
+      if (e.type === 'slam' && now >= 2000) struck = true
+      if (e.type === 'attack') events.push(e)
+    }
+  }
+  assert.ok(warned && struck)
+  const arrivals = group.filter(c => positionStatus(c.hero, WAYPOINTS, destination(c.index, split)) === 'positioned')
+  assert.ok(arrivals.length >= 190, 'Arrivals at five seconds: ' + arrivals.length)
 })
 
 test('travellers under repeated strikes can leave Sanctuary through normal inputs', () => {

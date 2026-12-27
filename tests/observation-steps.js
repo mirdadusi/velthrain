@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { checkPulse, requireDuration } from '../tools/realm-observation.mjs'
+import { approach } from '../tools/realm-endurance.mjs'
+import { WAYPOINTS } from '../src/world/places.js'
+import { defend, readDefender } from './realm-route.mjs'
 
 export function pulse(ms) {
   return {
@@ -30,5 +33,27 @@ export const observationSteps = {
   },
   'the short run cannot certify a day'(c) {
     assert.throws(() => requireDuration(c.seconds, 12, c.requested), /duration/)
+  },
+  'a departing mage outside a visible knight warning'(c) {
+    const stone = WAYPOINTS[2]
+    const mage = { hp: 120, z: stone.z }
+    c.sample = (time, offset, combat, events) => {
+      Object.assign(mage, { time, x: stone.x + offset, combat })
+      readDefender(mage, { hero: mage, events, patch: { world: { time } } })
+      const input = { x: -1, z: 0, cast: 0 }
+      approach(input, mage, WAYPOINTS, 0, false, false, time * 1000)
+      defend(input, mage, 0)
+      return input
+    }
+    const warning = { type: 'attack', tx: stone.x - 2, tz: stone.z, radius: 2.4, delay: .8 }
+    assert.equal(c.sample(5490, 2.5, 1, [warning]).jump, undefined)
+  },
+  'a later position crosses into danger before impact'(c) {
+    c.inputs = [c.sample(5490.4, .3, .6), c.sample(5490.5, 0, .5)]
+  },
+  'the mage requests one jump and waits for combat to clear before travel'(c) {
+    assert.deepEqual(c.inputs.map(i => i.jump), [true, undefined])
+    assert.ok(c.inputs.every(i => !i.action && i.cast === -1))
+    assert.equal(c.sample(5491, 0, 0).action, 'travel:0')
   },
 }

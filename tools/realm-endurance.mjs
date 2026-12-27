@@ -101,6 +101,9 @@ export function recordPosition(window, hero, places, target) {
 export function approach(input, client, places, target, preparing, retry, now = 0) {
   const away = distance2(client, places[target]) > 25
   const place = away ? nearest(client, places) : places[target]
+  // A cleared lock can still leave the traveller waiting for its retry slot.
+  // Keep dodging independent of the combat and travel request clocks.
+  client.leaving = preparing || away
   // Damage resets the five-second combat timer. When already fighting,
   // disengage before departure and allow in-flight projectiles to land.
   if (preparing && client.combat > 0) client.disengaging = true

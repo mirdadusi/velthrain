@@ -7,7 +7,22 @@ import { independentStage } from './survey-fixture.js'
 import { pulse } from './observation-steps.js'
 import { healthRollup, memoryTrend, siegeReport } from '../tools/realm-endurance.mjs'
 import { spareMiB, resourceIssue } from './observe-realm.mjs'
-import { checkPulse, createJournal, readObservation, requireDuration } from '../tools/realm-observation.mjs'
+import { checkPulse, createJournal, observe, readObservation, requireDuration } from '../tools/realm-observation.mjs'
+
+test('the observer accepts 190 arrivals and stops at 189 even during a successful defence', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'observe-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'watch.jsonl')
+  const watch = observe(file, 'arrival', 7200, 11, 30)
+  const counts = { moved: 200, cast: 200, positioned: 190, combat: 10, siege: 'Alderwick', defended: true }
+  const missed = { ...counts, positioned: 189, combat: 11 }
+  try {
+    watch.advance(10000, 40, [counts])
+    assert.throws(() => watch.advance(20000, 50, [counts, missed]), /Missed activity at second 20/)
+  } finally { watch.close() }
+  const last = JSON.parse(readFileSync(file, 'utf8').trim().split('\n').at(-1))
+  assert.deepEqual(last, { runId: 'arrival', type: 'failure', reason: 'activity', second: 20, counts: missed })
+})
 
 test('day 120 is observed and a missing late siege fails the entire day', () => {
   const row = { seconds: 86400, mode: 'mixed', route: 'vigil', worldStart: 30, worldEnd: 86430, activity: [] }

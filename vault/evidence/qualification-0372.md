@@ -84,4 +84,25 @@ On 27 December 2026 at 13:52 UTC the [tested source](https://github.com/mirdadus
 
 The previous power wait ended across a Mac restart before recording any stages. The fresh sequence used the same frozen source on AC power. The 120-second rehearsal admitted 200 synthetic mages, refused client 201 and restored all 200 after one siege. Clock speed was 100%. The worst client p95 was 106.6 ms, p99 was 115.2 ms and the longest gap was 218.7 ms. All 24 samples passed without warnings.
 
-The two-hour stage started at 13:55 UTC. The supervisor starts a fresh 24-hour stage only after a successful two-hour report and sufficient disk headroom. The local wrapper then replays all three journals against the frozen build. Neither longer result is certified here. No load was sent to the public host.
+The two-hour stage started at 13:55 UTC and stopped at 15:27 UTC on 27 December. The 24-hour stage never began. No load was sent to the public host.
+
+## Alderwick departure
+
+The [observer](../design/day-observation.md#thresholds-and-failure-behavior) rejected the ten-second window ending at **5,470 seconds**. All 200 moved and cast. At the position sample five seconds into that window, 189 had arrived and 11 were still in combat at Alderwick on day eight. All 183 travellers requested travel during the full window. The previous window recorded 183 disengagements and 161 jump requests. The 1,093 complete heartbeats showed 200 online, three clock warnings and zero disconnects, skipped deliveries or failed saves. There is no final restore result for the stopped stage.
+
+The journal contains aggregate counts. It cannot identify which attacks hit those eleven mages. Two issues were reproducible in the simulated players. They discarded warnings outside the initial proximity check, then walked into the strike. They could also stop dodging when combat cleared while waiting for their next departure slot. The [updated controller](../design/realm-endurance.md#dodging-during-a-departure) checks each new position through the estimated impact and stays alert while waiting. The game, combat lock, travel cadence, 5 m radius, observation time and 190-player minimum are unchanged.
+
+### Reproduction and limits
+
+The [controlled departure](../../tests/realm-siege.test.js) starts two seconds before the split, with one active Moonbound Knight, 200 mages taking normal inputs and Frost Nova on cooldown. The simulation chooses the target, winds up before departure and strikes afterwards. At an offset of seven input frames the original controller reproduced 189 arrivals. The [executable example](../requirements/DD-080-observation.md) and the cleared-lock test also failed before the change.
+
+| Local simulation | Original | Corrected |
+|---|---|---|
+| 60 consecutive starting frame offsets from 0 to 59 in the controlled departure | 7 failed, 188–193 arrivals | 60 passed, 200 arrivals each |
+| 100 day-eight rallies with six invaders, five starting levels and 20 starting phases | 100 passed, 199–200 arrivals | 100 passed, 199–200 arrivals |
+
+These deterministic exercises cover movement, input filtering and damage without socket timing. The [observer regression](../../tests/realm-observation.test.js) accepts 190 and rejects 189 arrivals even after a victory. To rerun the focused checks use `node --test tests/realm-{endurance,observation,siege}.test.js` in Bash or Zsh. Use `npm run test:bdd` for the Vaultbench examples.
+
+All 1,342 repository tests passed with zero skips, including 239 Vaultbench scenarios. The guide check covered 859 source map entries. Separate vault and language checks also passed. The revised source and checks digest is `32cc3326eaf6e80ab1069cfd24ee29f3c664f010a2827337a5df4f912ba14cc6`. The built web directory and entry match the original build above.
+
+Start a fresh [local sequence](../design/day-observation.md#run-locally) with the revised fingerprint. The rehearsal, two hours and full day must each pass in order. A controlled simulation cannot qualify a day or increase public admission.

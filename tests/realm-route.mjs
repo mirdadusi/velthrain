@@ -2,6 +2,7 @@ import { threatened } from '../src/world/vigil.js'
 import { VILLAGES, WAYPOINTS } from '../src/world/places.js'
 import { workload } from '../tools/realm-endurance.mjs'
 import { SPELLS } from '../src/core/sim.js'
+import { jumpDelay } from '../src/core/leap.js'
 import { persistArena } from '../src/core/arena.js'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -33,9 +34,9 @@ export function scheduledCast(frame, index, ms, departing) {
 // Use only the starter abilities and inventory in the last received state.
 // Never restart a departing attack.
 export function defend(input, c, target) {
-  if ((c.disengaging || c.waitingFor != null) && !input.action && c.time >= c.jumpAt) {
+  if (c.leaving && !input.action && c.dodge && c.time >= (c.jumpReady ?? 0)) {
     input.jump = true
-    c.jumpAt = undefined
+    c.jumpReady = c.time + jumpDelay
   }
   if (input.cast !== 0 || input.action || (c.raid !== target && !(c.combat > 0))) return
   if (c.hp < .6 * c.maxHp && c.potions > 0 && c.potionCd === 0) input.action = 'potion'
@@ -56,16 +57,32 @@ export function readDefender(c, message) {
   c.potionCd = hero.potionCd
   c.maxHp = hero.maxHp ?? c.maxHp
   c.potions = hero.potions ?? c.potions
-  // Use only visible warnings. Aim for the airborne part of the jump
-  // at impact and discard stale cues if the next frame arrived late.
+  // The packed hero omits unchanged cooldowns. A newer server value wins.
+  if (hero.jumpReady !== undefined) c.jumpReady = hero.jumpReady
+  c.dodge = false
   if (!Number.isFinite(time)) return
-  if (time > c.jumpAt + .4) c.jumpAt = undefined
+  // A moving mage can enter the marked area after the warning frame.
+  // Keep only nearby, reachable strikes and recheck each received position.
+  const speed = 5.8 // maximum walking speed for the mixed outdoor route, m/s
   for (const e of message.events ?? []) {
-    if (e.type === 'attack' && e.radius > 0 && Number.isFinite(e.delay) &&
-      Math.hypot(e.tx - hero.x, e.tz - hero.z) <= e.radius + .9) {
-      c.evadeUntil = time + e.delay + 5
-      c.jumpAt = Math.min(c.jumpAt ?? Infinity, time + e.delay - .42)
+    if (e.type !== 'attack' || !(e.radius > 0 && e.delay > 0 && Number.isFinite(e.delay))) continue
+    if (Math.hypot(e.tx - hero.x, e.tz - hero.z) > e.radius + speed * e.delay) continue
+    const warnings = c.warnings ??= []
+    if (warnings.length === 8) warnings.shift()
+    warnings.push({ x: e.tx, z: e.tz, radius: e.radius, impact: time + e.delay })
+  }
+  const warnings = c.warnings
+  if (!warnings?.length) return
+  for (let i = warnings.length - 1; i >= 0; i--) {
+    const strike = warnings[i]
+    const remaining = strike.impact - time
+    if (remaining <= 0) {
+      warnings.splice(i, 1)
+      continue
     }
+    const gap = Math.hypot(strike.x - hero.x, strike.z - hero.z) - strike.radius
+    if (gap <= .9) c.evadeUntil = Math.max(c.evadeUntil ?? 0, strike.impact + 5)
+    if (remaining <= .42 && gap <= speed * remaining) c.dodge = true
   }
 }
 
