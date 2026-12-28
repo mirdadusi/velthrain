@@ -96,7 +96,7 @@ Freeze a tested revision and record the actual capacity and supported devices. V
 
 ### 0.37.3 · Stable graphics during play
 
-[Compare the three tablet settings](evidence/graphics-0373.md) before and after the graphics update. Retest the automatic setting, fixed Balanced and fixed Low on a physical iPad Pro and Redmi Pad SE. Check the first draw under pressure and the return to full detail after a fight. Use only voluntarily submitted reports.
+[Hosted 0.37.3](evidence/graphics-0373.md#hosted-update) reached closed testers on 28 December 2026. Repeat the [three browser comparisons](evidence/graphics-0373.md#compare-the-same-walk) on a physical iPad Pro and Redmi Pad SE. Check the first draw under pressure and the return to full detail after a fight. Use only voluntarily submitted reports.
 
 The earlier local 200-player run on `30b10a3` passed two hours. The operator stopped the day after 13 intervals. No day has been certified for this update.
 
