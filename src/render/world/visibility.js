@@ -1,5 +1,5 @@
 import { Box3, BufferAttribute, DynamicDrawUsage, Frustum, Matrix4, Object3D, Vector3 } from 'three'
-import { sceneryQuality, shadowSize } from '../frame-budget.js'
+import { sceneryQuality, worldShadowSize } from '../frame-budget.js'
 
 export function lightScenery(settings) {
   return sceneryQuality(settings) <= 0.75
@@ -93,7 +93,7 @@ export function sceneryFrustum(camera, settings) {
   const frustum = new Frustum()
   const matrix = new Matrix4()
   return () => {
-    if (!camera || !lightScenery(settings) || shadowSize(settings.quality, settings.mobile, settings.shadow)) return null
+    if (!camera || !lightScenery(settings) || worldShadowSize(settings)) return null
     return frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
   }
 }
@@ -109,7 +109,7 @@ export function buildingFrustum(camera, settings) {
   return (shadow) => {
     if (!camera || !settings) return null
     light = shadow
-    const shadows = shadowSize(settings.quality, settings.mobile, settings.shadow)
+    const shadows = worldShadowSize(settings)
     if (shadows && !light) return null
     matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     if (!eye.revision || !previous.equals(matrix)) {

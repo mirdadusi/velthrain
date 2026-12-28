@@ -4,9 +4,17 @@ import { createHash } from 'node:crypto'
 import { MathUtils } from 'three'
 import { patina } from '../src/render/patina.js'
 import { skyCycle } from '../src/render/sky-cycle.js'
-import { shadowClock } from '../src/render/frame-budget.js'
+import { shadowClock, filmAllowed } from '../src/render/frame-budget.js'
 import { climate } from '../src/world/climate.js'
 import { LETHRA } from '../src/expeditions/lethra/lethra-plan.js'
+
+test('the HDR pixel cap depends on the selected display size throughout adaptive recovery', () => {
+  assert.equal(filmAllowed(2, 3840 * 2160, 1000000), false)
+  assert.equal(filmAllowed(2, 1920 * 1080, 1000000), true)
+  assert.equal(filmAllowed(1.25, 3400000, 3400000), true)
+  assert.equal(filmAllowed(1.25, 3400000, 3400001), false)
+  assert.equal(filmAllowed(1, 1800000, 800000), false)
+})
 
 test('the 0.34.4 cloud map stays byte-identical with a shared interpolation table', t => {
   const smooth = MathUtils.smoothstep

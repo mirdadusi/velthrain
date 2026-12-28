@@ -36,6 +36,13 @@ try {
   page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/diagnostics')) posts.push(r) })
   await page.context().addCookies([{ name: 'test', value: 'sampleSecret', url: origin }])
   await page.addInitScript(() => {
+    // Let the socket continue while the browser skips a few display
+    // opportunities. Release on an actual frame with its real timestamp.
+    const request = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = callback => request(function resume(now) {
+      if (now < window.holdFramesUntil) return request(resume)
+      callback.call(this, now)
+    })
     // Hold one ordered batch while the real game loop continues to render.
     // The local host still advances and acknowledges the same inputs.
     window.WebSocket = class extends window.WebSocket {
@@ -123,6 +130,7 @@ try {
   await page.keyboard.down('d')
   await delayUpdate(2)
   await page.keyboard.up('d')
+  await page.evaluate(() => { window.holdFramesUntil = performance.now() + 330 })
   await page.waitForTimeout(800)
   await report()
   await page.selectOption('#diagnosticIssue', 'graphics')
@@ -144,6 +152,8 @@ try {
   assert.ok(data.timing.rendererMs > 0 && data.timing.longestGapMs > 0)
   assert.ok(data.timing.gapDetail.over300 >= 1)
   assert.ok(data.session.seconds >= 2)
+  assert.ok(data.session.rendering.freezes.some(f => f.ms >= 300 && f.loopMs !== null && f.renderMs !== null))
+  assert.match(await page.innerText('#diagnosticSummary'), safari ? /individual frame timings/ : /podrobnými časy vykreslování/)
   assert.ok(data.session.menu.responses >= 1)
   assert.ok(data.session.menu.longestFrameMs > 0)
   assert.match(await page.innerText('#diagnosticSummary'), safari ? /Estimated menu response/ : /Odhad odezvy nabídek/)
@@ -169,6 +179,7 @@ try {
   assert.deepEqual(JSON.parse(review('json', id)).report, data)
   assert.ok(review('show', id).includes('triangles'))
   assert.ok(review('show', id).includes('gaps >300 ms'))
+  assert.match(review('show', id), /freeze [0-9]+ ms.*prior loop.*render/)
   assert.equal(await page.isVisible('#diagnosticActions'), false)
   review('delete', id)
   assert.deepEqual(readdirSync(join(dir, 'diagnostics')), [])

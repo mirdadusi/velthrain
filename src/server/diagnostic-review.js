@@ -114,6 +114,26 @@ function show(row) {
     gapDetail.over300 + ' gaps >300 ms', gapDetail.framesKeptUp + ' with frame intervals ≤100 ms',
     gapDetail.smallStep + ' with world advance ≤100 ms',
   ].join(' · '))
+  const graphics = row.report.session?.rendering
+  if (graphics) {
+    console.log([
+      'shader submissions ' + graphics.shaderCalls + ', peak ' + graphics.shaderMaxMs + ' ms',
+      'ready ' + graphics.readyCalls + ', peak ' + graphics.readyMaxMs + ' ms',
+      'quality changes ' + graphics.changes + ', peak ' + graphics.changeMaxMs + ' ms',
+    ].join(' · '))
+    for (const f of graphics.freezes) {
+      const parts = ['freeze ' + f.ms + ' ms']
+      if (f.loopMs !== null) parts.push('prior loop ' + f.loopMs + ' ms')
+      if (f.renderMs !== null) parts.push('render ' + f.renderMs + ' ms')
+      if (f.shaderMs !== null) parts.push('shader ' + f.shaderMs + ' ms')
+      if (f.readyMs !== null) parts.push('ready ' + f.readyMs + ' ms')
+      if (f.changeMs !== null) {
+        const phase = f.changePhase === 'firstDraw' ? 'first draw after quality change' : 'quality change'
+        parts.push(phase + ' ' + f.from + ' → ' + f.to + ' in ' + f.changeMs + ' ms')
+      }
+      console.log(parts.join(' · '))
+    }
+  }
   let time = 0
   for (const sample of row.report.timeline) {
     const start = time

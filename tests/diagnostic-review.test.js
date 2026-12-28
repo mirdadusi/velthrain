@@ -74,6 +74,24 @@ test('operator review groups identical settings and calculates FPS from the dura
   assert.doesNotMatch(review(), /NaN|Infinity|2 reports/)
 })
 
+test('operator sees distinct shader submission, readiness and preceding work on recent freezes', t => {
+  const { review, store } = fixture(t)
+  const report = exampleReport()
+  report.session.rendering = {
+    shaderCalls: 8, shaderMaxMs: 101, readyCalls: 4, readyMaxMs: 500, changes: 1, changeMaxMs: 40,
+    freezes: [
+      { ms: 251, loopMs: 241, renderMs: 174, shaderMs: 101, readyMs: null, from: 1, to: .75, changeMs: 40, changePhase: 'firstDraw' },
+      { ms: 250, loopMs: null, renderMs: null, shaderMs: null, readyMs: 500, from: null, to: null, changeMs: null, changePhase: null },
+    ],
+  }
+  store(first, report)
+  const detail = review('show', first)
+  assert.match(detail, /shader submissions 8.*101 ms.*ready 4.*500 ms.*quality changes 1.*40 ms/)
+  assert.match(detail, /freeze 251 ms.*loop 241 ms.*render 174 ms.*shader 101 ms.*first draw.*1 → 0.75.*40 ms/)
+  assert.match(detail, /freeze 250 ms.*ready 500 ms/)
+  assert.doesNotMatch(detail, /undefined|null ms/)
+})
+
 test('expired or malformed reports stay out of listings and exports, and deletion names exactly one ID', t => {
   const { path, store, review, refuses } = fixture(t)
   store(first)

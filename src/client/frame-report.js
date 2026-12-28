@@ -3,6 +3,7 @@
 export function frameReport(afterRender = afterMenuRender) {
   const timeline = frameHistory()
   const panel = menuTiming(afterRender)
+  const graphics = graphicsTiming()
   const durations = new Float32Array(1200)
   // Four KiB, independent of session length. The final bucket is overflow.
   const histogram = new Uint32Array(1024)
@@ -10,8 +11,9 @@ export function frameReport(afterRender = afterMenuRender) {
   // Never query GPU state synchronously or block on a fence for diagnostics.
   const costs = new Float32Array(60 * 3)
   let completed = 0
-  function submitted(ms, info, width, height, effects) {
+  function submitted(ms, info, width, height, effects, renderMs) {
     if (!info || !(ms >= 0) || !Number.isFinite(ms)) return
+    graphics.submitted(ms, renderMs)
     const base = (completed++ % 60) * 3
     costs[base] = ms
     costs[base + 1] = info.triangles
@@ -42,11 +44,13 @@ export function frameReport(afterRender = afterMenuRender) {
     histogram.fill(0)
     timeline.reset()
     panel.reset()
+    graphics.reset()
   }
   function sample(now, playing, inMenu = false) {
     panel.sample(inMenu && !playing ? now : undefined)
     const elapsed = now - previous
     previous = playing && Number.isFinite(now) ? now : undefined
+    graphics.sample(previous !== undefined, elapsed)
     if (previous === undefined || !(elapsed > 0)) {
       timeline.pause()
       return
@@ -86,7 +90,78 @@ export function frameReport(afterRender = afterMenuRender) {
   return {
     reset, sample, read, tails, submitted, work, history: timeline.history, session,
     menuClick: panel.click, menu: panel.snapshot,
+    shader: graphics.shader, shaderReady: graphics.shaderReady,
+    transition: graphics.transition, rendering: graphics.snapshot,
   }
+}
+
+// A frame callback first learns about the previous interval and only then
+// submits its own work. Snapshot the previous submission before replacing
+// it. During normal play only scalars change, even on a high refresh display.
+function graphicsTiming() {
+  const valid = value => Number.isFinite(value) && value >= 0
+  const duration = value => Math.min(60000, Math.round(value))
+  const increment = value => Math.min(126144000, value + 1)
+  const levels = [.6, .75, 1, 1.25, 2]
+  const freezes = []
+  let playing, loopMs, renderMs, shaderMs, readyMs, changeMs, from, to, changePhase, awaitingDraw
+  let shaderCalls, shaderMaxMs, readyCalls, readyMaxMs, changes, changeMaxMs
+  function sample(active, elapsed) {
+    if (playing && active && elapsed >= 250) {
+      if (freezes.length === 8) freezes.shift()
+      freezes.push({ ms: duration(elapsed), loopMs, renderMs, shaderMs, readyMs, from, to, changeMs, changePhase })
+    }
+    // A deferred task can change tiers after the previous submission. The
+    // first draw on the new tier then belongs to the following interval.
+    if (active && awaitingDraw) changePhase = 'firstDraw'
+    else changePhase = changeMs = from = to = null
+    awaitingDraw = false
+    playing = active
+    loopMs = renderMs = shaderMs = readyMs = null
+  }
+  function reset() {
+    sample(false)
+    freezes.length = shaderCalls = shaderMaxMs = readyCalls = readyMaxMs = changes = changeMaxMs = 0
+  }
+  function submitted(ms, render) {
+    if (!playing) return
+    awaitingDraw = false
+    loopMs = duration(ms)
+    renderMs = valid(render) && render <= ms ? duration(render) : null
+  }
+  function shader(ms) {
+    if (!playing || !valid(ms)) return
+    shaderCalls = increment(shaderCalls)
+    shaderMs = Math.max(shaderMs ?? 0, duration(ms))
+    shaderMaxMs = Math.max(shaderMaxMs, shaderMs)
+  }
+  function shaderReady(ms) {
+    if (!playing || !valid(ms)) return
+    // Completion can be several frames after submission. Never add this
+    // wall time to the loop cost or impute it to a blocking GPU operation.
+    readyCalls = increment(readyCalls)
+    readyMs = Math.max(readyMs ?? 0, duration(ms))
+    readyMaxMs = Math.max(readyMaxMs, readyMs)
+  }
+  function transition(before, after, ms) {
+    if (!playing || !valid(ms) || before === after || !levels.includes(before) || !levels.includes(after)) return
+    changes = increment(changes)
+    const time = duration(ms)
+    if (changePhase === 'switch' && time < changeMs) return
+    from = before
+    to = after
+    changePhase = 'switch'
+    awaitingDraw = true
+    changeMs = time
+    changeMaxMs = Math.max(changeMaxMs, time)
+  }
+  function snapshot() {
+    if (!shaderCalls && !readyCalls && !changes && !freezes.length) return
+    return { shaderCalls, shaderMaxMs, readyCalls, readyMaxMs, changes, changeMaxMs,
+      freezes: freezes.map(entry => ({ ...entry })) }
+  }
+  reset()
+  return { sample, reset, submitted, shader, shaderReady, transition, snapshot }
 }
 
 // A task following the next animation frame estimates when the browser

@@ -10,6 +10,8 @@ status: active
 
 A player should see an immediate response to movement and casting. The host still decides which actions succeed. The device must respond to sustained or recurring frame stalls.
 
+When a player reviews a freeze, show which measured work preceded the gap. Limit the optional report to eight recent freezes and bounded graphics timings. Keep it independent of the local profiling session. Preserve consent, existing reports, the 24 KiB upload limit and the exclusion of device identity, game content and absolute timestamps.
+
 On an explicit save pause, hold the last displayed position and stop sending gameplay input. Drop pending movement history, spell gestures and unsent actions. Accept direction changes and releases while waiting. The next authoritative state resumes held movement immediately with a new sequence number. Keep old taps, jumps, auto-casts and purchases cancelled. Other notices and delayed packets alone must leave input active.
 
 A mage changing schools during a cold preview should see the latest selection without restarting the same model. Keep the existing visual tier and all three facial atlases. Give the browser a chance to paint the controls between uploads. Discard obsolete builds on a different surface, detail tier or outfit, and leave the controls usable if WebGL becomes unavailable.
@@ -37,6 +39,11 @@ Scenario: Distinguish delayed updates from an interrupted game loop
   When the game submits frames throughout only the first gap
   Then the optional report distinguishes the gaps without recording player input
 
+Scenario: Locate a graphics change around a freeze
+  Given a graphics change and a shader submission during active play
+  When the next frame arrives after a long pause and draws quickly
+  Then the freeze report keeps the preceding work separate from the recovery frame
+
 Scenario: An unavailable spell
   Given a local spell gesture awaiting approval
   When the server acknowledges the input without a cast
@@ -59,6 +66,8 @@ Scenario: Two ice spikes overlap the mage near Veilfall
 ```
 
 ## Decisions
+
+[Frame attribution](../design/sustained-play.md#measuring-a-freeze) and the [operator guide](../guide/diagnostic-reports.md#reading-a-freeze) describe the difference between submission time, shader readiness and a frame gap. The [buffer tests](../../tests/diagnostic-buffer.test.js) check the timing boundary and the [payload tests](../../tests/diagnostic-report.test.js) check privacy and size.
 
 [Resuming after a save](../design/sustained-play.md#resuming-after-a-save) explains why an explicit pause and a delayed update require different treatment. [DD-075](DD-075-progress.md) covers the host's decision to withhold progress.
 

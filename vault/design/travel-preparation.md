@@ -76,6 +76,14 @@ Crossing between Low and Balanced changes the [reflection probe](../../src/rende
 
 The trade-off is more shader submissions during a setting change. Do not wait for them before accepting input or sending commands. Leave resolution-only changes, shadow dimensions alone, ordinary rotation and automatic quality changes out of this pass. Switching to Low retains the starting light count and already loaded textures. This makes a quality switch a different workload from a fresh Low start. Use the [paired browser route](sustained-play.md) to check both the menu and the first visits. Compare [shader links, draw gaps and callback times](../evidence/exploration-0346.md) separately.
 
+## Automatic changes during play
+
+The [world view](../../src/render/view.js) uses the selected preset to choose the [reflection probe and HDR passes](../../src/render/motion/film.js) and the [directional light](../../src/render/frame-budget.js). The adaptive tier controls the cost of the scene. The preset also controls HDR eligibility under the 3.4 million pixel limit. Otherwise a smaller buffer could unexpectedly activate postprocessing on a high resolution desktop. Check both the selected and actual pixel counts. Manual overrides remain in control of shadow presence and size.
+
+When a tablet adapts from Balanced to Low, it retains the existing reflection texture, shadow map, prepared depth programs and light count. The light refreshes at 15 Hz on Low and 10 Hz at the emergency setting. Cuts, renewed light and newly allocated depth still force a refresh. The [visibility code](../../src/render/world/visibility.js) uses the same shadow decision when retaining buildings outside the eye frustum. Keeping the map and lighting consumes more memory and shading work than starting at fixed Low. It avoids recompiling visible surfaces and reallocating the shadow map inside combat. The [browser comparison](../evidence/graphics-0373.md) counts actual program links, including between draws.
+
+New materials, explicit Settings changes and context recovery can still require shader work. For a live preview, record the submission time separately from the delay until the asynchronous request settles. Ignore a late completion after its session or scene is gone. See [the timings](../guide/diagnostic-reports.md#reading-a-freeze).
+
 ## Verify and roll back
 
 Run the [crossing examples](../../tests/crossing-steps.js), [preview tests](../../tests/travel-preparation.test.js), [bank tests](../../tests/world-cover.test.js) and the [paired route](../evidence/travel-0343.md). Compare new links, frame gaps, first draw, buffers at each return and appearance. Driver caches may survive a browser restart. A steady buffer count cannot prove a GPU or heap memory bound. Revert the web bundle to the previous verified release if a crossing exposes incomplete meshes or stale rooms. No save or protocol migration is needed.

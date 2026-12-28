@@ -1,10 +1,18 @@
 # Velthrain Android closed test
 
-## 27 December 2026 · Follow-up awaiting release
+## 28 December 2026 · Adaptive graphics in 0.37.3
+
+A tester reported a freeze and unexpected detail changes on an iPad Pro while playing online. An independent WebKit comparison on a Mac reproduced a pause at the automatic change. The [graphics update](../../vault/evidence/graphics-0373.md) keeps the lighting programs ready and needs more evidence of sustained load before it reduces detail. Physical tablets still need checking.
+
+**What to try.** Close the game or browser tab and reopen online. Verify **Game 0.37.3 · Cp6X1vMj** in Settings. Walk the same route with your usual settings. Try a busy fight and wait for the image to recover. If it pauses, open Settings → Game diagnostics and review the snapshot. Sharing is optional. For comparison, try the same path with Adaptive resolution off, then restore your preference.
+
+**Česky.** Zavřete hru nebo kartu prohlížeče a znovu ji otevřete s připojením k internetu. V nastavení ověřte **Hra 0.37.3 · Cp6X1vMj**. Projděte stejnou trasu s obvyklým nastavením, zkuste náročnější souboj a sledujte, jestli se po něm obnoví kvalita obrazu. Pokud se hra zasekne, otevřete Nastavení → Diagnostika hry a zkontrolujte přehled. Odeslání je dobrovolné. Pro srovnání můžete trasu zopakovat s vypnutým adaptivním rozlišením a pak vrátit původní nastavení.
+
+## 27 December 2026 · Walking, weather and loot in 0.37.3
 
 Testers described pauses during solo travel on the public realm, long-lived unclaimed loot, frequent weather changes and dense fog. The [candidate](../../vault/evidence/walking-and-loot.md) smooths walking after delayed updates, sends more terrain preparation to the worker, gives ground loot a two-minute lifetime and lengthens the Vale forecast. These changes remain outside the hosted build below.
 
-Once this update is available, walk out of town and along a road for at least two minutes. Turn the camera near a facade. If movement pauses, note whether the camera, rain or other animation keeps moving. Open Settings → Diagnostics to review and optionally send one report. Try the same route at your usual graphics setting. Check a spare potion with a full belt, watch the last 15 seconds and confirm the item disappears. Compare visibility during fog and the transition from rain to thunder.
+Walk out of town and along a road for at least two minutes. Turn the camera near a facade. If movement pauses, note whether the camera, rain or other animation keeps moving. Open Settings → Diagnostics to review and optionally send one report. Try the same route at your usual graphics setting. Check a spare potion with a full belt, watch the last 15 seconds and confirm the item disappears. Compare visibility during fog and the transition from rain to thunder.
 
 **Česky.** Po vydání aktualizace vyjděte z města a jděte alespoň dvě minuty po cestě. U budovy otočte kamerou. Pokud se postava zastaví, všimněte si, zda se dál hýbe kamera nebo padá déšť. V nabídce Nastavení → Diagnostika si můžete zprávu prohlédnout a dobrovolně odeslat. S plným opaskem nechte lektvar na zemi a zkontrolujte odpočet posledních 15 sekund. Po dvou minutách má lektvar zmizet. Vyzkoušejte také viditelnost v mlze a přechod z deště do bouřky.
 

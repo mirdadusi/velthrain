@@ -7,9 +7,39 @@ import { wheelZoom } from '../src/client/controls.js'
 import { frameReport } from '../src/client/frame-report.js'
 import { localProfile } from '../src/client/local-profile.js'
 import { present } from '../src/render/presentation.js'
-import { adaptiveBuffer, lightingChanged, shadowClock } from '../src/render/frame-budget.js'
+import { adaptiveBuffer, lightingChanged, lightingQuality, shadowClock, worldShadowSize } from '../src/render/frame-budget.js'
 import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
 export const frameSteps = {
+  'a touch display holding Balanced at sixty frames per second'(c) {
+    c.detail = adaptiveGraphics()
+    c.detail.reset(1)
+    for (let i = 0; i < 120; i++) c.detail.sample(1 / 60)
+  },
+  'several late frames and an isolated pause interrupt the walk'(c) {
+    c.changes = []
+    for (let i = 0; i < 420; i++) {
+      const interval = i === 290 ? 4.15 : i === 300 ? .46 : (i >= 7 && i < 11) ? .109 : 1 / 60
+      const next = c.detail.sample(interval)
+      if (next !== undefined) c.changes.push(next)
+    }
+  },
+  'keep the selected detail until a sustained slowdown needs relief'(c) {
+    assert.deepEqual(c.changes, [])
+    for (let i = 0; i < 75; i++) if (c.detail.sample(1 / 20) === .75) return
+    assert.fail('sustained 20 fps should still lower detail')
+  },
+  'automatic detail reaches Low during a fight'(c) {
+    c.low = { mobile: true, adaptive: true, preset: c.balanced.quality, quality: .75, shadow: -1 }
+  },
+  'keep the same lighting programs and reduce the shadow refresh rate'(c) {
+    assert.equal(lightingQuality(c.low), 1)
+    assert.equal(worldShadowSize(c.low), 1024)
+    const draw = shadowClock()
+    let passes = 0
+    for (let i = 0; i < 60; i++) if (draw(i / 60, false, false, 1, c.low.quality)) passes++
+    assert.equal(passes, 15)
+    assert.equal(draw(1, true, false, 1, c.low.quality), true)
+  },
   'a tablet displaying Balanced with shadows'(c) {
     c.balanced = { quality: 1, shadows: true }
   },

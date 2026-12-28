@@ -322,6 +322,7 @@ const baselines = process.env.VELTHRAIN_UPGRADE_DRILL === '1' ? [
   ['0.35.0', '041e053a645074335da0b73bd1c0ab33cbe2eb2e'],
   ['0.36.0', 'a80fed5676027bac47e1fad9b0c5dedbc466f7cc'],
   ['0.37.1', '7c7dfe1de8e41fbba83aa76da6908726d2fada69'],
+  ['0.37.2', 'e51c361227c164b1a25e3e325b62332983b64db0'],
 ] : [['candidate', null]]
 
 for (const [label, revision] of baselines)

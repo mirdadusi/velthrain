@@ -2,9 +2,29 @@ import assert from 'node:assert/strict'
 import { adaptiveGraphics } from '../src/client/mobile-runtime.js'
 import { castPreview, motionPrediction, onlineInput } from '../src/client/prediction.js'
 import { diagnosticTiming } from '../src/client/diagnostic-report.js'
+import { frameReport } from '../src/client/frame-report.js'
 import { acceptInput, inputForStep } from '../src/server/realm-input.js'
 
 export const responseSteps = {
+  'a graphics change and a shader submission during active play'(c) {
+    c.frames = frameReport()
+    c.frames.sample(200, true)
+    c.frames.transition(1, .75, 40)
+    c.frames.shader(140)
+    c.frames.submitted(500, { calls: 50, triangles: 123000 }, 900, 600, 'light', 455)
+  },
+  'the next frame arrives after a long pause and draws quickly'(c) {
+    c.frames.sample(730, true)
+    c.frames.submitted(3, { calls: 50, triangles: 123000 }, 900, 600, 'light', 2)
+    c.frames.shaderReady(535)
+  },
+  'the freeze report keeps the preceding work separate from the recovery frame'(c) {
+    const { freezes, readyMaxMs } = c.frames.rendering()
+    assert.deepEqual(freezes, [{
+      ms: 530, loopMs: 500, renderMs: 455, shaderMs: 140, readyMs: null, from: 1, to: .75, changeMs: 40, changePhase: 'switch',
+    }])
+    assert.equal(readyMaxMs, 535)
+  },
   'a mage holding a direction with a spell awaiting confirmation'(c) {
     c.session = onlineInput()
     c.world = { time: 0, players: { me: { id: 'me', hp: 100, x: 0, z: 0, yaw: 0 } } }

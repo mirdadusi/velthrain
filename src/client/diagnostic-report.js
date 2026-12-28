@@ -59,6 +59,7 @@ export function snapshot({ frames, timing, mode, settings, canvas, userAgent, re
   const { stalls, longest } = frames.session()
   const playing = mode !== 'menu'
   const menu = playing && frames.menu()
+  const rendering = playing && frames.rendering()
   return {
     version: 1, issue: 'performance', ...clientBuild(userAgent), revision: revision ?? 'dev', mode,
     timing: timing.snapshot(),
@@ -69,6 +70,7 @@ export function snapshot({ frames, timing, mode, settings, canvas, userAgent, re
     session: playing ? {
       seconds, p95: percentile(p95), p99: percentile(p99), stalls, longest: duration(longest),
       ...(menu && { menu }),
+      ...(rendering && { rendering }),
     } : null,
     timeline: playing ? frames.history() : [],
   }

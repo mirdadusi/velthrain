@@ -15,6 +15,23 @@ Ask the tester to open **Settings → Game diagnostics** during the affected ses
 
 The [snapshot](../../src/client/diagnostic-report.js) adds startup, renderer preparation, current graphics settings, public build versions, session totals and the longest gap and count of gaps of at least 250 ms between world updates. Menus and hidden tabs break active-play timing continuity. Loading a new world, reconnecting with a fresh baseline or returning home clears play and menu statistics. Startup and first renderer preparation describe the current page. Zero can mean no measurement yet. Closing the page clears the entire buffer. A hard crash before opening the panel leaves no saved report.
 
+## Reading a freeze
+
+Look in `session.rendering` or run the private [review command](../../src/server/diagnostic-review.js) with `show`. Earlier builds and sessions without recorded shader work, tier changes or freezes can omit this group. A session can show a slow shader preparation even if no frame reached the freeze threshold. The separate [local profiler](frame-time.md) still stays on the device.
+
+Session totals report the number of shader preparation requests, observed readiness completions and graphics tier changes, with the largest duration of each. The `freezes` list contains up to eight recent active-play gaps of at least 250 ms, oldest first. Values describe work between consecutive animation callbacks. The callback that discovers the gap starts the next interval. Read the fields together.
+
+| Field | Interpretation |
+|---|---|
+| `ms` | Gap between callbacks. Compare this with the session's longest frame, which can fall outside the recent list. |
+| `loopMs`, `renderMs` | Time inside the preceding client loop and its rendering portion. Submission can include driver waits. The display can present later. |
+| `shaderMs` | Longest synchronous request to prepare shader programs in the interval. A low value leaves other sources of cost open, including WebGL work first encountered during a draw. |
+| `readyMs` | Longest time from a preparation request to an observed readiness completion in this interval. That request can have begun several frames earlier. Asynchronous work and browser scheduling can overlap gameplay. |
+| `from`, `to`, `changeMs` | Previous and new quality tiers and the time spent applying the longest measured change. A change from 1 to 0.75 means Balanced to Low. |
+| `changePhase` | A `switch` occurred during this interval. A `firstDraw` followed a switch after the previous submission. One switch can affect both gaps. The change duration is the same measurement in both rows and the session counts the change once. |
+
+Each duration here is rounded to milliseconds and capped at 60,000. Zero can represent a very quick operation. A null value means no measurement for that field. The durations can overlap, so adding them double-counts work. A long render with a short tier change warrants checking the first draw after the switch. A long gap with little loop work calls for a comparison of browser scheduling, graphics driver activity and incoming updates. No field proves a particular cause. See [the callback order](../design/sustained-play.md#measuring-a-freeze) and [boundary tests](../../tests/diagnostic-buffer.test.js).
+
 ## Walking and world updates
 
 With an active online session, the [client](../../src/main.js) pairs the local receipt time with the reconstructed world clock for both public and invitation streams. After a gap of at least 250 ms, the optional preview can include three counts under `timing.gapDetail`. Each counts a subset of the long gaps. A gap can contribute to all three.
@@ -25,7 +42,7 @@ With an active online session, the [client](../../src/main.js) pairs the local r
 | `framesKeptUp` | No observed frame submission interval or tail through receipt exceeded 100 ms. This can include 10 fps and says nothing about display or GPU completion. |
 | `smallStep` | The reconstructed world advanced by 0 to 100 ms across the gap. A delayed packet followed by a burst can produce this pattern. |
 
-Compare these counts with the frame timeline and host metrics. They cannot identify where a delay originated or show that the player was moving. Earlier reports may lack the entire group. The [validator](../../src/net/diagnostics.js) accepts the older shape and bounds each new count by the total gaps. Only aggregates enter the preview and a consented submission. The local profiler, raw timestamps, player positions and commands stay out. Verify both streams with [the browser test](../../tests/diagnostics-browser.mjs).
+Compare these counts with the frame timeline and host metrics. They cannot identify where a delay originated or show that the player was moving. Earlier reports may lack the entire group. The [validator](../../src/net/diagnostics.js) accepts the older shape and bounds each new count by the total gaps. Only aggregate world update measurements enter the preview and a consented submission. The local profiler, raw timestamps, player positions and commands stay out. Verify both streams with [the browser test](../../tests/diagnostics-browser.mjs).
 
 ## Investigating slow menus
 

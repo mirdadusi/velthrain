@@ -82,17 +82,27 @@ export function nativeBridge(win, apply) {
 export function adaptiveGraphics() {
   const levels = [0.6, ...qualities]
   const recovery = recoveryGate()
-  let ceiling, index, elapsed, frames, cooldown, capped, stalls, freezes, sinceHitch
+  let ceiling, index, elapsed, frames, cooldown, capped, stalls, firstStall, lastStall, slow, freezes
+  let recent, older
+  function clearWindow() {
+    elapsed = frames = capped = stalls = slow = 0
+    firstStall = lastStall = 0
+  }
+  function interrupt() {
+    clearWindow()
+    freezes = 0
+    older = recent = Infinity
+  }
   function reset(quality) {
     ceiling = index = levels.indexOf(quality)
     if (index < 0) ceiling = index = 2
-    elapsed = frames = capped = stalls = freezes = 0
+    interrupt()
     recovery.reset()
     cooldown = 1.5
-    sinceHitch = Infinity
     return levels[index]
   }
   function lower() {
+    interrupt()
     recovery.drop(levels[index])
     cooldown = 3
     if (index > 0) return levels[--index]
@@ -100,22 +110,19 @@ export function adaptiveGraphics() {
   function sample(delta, allowRecovery = true) {
     if (!Number.isFinite(delta) || delta <= 0 || delta > 2) {
       recovery.interrupt()
-      elapsed = frames = capped = stalls = freezes = 0
+      interrupt()
       cooldown = 1
-      sinceHitch = Infinity
       return
     }
-    // Exclude one isolated interruption from the FPS estimate. A second
-    // within four seconds is pressure even if smooth frames separate them.
-    sinceHitch += delta
+    // A cold resource can hold more than one frame. Preserve the tier on
+    // a pair of interruptions and continue to detect repeated freezes.
+    older += delta
+    recent += delta
     if (delta >= 0.25) {
-      const recurring = sinceHitch <= 4 && cooldown <= 0
-      sinceHitch = 0
-      if (++freezes >= 3 || recurring) {
-        freezes = frames = elapsed = capped = stalls = 0
-        sinceHitch = Infinity
-        return lower()
-      }
+      const recurring = older <= 4 && cooldown <= 0
+      older = recent
+      recent = 0
+      if (++freezes >= 3 || recurring) return lower()
       recovery.interrupt()
       cooldown = Math.max(0, cooldown - Math.min(delta, 0.25))
       return
@@ -128,16 +135,25 @@ export function adaptiveGraphics() {
     elapsed += delta
     frames++
     if (delta >= 0.031 && delta <= 0.036) capped++
-    if (delta > 0.05) stalls++
+    const target = index >= 2 ? 43 : 32
+    if (delta > 1 / target) slow++
+    if (delta > 0.05) {
+      if (stalls === 0) firstStall = elapsed
+      stalls++
+      lastStall = elapsed
+    }
     if (elapsed < 2) return
     const fps = frames / elapsed
     // A stable 30 Hz display or power-saving mode gains nothing by
     // descending to a blurry emergency scale. Uneven delivery still counts.
     const limited = capped >= 0.94 * frames && index <= 2
     const restoreLow = index === 0 && steadyThirty(fps, capped, frames)
-    const uneven = stalls >= 4
-    frames = elapsed = capped = stalls = 0
-    if (!limited && (uneven || fps < (index >= 2 ? 43 : 32)) && index > 0) return lower()
+    // A short burst can drag the average below target on an otherwise
+    // smooth 60/120 Hz display. Require broad pressure or recurring jank.
+    const uneven = stalls >= 5 && lastStall - firstStall >= 1
+    const loaded = fps < target && slow * 5 >= frames
+    clearWindow()
+    if (!limited && (uneven || loaded) && index > 0) return lower()
     // A settled 30 Hz cap can restore Low, never promote above it.
     // Wait for the mobile image to recover before adding scene cost.
     const canRaise = allowRecovery && !uneven && index < ceiling

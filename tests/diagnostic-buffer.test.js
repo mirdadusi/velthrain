@@ -7,6 +7,91 @@ function frame(report, now, ms = 23.1, calls = 89, triangles = 135000, effects =
   report.submitted(ms, { calls, triangles }, 658, 395, effects)
 }
 
+test('a freeze uses the prior loop and graphics work, excluding recovery, menu and hidden frames', () => {
+  const report = frameReport()
+  report.shader(4000)
+  assert.equal(report.rendering(), undefined)
+  report.sample(10, true)
+  report.shader(28.7)
+  report.shader(7)
+  report.transition(1, .75, 15.6)
+  report.submitted(4030, { calls: 49, triangles: 510010 }, 1000, 670, 'light', 4001.9)
+  report.sample(4159, true)
+  report.shaderReady(4100)
+  report.submitted(460, { calls: 45, triangles: 230900 }, 1000, 670, 'light', 450)
+  report.sample(4620, true)
+  const copy = report.rendering()
+  assert.deepEqual(copy, {
+    shaderCalls: 2, shaderMaxMs: 29, readyCalls: 1, readyMaxMs: 4100, changes: 1, changeMaxMs: 16,
+    freezes: [
+      { ms: 4149, loopMs: 4030, renderMs: 4002, shaderMs: 29, readyMs: null, from: 1, to: .75, changeMs: 16, changePhase: 'switch' },
+      { ms: 461, loopMs: 460, renderMs: 450, shaderMs: null, readyMs: 4100, from: null, to: null, changeMs: null, changePhase: null },
+    ],
+  })
+  frame(report, 4636)
+  report.sample(4700, false, true)
+  report.shader(3000)
+  report.transition(.75, 1, 1500)
+  report.sample(0, false)
+  report.shaderReady(6000)
+  report.sample(9000, true)
+  assert.deepEqual(report.rendering(), copy)
+  report.sample(9250, true)
+  assert.deepEqual(report.rendering().freezes.at(-1), {
+    ms: 250, loopMs: null, renderMs: null, shaderMs: null, readyMs: null, from: null, to: null, changeMs: null, changePhase: null,
+  })
+  assert.equal(copy.freezes.length, 2)
+  copy.freezes[0].ms = 0
+  assert.equal(report.rendering().freezes[0].ms, 4149)
+  report.reset()
+  assert.equal(report.rendering(), undefined)
+})
+
+test('a deferred change can affect its own interval and the first subsequent draw only', () => {
+  const report = frameReport()
+  frame(report, 0)
+  report.transition(1, .75, 4)
+  frame(report, 16, 280)
+  frame(report, 315, 310)
+  frame(report, 650, 6)
+  const { freezes, changes } = report.rendering()
+  assert.equal(changes, 1)
+  assert.deepEqual(freezes.map(f => [f.ms, f.loopMs, f.changeMs, f.changePhase]), [
+    [299, 280, 4, 'firstDraw'], [335, 310, null, null],
+  ])
+  report.transition(.75, 1, 299)
+  frame(report, 965, 352)
+  frame(report, 1330)
+  assert.deepEqual(report.rendering().freezes.slice(-2).map(f => f.changePhase), ['switch', 'firstDraw'])
+  report.transition(1, .75, 7)
+  report.sample(1500, false)
+  frame(report, 1800)
+  frame(report, 2050)
+  assert.equal(report.rendering().freezes.at(-1).changePhase, null)
+})
+
+test('only eight recent stalls survive and malformed measurements never enter a snapshot', () => {
+  const report = frameReport()
+  report.sample(0, true)
+  report.shader(-1)
+  report.shaderReady(Infinity)
+  report.transition(1, 'private', 5)
+  report.transition(.75, .75, 5)
+  report.transition(.75, 1, NaN)
+  assert.equal(report.rendering(), undefined)
+  let t = 0
+  for (let i = 0; i < 10; i++) report.sample(t += 250 + i, true)
+  assert.deepEqual(report.rendering().freezes.map(f => f.ms), [252, 253, 254, 255, 256, 257, 258, 259])
+  report.shader(200000)
+  report.shaderReady(500000)
+  report.transition(.75, 1, 180000)
+  report.submitted(190000, { calls: 1, triangles: 15 }, 320, 300, 'light', 182000)
+  report.sample(t + 300000, true)
+  assert.deepEqual(report.rendering().freezes.at(-1), {
+    ms: 60000, loopMs: 60000, renderMs: 60000, shaderMs: 60000, readyMs: 60000, from: .75, to: 1, changeMs: 60000, changePhase: 'switch',
+  })
+})
+
 test('A minute of 15 fps play keeps exact intervals and raw rendering costs, including a partial second', () => {
   const report = frameReport()
   report.sample(0, true)

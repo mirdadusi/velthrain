@@ -5,10 +5,12 @@ export const diagnosticIssues = ['performance', 'graphics', 'controls', 'network
 const oneOf = (...choices) => value => choices.includes(value)
 const int = (min, max) => value => Number.isSafeInteger(value) && value >= min && value <= max
 const text = pattern => value => typeof value === 'string' && pattern.test(value)
-function exact(schema) {
+function exact(schema, optional = {}) {
   const keys = Object.keys(schema)
+  const allowed = Object.keys(optional)
   return value => value !== null && typeof value === 'object' && !Array.isArray(value) &&
-    Object.keys(value).length === keys.length &&
+    Object.keys(value).length === keys.length + allowed.filter(key => Object.hasOwn(value, key)).length &&
+    allowed.every(key => !Object.hasOwn(value, key) || optional[key](value[key])) &&
     keys.every(key => Object.hasOwn(value, key) && schema[key](value[key]))
 }
 
@@ -16,8 +18,9 @@ const size = int(0, 32768)
 const duration = int(0, 86400000)
 const effects = oneOf('full', 'light', 'minimal')
 const detail = oneOf('auto', 'light', 'full')
+const quality = oneOf(0.6, 0.75, 1, 1.25, 2)
 const graphics = exact({
-  preset: oneOf(0.6, 0.75, 1, 1.25, 2), quality: oneOf(0.6, 0.75, 1, 1.25, 2),
+  preset: quality, quality,
   resolution: oneOf(75, 100, 125), adaptive: oneOf(true, false),
   priority: oneOf('auto', 'sharp', 'speed'), shadow: oneOf(-1, 0, 1024, 1536, 2048),
   weather: oneOf('auto', 'minimal', 'light', 'full'), effects,
@@ -31,36 +34,58 @@ const menuFields = exact({
   stalls: int(0, 126144000), longestFrameMs: int(0, 60000),
   responses: int(0, 126144000), slowResponses: int(0, 126144000), longestResponseMs: int(0, 60000),
 })
-// Older clients and saves have no menu counters. Keep both shapes closed.
-const session = exact(sessionFields)
-const sessionWithMenu = exact({
-  ...sessionFields,
+const count = int(0, 126144000)
+const ms = int(0, 60000)
+const nullable = validate => value => value === null || validate(value)
+const observedMs = nullable(ms)
+const freeze = exact({
+  ms: int(250, 60000), loopMs: observedMs, renderMs: observedMs, shaderMs: observedMs, readyMs: observedMs,
+  from: nullable(quality), to: nullable(quality), changeMs: observedMs, changePhase: oneOf(null, 'switch', 'firstDraw'),
+})
+const graphicsTiming = exact({
+  shaderCalls: count, shaderMaxMs: ms, readyCalls: count, readyMaxMs: ms, changes: count, changeMaxMs: ms,
+  freezes: rows => Array.isArray(rows) && rows.length <= 8 && rows.every(freeze),
+})
+const measured = (value, n, max) => value === null || (n > 0 && value <= max)
+function rendering(r) {
+  if (!graphicsTiming(r) || (!r.shaderCalls && r.shaderMaxMs) ||
+      (!r.readyCalls && r.readyMaxMs) || (!r.changes && r.changeMaxMs)) return false
+  return r.freezes.every(f =>
+    (f.renderMs === null || (f.loopMs !== null && f.renderMs <= f.loopMs)) &&
+    measured(f.shaderMs, r.shaderCalls, r.shaderMaxMs) && measured(f.readyMs, r.readyCalls, r.readyMaxMs) &&
+    measured(f.changeMs, r.changes, r.changeMaxMs) &&
+    (f.changeMs === null ? f.from === null && f.to === null && f.changePhase === null :
+      f.from !== null && f.to !== null && f.from !== f.to && f.changePhase !== null))
+}
+// Older clients may omit either group. Unknown keys still invalidate a report.
+const session = exact(sessionFields, {
   menu: m => menuFields(m) && m.slowResponses <= m.responses && (m.responses > 0 || !m.longestResponseMs) &&
     (!m.stalls || m.longestFrameMs >= 250) && (!m.slowResponses || m.longestResponseMs >= 250),
+  rendering,
 })
 const interval = exact({
   ms: int(1, 60000), frames: int(1, 1000), worst: int(1, 60000), stalls: int(0, 1000),
   loop: value => typeof value === 'number' && value >= 0 && value <= 60000 && Number.isInteger(value * 10),
   draws: int(0, 1000000), triangles: int(0, 1000000000), width: size, height: size, effects,
 })
-const gapCount = int(0, 126144000)
-const timingFields = { startupMs: duration, rendererMs: duration, longestGapMs: duration, gaps: gapCount }
-const timing = exact(timingFields)
-const gapDetail = exact({ over300: gapCount, framesKeptUp: gapCount, smallStep: gapCount })
-const detailedTiming = exact({ ...timingFields, gapDetail })
+const timing = exact({ startupMs: duration, rendererMs: duration, longestGapMs: duration, gaps: count }, {
+  gapDetail: exact({ over300: count, framesKeptUp: count, smallStep: count }),
+})
 const schema = exact({
   version: oneOf(1), issue: oneOf(...diagnosticIssues),
   game: text(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/),
   shell: text(/^(Web|(Android|iOS) \d{1,4}\.\d{1,4}(\.\d{1,4})?)$/),
   revision: text(/^(dev|[\w-]{8})$/), mode: oneOf('menu', 'solo', 'online'),
-  timing: data => timing(data) || detailedTiming(data),
-  graphics, session: data => data === null || ((session(data) || sessionWithMenu(data)) && data.p95 <= data.p99),
+  timing, graphics, session: data => data === null || (session(data) && data.p95 <= data.p99),
   timeline: data => Array.isArray(data) && data.length <= 60 &&
     data.every(row => interval(row) && row.worst <= row.ms && row.stalls <= row.frames),
 })
 
 export function validReport(data) {
   if (!schema(data)) return false
+  const records = data.session?.rendering?.freezes
+  if (records && (records.length !== Math.min(8, data.session.stalls) ||
+      records.some(record => record.ms > data.session.longest))) return false
   const { gaps, gapDetail } = data.timing
   if (gapDetail && (data.mode !== 'online' || !gaps || Object.values(gapDetail).some(n => n > gaps))) return false
   return data.mode === 'menu'

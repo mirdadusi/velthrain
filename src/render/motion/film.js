@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { reflectionProbe } from '../probe.js'
+import { filmAllowed, lightingQuality } from '../frame-budget.js'
 
 // High settings shade the world in HDR before the final display transform.
 // Use one depth image, one half-size packed light image and no second
@@ -148,7 +149,7 @@ export function film(renderer, settings) {
     }
   }
   function environment(scene) {
-    if (floating && settings.quality >= 1) {
+    if (floating && lightingQuality(settings) >= 1) {
       if (!scene.environment) reflectionProbe(scene, touch)
     } else if (scene.environment) {
       scene.environment.dispose()
@@ -156,9 +157,10 @@ export function film(renderer, settings) {
     }
   }
   return {
-    resize() {
+    resize(presetPixels) {
       renderer.getDrawingBufferSize(size)
-      if (high && settings.quality >= 1.25 && size.x * size.y <= 3400000 && size.x * size.y > 0) {
+      const pixels = size.x * size.y
+      if (high && filmAllowed(lightingQuality(settings), presetPixels ?? pixels, pixels)) {
         if (frame) frame.resize(size.x, size.y)
         else frame = setup(size.x, size.y)
       } else if (frame) {

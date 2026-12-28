@@ -4,9 +4,15 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Upgrade and accessibility checks · 0.37.2
+## Steadier graphics on tablets · 0.37.3
 
-[Play the hosted update](https://relax.inspaired.tech/velthrain/). Android closed testers can fully close Velthrain and reopen it online. Keep the existing installation and local data. In Settings, look for **Game 0.37.2** and revision `mKc4t13t`. See [the tester walkthrough](mobile/play/closed-test-feedback.md#27-december-2026--hosted-game-0372).
+Automatic graphics keep your lighting when a short slowdown interrupts a walk. During a longer slowdown the game can reduce weather effects, scene detail and resolution, then work back toward your selected preset. To keep the same detail throughout a fight, turn off **Adaptive resolution** in **Settings**. Use **Low** with adaptive resolution on for a slower tablet.
+
+Unclaimed equipment, potions and scrolls expire after two minutes of world time. Forecasts last longer and roads are clearer. A save delay clears one-time actions and resumes the direction you still hold. See the [walkthrough](vault/evidence/walking-and-loot.md), [save checks](vault/evidence/save-recovery.md) and [graphics comparison](vault/evidence/graphics-0373.md).
+
+[Play the hosted update](https://relax.inspaired.tech/velthrain/). Android closed testers can fully close Velthrain and reopen it online. Keep the existing installation and local data. In Settings, look for **Game 0.37.3** and revision `Cp6X1vMj`. See [the tester walkthrough](mobile/play/closed-test-feedback.md#27-december-2026--hosted-game-0372).
+
+## Upgrade and accessibility checks · 0.37.2
 
 Open Settings with the keyboard and change a preference. Focus stays with the menu and returns to the previous control when you go back. Core touch menus have larger close buttons. The sound toggle reports its state. Czech players now see localized scroll counts and journey numbers.
 

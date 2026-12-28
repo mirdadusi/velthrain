@@ -112,6 +112,26 @@ test('room programs defer submission and skip pending, unrelated, retired and fa
   assert.deepEqual(warnings, ['unavailable'])
 })
 
+test('shader preparation records submission immediately and only counts readiness for the current scene', async () => {
+  const calls = []
+  for (const cancelled of [false, true]) {
+    const submitted = Promise.withResolvers(), ready = Promise.withResolvers()
+    let active = true
+    const prepare = previewPrograms({ info: { programs: [] } }, () => ready.promise, assert.fail, {
+      shader(ms) { calls.push(['submit', ms]); submitted.resolve() },
+      shaderReady(ms) { calls.push(['ready', ms]) },
+    })
+    const work = prepare({}, () => active)
+    await submitted.promise
+    assert.equal(calls.at(-1)[0], 'submit')
+    if (cancelled) active = false
+    ready.resolve()
+    await work
+  }
+  assert.deepEqual(calls.map(([event]) => event), ['submit', 'ready', 'submit'])
+  assert.ok(calls[0][1] >= 0 && calls[1][1] >= calls[0][1])
+})
+
 test('large cavern grids yield through finalization and preserve the original normals, indices and bounds', async () => {
   const { batch } = await import('../src/render/world/cavern-batch.js')
   const art = batch(), group = new T.Group(), mat = new T.MeshBasicMaterial()

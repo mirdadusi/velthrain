@@ -5,7 +5,11 @@ area: Engineering
 status: active
 ---
 
-# Architecture and stability · 0.37.2
+# Architecture and stability · 0.37.3
+
+## Follow an automatic quality change
+
+Trace a slow walk from the [sample window](../../src/client/mobile-runtime.js), through the [queued task](../../src/render/adaptation.js) to the [world resize](../../src/render/view.js). The browser owns the entire decision. One renderer retains the lighting selected by the player. A smaller image or reduced weather can change on the next task. A new manual preset cancels the queued work. The server sees neither the selected graphics nor the frame history during normal play. Only an explicit diagnostic submission sends bounded measurements through the [strict validator](../../src/net/diagnostics.js). Check the [controller](../design/adaptive-recovery.md), [lighting](../design/travel-preparation.md#automatic-changes-during-play) and [release evidence](../evidence/graphics-0373.md).
 
 Start here to follow a failure through the whole game. For a first programming exercise use [one action](architecture.md). For exact imports and callers use the [generated map](source-map.md). See the [0.37.1 comparisons](../evidence/polish-0371.md) and [0.37.0 endurance record](../evidence/stability-0370.md) for measurements and outstanding checks.
 

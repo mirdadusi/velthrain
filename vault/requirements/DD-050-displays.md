@@ -13,6 +13,11 @@ Change the 3D cost independently from the HUD. A poor stretch should recover gra
 ## Acceptance criteria
 
 ```gherkin
+Scenario: Short hitches during smooth tablet play
+  Given a touch display holding Balanced at sixty frames per second
+  When several late frames and an isolated pause interrupt the walk
+  Then keep the selected detail until a sustained slowdown needs relief
+
 Scenario: A loaded desktop
   Given High graphics and automatic resolution
   When rendering continues at 35 frames per second for four seconds
@@ -64,6 +69,8 @@ In Settings → Diagnostics, offer a one-minute sample of active gameplay. Keep 
 A single 250–2,000 ms interruption on a stable 30 Hz tablet must leave the image sharp. Recurrent long frames still count. After a real slowdown, let the mobile Automatic buffer recover before increasing scene cost. Allow a stable 30 Hz display to restore Low. When a higher setting immediately loses its frame rate, wait longer before trying that same step again. A menu or hidden page breaks consecutive samples. Keep manual settings, model detail overrides and the selected preset independent.
 
 ## Detail overrides
+
+Temporary congestion on a fast screen must leave the player's detail ceiling and preferences intact. A group of slow frames confined to a short burst is insufficient to lower the scene tier when normal play stays smooth. Require sustained load or recurring interruptions. Defer the canvas change until the current draw finishes and discard superseded requests. Keep the existing lighting when the automatic controller crosses Balanced. See [the decision and exceptions](../design/adaptive-recovery.md#keeping-detail-during-a-short-interruption), [lighting rules](DD-051-lights.md) and [browser checks](../../tests/quality-switch-browser.mjs).
 
 For 0.34.1 keep the existing near and distant costumes, face geometry, animation clock and shadow settings. Skip a rig's matrix traversal only if its whole padded body is hidden from the camera and no current shadow needs it. Never skip the local mage. Keep attacks, target selection, bearings, nameplate priority and warning circles independent of rig visibility. A cut, newly visible wall edge or fading house must restore the current pose in that frame. Keep the original material order and triangle detail in every submitted building section.
 

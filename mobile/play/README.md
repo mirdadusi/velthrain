@@ -4,9 +4,9 @@
 
 ## Update existing closed testers
 
-The [hosted game 0.37.2](../../vault/evidence/qualification-0372.md#hosted-update-for-closed-testers) runs in the existing Android launcher. Keep the installation, app data and test enrollment. No Play upload is part of this web update.
+The [hosted game 0.37.3](../../vault/evidence/graphics-0373.md) runs in the existing Android launcher. Keep the installation, app data and test enrollment. No Play upload is part of this web update.
 
-1. Fully close Velthrain and reopen it online. Look for revision `mKc4t13t`. In **Settings** verify the game version, web revision and installed client separately. A device with build 3200 should show **Game 0.37.2** and **Client Android 0.32.0**. Build 3100 reports **Client Android 0.31.0**.
+1. Fully close Velthrain and reopen it online. Look for revision `Cp6X1vMj`. In **Settings** verify the game version, web revision and installed client separately. A device with build 3200 should show **Game 0.37.3** and **Client Android 0.32.0**. Build 3100 reports **Client Android 0.31.0**.
 2. Open a saved mage, check the touch layout, rotate the device, switch apps and return to the same session. Record the outcome and both versions in the [feedback log](closed-test-feedback.md). Leave out account details.
 3. For an older launcher, first check which release is available to the enrolled account. Open the [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) and choose **Update** if offered. If the device is enrolled in another track, check [Google's track and version rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) before changing any enrollment.
 

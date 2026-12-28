@@ -42,6 +42,8 @@ The [browser exercise](../../tests/responsiveness-browser.mjs) used Chromium and
 
 ## Reading the next run
 
+**28 December 2026 follow-up.** The merged revision `30b10a3` passed the 120-second rehearsal and two-hour stage. Both reports replayed. Two hours included ten sieges, 3,069 writes and 200 restored characters at 100% world speed, with no warnings. The worst receiver p99 was 107.4 ms and the longest gap was 161.6 ms. At the operator's request the day stage stopped after 8,127 seconds, 13 complete intervals and 1,625 heartbeats. The supervisor recorded an interruption. This run cannot qualify a day or the later [graphics build](graphics-0373.md).
+
 The [private observation procedure](../design/day-observation.md#diagnosing-stalls) separates host work, generator delay, delivery, publication and the three save paths. Inspect the windows on either side of a long gap. The time before a winning second file starts is separate from its write. A saved reward can wait for an ordered follow-up before the client sees it.
 
 The [reader](../../tools/day-report.mjs) recovered 82 complete ten-minute intervals and 9,848 heartbeats from the interrupted run. It returned `unqualified`. A caught termination signal records an interruption. A power cut can leave stale status, so check the PID and journal timestamps too.

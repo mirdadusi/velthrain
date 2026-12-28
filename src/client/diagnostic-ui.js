@@ -65,6 +65,13 @@ function preview(container, report) {
   line('span', t('diagnostic.load', timing))
   if (report.mode === 'online') line('span', t('diagnostic.gap', timing))
   if (timing.gapDetail) line('small', t('diagnostic.gapDetail', timing.gapDetail))
+  const rendering = session?.rendering
+  if (rendering) {
+    if (rendering.freezes.length) line('small', t('diagnostic.freezes', { count: rendering.freezes.length }))
+    if (rendering.changes) line('small', t('diagnostic.changes', rendering))
+    if (rendering.shaderCalls) line('small', t('diagnostic.shader', rendering))
+    if (rendering.readyCalls) line('small', t('diagnostic.shaderReady', rendering))
+  }
   const menu = session?.menu
   if (menu?.longestFrameMs) line('span', t('diagnostic.menuFrames', menu))
   if (menu?.responses) line('span', t('diagnostic.menuResponse', menu))

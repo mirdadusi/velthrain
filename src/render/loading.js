@@ -138,15 +138,18 @@ export function* stagePrograms(renderer, programs = [...(renderer.info?.programs
 // Three submits links synchronously inside compileAsync, then polls the
 // driver. Capture just that submission before another room can add links.
 // The first getUniforms also caches attributes. Do this between frames.
-export function previewPrograms(renderer, compile, warn = error => console.warn('Scene preview', error)) {
+export function previewPrograms(renderer, compile, warn = error => console.warn('Scene preview', error), report) {
   return async (root, current = () => true) => {
     try {
       await yieldTurn()
       if (!current()) return
       const known = new Set(renderer.info?.programs)
+      const started = performance.now()
       const ready = compile(root)
+      report?.shader(performance.now() - started)
       const fresh = renderer.info?.programs?.filter(program => !known.has(program))
       await ready
+      if (report && current()) report.shaderReady(performance.now() - started)
       if (fresh?.length && current()) await runSlices(stagePrograms(renderer, fresh), 1, current)
     } catch (error) {
       // Optional preparation must never reject a live game action. Three

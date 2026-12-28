@@ -5,7 +5,7 @@ import { recoveryGate, steadyThirty } from './adaptation.js'
 export function shadowClock() {
   let next = -Infinity
   let dark = false
-  return (time, refresh, fullRate = false, intensity = 1) => {
+  return (time, refresh, fullRate = false, intensity = 1, quality = 1) => {
     // At totality or the horizon a zero key has no direct contribution.
     // Keep an initialized target and refresh it before any light returns.
     if (intensity === 0) {
@@ -16,7 +16,8 @@ export function shadowClock() {
       refresh = true
     }
     if (!refresh && !fullRate && time + 1e-6 < next) return false
-    next = (refresh || fullRate || time - next >= 1 / 30 ? time : next) + 1 / 30
+    const period = 1 / (quality < .75 ? 10 : quality < 1 ? 15 : 30)
+    next = (refresh || fullRate || time - next >= period ? time : next) + period
     return true
   }
 }
@@ -24,6 +25,22 @@ export function shadowClock() {
 export function shadowSize(quality, mobile, override) {
   if ([0, 1024, 1536, 2048].includes(override)) return override
   return quality < 1 ? 0 : quality >= 2 ? 2048 : quality >= 1.25 && !mobile ? 1536 : 1024
+}
+
+// Changing the reflection map or the number of shadow-casting lights
+// invalidates every lit program. Reserve those choices for the player.
+export function lightingQuality(settings) {
+  return settings.adaptive ? settings.preset ?? settings.quality : settings.quality
+}
+
+export function worldShadowSize(settings) {
+  return shadowSize(lightingQuality(settings), settings.mobile, settings.shadow)
+}
+
+// A lower pixel count must not turn on the HDR passes for a large screen
+// that was using direct rendering at its selected preset.
+export function filmAllowed(quality, presetPixels, actualPixels) {
+  return quality >= 1.25 && presetPixels <= 3400000 && actualPixels > 0 && actualPixels <= 3400000
 }
 
 // Film adds reflections at Balanced. Shadow resolution only changes the

@@ -22,7 +22,10 @@ import { yieldTurn, textureJobs, finishUploads, stagePrograms, previewPrograms, 
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
 import { actorDestination } from './ground-sampling.js'
-import { shadowClock, shadowSize, labelScale, lightBudget, lightingChanged, reducedActors, compactActors, initialZoom } from './frame-budget.js'
+import {
+  shadowClock, worldShadowSize, lightingQuality, labelScale, lightBudget, lightingChanged,
+  reducedActors, compactActors, initialZoom,
+} from './frame-budget.js'
 import { renderScale } from '../client/mobile-runtime.js'
 import { lootLabel } from '../client/loot-label.js'
 import { vaultSigns } from '../expeditions/vaults/vault-signs.js'
@@ -137,7 +140,7 @@ function flashLine(points, color, width = 0.035) {
 }
 const staffTint = new T.Color()
 
-export async function createView(canvas, labels, settings) {
+export async function createView(canvas, labels, settings, report) {
   const reduced = () => settings.mobile && settings.quality < 1
   const constrained = () => compactActors(settings)
   // WebGL fixes multisampling at context creation. Avoid extra color and
@@ -201,7 +204,7 @@ export async function createView(canvas, labels, settings) {
   // target while approaching the door, before the first indoor draw.
   await yieldTurn()
   let arrival = 0
-  const warmPrograms = previewPrograms(renderer, group => lens.prepare(scene, camera, group))
+  const warmPrograms = previewPrograms(renderer, group => lens.prepare(scene, camera, group), undefined, report)
   function warm(group, retained) {
     const session = arrival
     uploads.stage(group)
@@ -261,15 +264,18 @@ export async function createView(canvas, labels, settings) {
   const ray = new T.Raycaster(),
     aimPos = new T.Vector3()
   let portrait
-  let lastWidth, lastHeight, lastDPR, lastQuality, lastShadow, lastScale, lastBuffer
+  let lastWidth, lastHeight, lastDPR, lastQuality, lastLighting, lastShadow, lastScale, lastBuffer
   let lightingRevision = 0
   function resize(inSettings = false) {
     if (!innerWidth || !innerHeight) return
+    const lighting = lightingQuality(settings)
     if (lastWidth === innerWidth && lastHeight === innerHeight &&
-        lastDPR === devicePixelRatio && lastQuality === settings.quality &&
+        lastDPR === devicePixelRatio && lastQuality === settings.quality && lastLighting === lighting &&
         lastShadow === settings.shadow && lastScale === settings.resolution && lastBuffer === settings.bufferQuality) return
-    const side = shadowSize(settings.quality, settings.mobile, settings.shadow)
-    const relight = lightingChanged(lastQuality, renderer.shadowMap.enabled, settings.quality, !!side)
+    const side = worldShadowSize(settings)
+    const relight = lightingChanged(lastLighting, renderer.shadowMap.enabled, lighting, !!side)
+    const lightingChangedByPlayer = lastLighting !== lighting || lastShadow !== settings.shadow
+    lastLighting = lighting
     lastWidth = innerWidth
     lastHeight = innerHeight
     lastDPR = devicePixelRatio
@@ -282,14 +288,17 @@ export async function createView(canvas, labels, settings) {
     const ratio = renderScale(lastBuffer ?? settings.quality, innerWidth, innerHeight, devicePixelRatio, settings.mobile, lastScale)
     if (canvas.width !== Math.floor(innerWidth * ratio) || canvas.height !== Math.floor(innerHeight * ratio) ||
         renderer.getPixelRatio() !== ratio) renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
-    configureShadows(renderer, moon, side)
-    portrait?.resizeShadows()
-    if (!side && characterDepth.size) {
-      for (const material of characterDepth.values()) material.dispose()
-      characterDepth.clear()
+    if (lightingChangedByPlayer) {
+      configureShadows(renderer, moon, side)
+      portrait?.resizeShadows()
+      if (!side && characterDepth.size) {
+        for (const material of characterDepth.values()) material.dispose()
+        characterDepth.clear()
+      }
+      shadowDirty = true
     }
-    shadowDirty = true
-    lens.resize()
+    const presetScale = renderScale(lighting, innerWidth, innerHeight, devicePixelRatio, settings.mobile, lastScale)
+    lens.resize(Math.floor(innerWidth * presetScale) * Math.floor(innerHeight * presetScale))
     if (relight) {
       const revision = ++lightingRevision, session = arrival
       if (inSettings) {
@@ -1430,6 +1439,7 @@ export async function createView(canvas, labels, settings) {
     if (renderer.shadowMap.enabled) {
       renderer.shadowMap.needsUpdate = refreshShadow(
         t, jumped || shadowDirty || !moon.shadow.map, settings.quality >= 2, moon.intensity,
+        settings.adaptive && settings.quality < settings.preset ? settings.quality : 1,
       )
       shadowDirty = false
       if (renderer.shadowMap.needsUpdate) {

@@ -114,6 +114,38 @@ test('Only bounded menu aggregates may accompany an in-game session and older re
   }
 })
 
+test('render timings are optional, self-consistent and restricted to numeric evidence', () => {
+  const frames = frameReport()
+  frames.sample(0, true)
+  frames.transition(1, .75, 55)
+  frames.shader(39)
+  frames.shaderReady(84)
+  frames.submitted(233, { calls: 49, triangles: 420100, name: 'private' }, 1000, 670, 'light', 210)
+  frames.sample(301, true)
+  const input = {
+    frames, timing: diagnosticTiming(), settings: exampleReport().graphics,
+    canvas: { width: 658, height: 395 }, userAgent: 'Web',
+  }
+  const data = snapshot({ ...input, mode: 'online' })
+  assert.ok(validReport(data))
+  assert.equal(snapshot({ ...input, mode: 'menu' }).session, null)
+  assert.ok(!JSON.stringify(data).includes('private'))
+  const rendering = data.session.rendering
+  assert.equal(rendering.freezes[0].changeMs, 55)
+  const check = changes => validReport({ ...data, session: { ...data.session, rendering: { ...rendering, ...changes } } })
+  for (const bad of [{ unexpected: 123 }, { shaderCalls: -1 }, { readyCalls: 2.5 }, { changes: 0 }, { readyMaxMs: 60001 },
+    { freezes: null }, { freezes: [null] }, { freezes: Array(9).fill(rendering.freezes[0]) },
+    { freezes: [rendering.freezes[0], rendering.freezes[0]] }]) assert.equal(check(bad), false)
+  for (const change of [{ url: 'private' }, { ms: 249 }, { ms: 302 }, { ms: 1.5 }, { from: 3 }, { from: .75 },
+    { from: null }, { changeMs: null }, { changePhase: 'private' }, { changePhase: null }, { to: 'private' },
+    { shaderMs: -1 }, { shaderMs: 40 }, { readyMs: 85 },
+    { renderMs: 240 }, { loopMs: null }, { changeMs: 56 }, { readyMs: 60001 }])
+    assert.equal(check({ freezes: [{ ...rendering.freezes[0], ...change }] }), false, JSON.stringify(change))
+  frames.reset()
+  assert.equal(rendering.freezes[0].ms, 301)
+  assert.ok(validReport(exampleReport()))
+})
+
 test('Nested extra fields, invalid counters and arbitrary text are refused', () => {
   for (const issue of diagnosticIssues) assert.ok(validReport({ ...exampleReport(), issue }))
   for (const edit of [
@@ -147,6 +179,14 @@ test('Nested extra fields, invalid counters and arbitrary text are refused', () 
     ms: 60000, frames: 1000, worst: 60000, stalls: 1000, loop: 59999.9, draws: 1000000,
     triangles: 1000000000, width: 32768, height: 32768, effects: 'minimal',
   })
+  Object.assign(full.session, { stalls: 126144000, longest: 86400000, rendering: {
+    shaderCalls: 126144000, shaderMaxMs: 60000, readyCalls: 126144000, readyMaxMs: 60000,
+    changes: 126144000, changeMaxMs: 60000,
+    freezes: Array(8).fill({ ms: 60000, loopMs: 60000, renderMs: 60000, shaderMs: 60000,
+      readyMs: 60000, from: .75, to: 1.25, changeMs: 60000, changePhase: 'firstDraw' }),
+  } })
+  full.timing = { startupMs: 86400000, rendererMs: 86400000, longestGapMs: 86400000, gaps: 126144000,
+    gapDetail: { over300: 126144000, framesKeptUp: 126144000, smallStep: 126144000 } }
   assert.ok(validReport(full))
   assert.ok(Buffer.byteLength(JSON.stringify(full, null, 2)) <= 24 * 1024)
 })

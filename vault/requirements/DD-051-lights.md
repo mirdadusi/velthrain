@@ -13,6 +13,11 @@ Spend less work on shadow depth between draws while maintaining movement, hit wa
 ## Acceptance criteria
 
 ```gherkin
+Scenario: Adaptive lighting on a tablet
+  Given a tablet displaying Balanced with shadows
+  When automatic detail reaches Low during a fight
+  Then keep the same lighting programs and reduce the shadow refresh rate
+
 Scenario: Shadows between frames
   Given a balanced renderer with a moving sky
   When one second passes at sixty frames per second
@@ -35,6 +40,8 @@ Scenario: Return to the road after changing graphics
 ```
 
 ## Shadow preparation
+
+Automatic scene changes keep the preset's world lighting, reflection probe, directional depth allocation and HDR eligibility. Preserve the visibility of offscreen shadow casters. Allow a slower depth refresh at the two lowest adaptive tiers while keeping cuts immediate. Manual Low, explicit shadow overrides and fixed Ultra retain their own settings. See [automatic changes](../design/travel-preparation.md#automatic-changes-during-play) and the [WebGL regression](../../tests/quality-switch-browser.mjs).
 
 On a manual lighting change in Settings, start preparing the world and waterfall shaders in the new lighting while the menu can still cover the scene. Do not block movement, delay a network update or change the light count. Ignore resolution-only changes and leave the automatic controller independent. See [shader changes](../design/travel-preparation.md#switching-graphics-in-settings).
 

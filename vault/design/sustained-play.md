@@ -19,6 +19,16 @@ Cap both the prediction horizon and the lifetime of a movement command at 300 ms
 
 Use the [repeatable delay cases](../../tests/responsiveness.test.js) and [optional counters](../guide/diagnostic-reports.md#walking-and-world-updates) together. The [walking evidence](../evidence/walking-and-loot.md) distinguishes delayed world updates from slow rendering.
 
+## Measuring a freeze
+
+[DD-070](../requirements/DD-070-responsiveness.md) distinguishes a long interval between animation callbacks from the work that follows it. A summary can span a graphics downgrade and a recovery frame. Its final resolution alone cannot establish that the switch caused a pause.
+
+The [frame recorder](../../src/client/frame-report.js) keeps the last submission and the longest observed shader preparation request, readiness latency and quality change between callbacks. At the start of the next active frame, a gap of at least 250 ms retains these measurements before any replacement. If the callback discovers a pause and lowers quality, the change belongs to the interval beginning at that callback. The first active callback establishes a baseline. A menu, hidden page or fresh session breaks the sequence.
+
+A deferred task can change graphics after a draw. The client marks that interval as `switch`, then carries the change through one additional interval marked `firstDraw`. If a draw already followed the change in the original interval, the marker ends there. A switch increments the count once even if two successive callbacks stall.
+
+The latest eight records share the existing in-memory lifetime. Ordinary frames update numbers directly. No GPU queries, fences, per-frame allocations or detailed local profile are needed for this measurement. The [snapshot](../../src/client/diagnostic-report.js) copies the records for preview. The [allowlist](../../src/net/diagnostics.js) accepts older reports and bounds both the list and each timing. The [review guide](../guide/diagnostic-reports.md#reading-a-freeze) explains how to compare the values and the limits of attribution.
+
 ## Resuming after a save
 
 The [host](../../src/rooms.js) can discard queued commands when a gameplay save pauses the room or fails. The [client](../../src/main.js) listens for a notice carrying `savePaused: true`. A translated message, congestion warning or gap in network traffic cannot trigger this transition. Hosts without that optional field retain the ordinary delayed-update behavior.

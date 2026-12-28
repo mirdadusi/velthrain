@@ -51,6 +51,7 @@ import { localProfile } from './client/local-profile.js'
 import { diagnosticTiming, snapshot as diagnosticSnapshot } from './client/diagnostic-report.js'
 import { diagnosticPanel, mountDiagnostics } from './client/diagnostic-ui.js'
 import { adaptiveBuffer, menuClock, weatherQuality } from './render/frame-budget.js'
+import { qualityTask } from './render/adaptation.js'
 import { detailControls, detailSummary, graphicsPreferences, mountDetailControls } from './client/graphics-settings.js'
 import { adaptiveGraphics, clientBuild, mobileDevice, nativeBridge } from './client/mobile-runtime.js'
 import { lineageOf, likeness, mageLook, traits } from './core/lineage.js'
@@ -230,6 +231,7 @@ const prefs = {
 }
 const governor = adaptiveGraphics()
 const buffer = adaptiveBuffer()
+const automaticQuality = qualityTask(updateGraphics)
 const performanceReport = frameReport()
 const profile = localProfile()
 const timing = diagnosticTiming()
@@ -295,7 +297,10 @@ function toast(title, desc = '', delay = 2900) {
   noticeTimer = setTimeout(() => show('#toast', false), delay)
 }
 function updateGraphics(quality) {
+  const previous = graphics.quality
+  const started = performance.now()
   if (quality == null) {
+    automaticQuality.cancel()
     quality = governor.reset(prefs.quality)
     buffer.reset()
   }
@@ -305,6 +310,7 @@ function updateGraphics(quality) {
   })
   graphics.bufferQuality = buffer.quality(graphics)
   state.view?.resize(state.panel === 'settings')
+  if (previous !== quality) performanceReport.transition(previous, quality, performance.now() - started)
 }
 function volume(n, sync = true) {
   prefs.volume = n
@@ -1287,7 +1293,7 @@ async function initialize(spawn) {
     const { createView, observeImages } = await loadRenderer()
     const images = observeImages()
     try {
-      const view = await createView($('#realm'), $('#labels'), graphics)
+      const view = await createView($('#realm'), $('#labels'), graphics, performanceReport)
       await Promise.all([chartReady, view.prepare(spawn, images)])
       state.view = view
     } finally {
@@ -2268,8 +2274,8 @@ function frame(now) {
     const interval = wasInMenu ? 0 : elapsed
     const settled = !graphics.mobile || graphics.priority !== 'auto' || graphics.bufferQuality >= 0.75
     const next = governor.sample(interval, settled)
-    if (next !== undefined) updateGraphics(next)
-    else if (buffer.sample(interval, graphics)) updateGraphics(graphics.quality)
+    if (next !== undefined) automaticQuality.schedule(next)
+    else if (buffer.sample(interval, graphics)) automaticQuality.schedule(graphics.quality)
   }
   wasInMenu = !!state.panel
   if (now - checkpoint > 2500) {
@@ -2298,7 +2304,9 @@ function frame(now) {
   const gesture = sessionInput.gesture(now)
   const pose = online() ? sessionInput.position(now) : undefined
   sample?.scene()
+  const renderStarted = performance.now()
   state.view.render(state.world, state.me, dt, events, control.hover, online(), pose, gesture, sample)
+  const renderMs = performance.now() - renderStarted
   // The slot highlights on the same frame as the local opening pose.
   // Reserve mana bars and cooldown shading for the host response.
   if (preparing !== gesture?.spell) {
@@ -2319,7 +2327,7 @@ function frame(now) {
     if (online()) timing.rendered(finished)
     sample?.finish(finished)
     performanceReport.submitted(finished - began, state.view.renderInfo,
-      drawingBuffer.width, drawingBuffer.height, weatherQuality(graphics))
+      drawingBuffer.width, drawingBuffer.height, weatherQuality(graphics), renderMs)
   }
 }
 let lastHudWorld, preparing, hudAt = 0

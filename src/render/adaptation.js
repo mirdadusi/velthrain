@@ -4,6 +4,27 @@ export function steadyThirty(fps, aligned, frames) {
   return fps >= 29.5 && fps <= 30.5 && aligned >= 0.94 * frames
 }
 
+// Finish the current draw with one consistent budget. Coalesce pending
+// requests and give the browser a task boundary before resizing a canvas.
+export function qualityTask(apply, post = fn => setTimeout(fn, 0)) {
+  let pending
+  return {
+    schedule(quality) {
+      if (pending) {
+        pending.quality = quality
+        return
+      }
+      const request = pending = { quality }
+      post(() => {
+        if (request !== pending) return
+        pending = undefined
+        apply(request.quality)
+      })
+    },
+    cancel() { pending = undefined },
+  }
+}
+
 // Each controller probes one higher tier at a time. If either of the
 // first two windows rejects the new cost, retry that step more slowly.
 // Retain at most one failed step, and let a successful probe clear it.

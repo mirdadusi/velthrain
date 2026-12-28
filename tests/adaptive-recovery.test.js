@@ -1,7 +1,47 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { adaptiveGraphics } from '../src/client/mobile-runtime.js'
-import { adaptiveBuffer } from '../src/render/frame-budget.js'
+import { adaptiveBuffer, lightingQuality, shadowSize, worldShadowSize } from '../src/render/frame-budget.js'
+import { qualityTask } from '../src/render/adaptation.js'
+
+test('a queued graphics change runs between frames once and a manual reset cancels any older request', () => {
+  const jobs = [], seen = []
+  const queue = qualityTask(q => seen.push(q), fn => jobs.push(fn))
+  queue.schedule(1)
+  queue.schedule(.75)
+  assert.deepEqual(seen, [])
+  assert.equal(jobs.length, 1)
+  jobs.shift()()
+  assert.deepEqual(seen, [.75])
+  queue.schedule(.6)
+  queue.cancel()
+  queue.schedule(1.25)
+  jobs.shift()()
+  assert.deepEqual(seen, [.75])
+  jobs.shift()()
+  assert.deepEqual(seen, [.75, 1.25])
+})
+
+test('a pair of isolated interruptions and a brief cluster preserve both Balanced and Ultra on a fast screen', () => {
+  for (const ceiling of [1, 2]) for (const hz of [60, 120]) {
+    const scene = adaptiveGraphics()
+    scene.reset(ceiling)
+    for (let i = 0; i < hz * 40; i++) {
+      const dt = i === hz * 3 ? .54 : i === hz * 28 ? 4.15 : i === hz * 29 ? .46 :
+        i === 6 * hz || i === 7 * hz ? .35 : i >= 10 * hz && i < 10 * hz + 6 ? .1 : 1 / hz
+      assert.equal(scene.sample(dt), undefined)
+    }
+  }
+})
+
+test('manual presets and explicit shadow overrides remain authoritative during adaptation', () => {
+  for (const preset of [.75, 1, 1.25, 2]) for (const shadow of [-1, 0, 2048]) {
+    const s = { mobile: true, adaptive: true, quality: .6, preset, shadow }
+    assert.equal(worldShadowSize(s), shadowSize(preset, true, shadow))
+    assert.equal(lightingQuality(s), preset)
+    assert.equal(lightingQuality({ ...s, adaptive: false, quality: .75 }), .75)
+  }
+})
 
 const settings = { mobile: true, adaptive: true, priority: 'auto', quality: .6, preset: .75 }
 

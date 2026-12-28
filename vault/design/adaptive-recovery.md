@@ -5,7 +5,20 @@ area: Engineering
 status: active
 ---
 
-# Restoring detail after a slow fight · 0.34.5
+# Restoring detail after a slow fight
+
+## Keeping detail during a short interruption
+
+In 0.37.2 four frames over 50 ms close together could reduce the entire scene budget on an otherwise smooth tablet. The renderer then switched to a different lighting program during the walk. The [controlled comparison](../evidence/graphics-0373.md) shows why the two problems must be addressed together.
+
+In 0.37.3 the [scene controller](../../src/client/mobile-runtime.js) looks for either condition across a two-second window.
+
+* Average FPS is below 43 at Balanced or above, or below 32 at Low, **and** at least a fifth of the intervals exceed the corresponding frame budget.
+* At least five intervals exceed 50 ms and their first and last occurrences are at least one second apart.
+
+A steady 30 Hz cap can still hold Balanced or Low. Three consecutive 250–2,000 ms gaps call for immediate relief. Three within four seconds can also reduce the tier once the settling period ends. A longer interruption clears partial measurements. The independent emergency pixel controller described below can operate only at the lowest scene tier. The saved setting is the ceiling. No model check or device name determines how far the controller may climb.
+
+When a tier changes, [the frame loop](../../src/main.js) requests one [deferred task](../../src/render/adaptation.js). The current draw uses its existing budget. A newer request replaces the pending value. Choosing a preset or toggling adaptation invalidates the outstanding task. The next draw can use fewer pixels, lighter weather and simpler distant detail. The [world light and reflection programs](travel-preparation.md#automatic-changes-during-play) survive the change. The manual Low preset retains its lower resource budget.
 
 [DD-050](../requirements/DD-050-displays.md) protects the player's selected detail. During a difficult fight, a tablet might lower the cost of the scene and then reduce the number of pixels drawn. When combat ends, a tablet in a power-saving mode can remain at a very steady 30 Hz. The old controller waited for 36 fps to restore the full Low image and 54 fps to restore the scene. The result could be a visibly softer game for the remainder of the session.
 
