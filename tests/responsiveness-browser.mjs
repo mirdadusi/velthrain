@@ -9,6 +9,7 @@ import { resolve, join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { chromium, webkit } from 'playwright'
 import { attachRooms } from '../src/rooms.js'
+import { partyStore } from '../src/server/party-store.js'
 import { staticSite } from '../src/server/static-site.js'
 
 const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-input-'))
@@ -17,7 +18,19 @@ const http = createServer((req, res) => {
   if (req.url === '/realm-status') return res.end(JSON.stringify(http.realmStatus()))
   return assets(req,res)
 })
-const stop = attachRooms(http,{dataDir})
+const store = partyStore(dataDir)
+const gate = Promise.withResolvers()
+let live, hold = false
+const stop = attachRooms(http, { store: {
+  ...store,
+  realm() { return live = store.realm() },
+  async commitProgress(room, trace) {
+    // Both disk paths share this gate. Single-file delays and competing
+    // file publication are exercised separately in the storage tests.
+    if (hold) await gate.promise
+    return store.commitProgress(room, trace)
+  },
+} })
 let browser
 try {
   http.listen(0,'127.0.0.1')
@@ -32,6 +45,7 @@ try {
     localStorage.setItem('dd.settings',JSON.stringify({quality:.75,adaptive:false}))
     window.rows = []
     window.delay = 0
+    window.pauseProbe = { paused: false, during: [], after: [] }
     const Real = window.WebSocket
     let id, count=0, last=0
     addEventListener('pointerdown', e=>{
@@ -45,6 +59,8 @@ try {
     window.WebSocket=class extends Real {
       send(data){
         const m=JSON.parse(data)
+        if(m.type==='input' && pauseProbe.paused)
+          (pauseProbe.resumed ? pauseProbe.after : pauseProbe.during).push(m)
         if(m.type==='input' && m.cast===0 && rows.length) rows.at(-1).seq ??= m.seq
         if(!delay)return super.send(data)
         setTimeout(()=> { if(this.readyState===1)super.send(data) }, delay)
@@ -53,6 +69,8 @@ try {
         super.onmessage=event=>{
           const receive=()=>{
             const m=JSON.parse(event.data)
+            if(m.type==='notice' && m.savePaused) pauseProbe.paused = true
+            if(m.type==='state' && pauseProbe.paused) pauseProbe.resumed = true
             if(m.type==='welcome')id=m.id
             if(m.type==='state' && rows.length && m.events.some(e=>
               (e[0]===1&&e[1]===id)||(e.type==='cast'&&e.id===id))){
@@ -103,8 +121,35 @@ try {
     assert.equal(await page.locator('[data-preparing]').count(),0)
   }
   assert.ok(workers.some(w=>w.includes('world-worker-')),String(workers))
+  // Hold a real potion write, press movement, jump and attack while
+  // paused, then check what the first resumed state sends to the host.
+  await page.evaluate(()=>{window.delay=0;window.rows=[]})
+  const [hero] = Object.values(live.world.players)
+  await page.waitForFunction(()=>!document.querySelector('.skill[data-preparing]'))
+  hero.hp = Math.floor(hero.maxHp / 2)
+  const before = hero.potions
+  hold = true
+  await page.keyboard.press('f')
+  await page.waitForFunction(()=>pauseProbe.paused, null, {timeout:5000})
+  await page.keyboard.down('d')
+  await page.keyboard.press('z')
+  await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)
+  await page.waitForTimeout(170)
+  assert.equal(await page.locator('[data-preparing]').count(),0)
+  hold = false
+  gate.resolve()
+  await page.waitForFunction(()=>pauseProbe.after.length, null, {timeout:5000})
+  await page.keyboard.up('d')
+  await page.waitForTimeout(260)
+  const probe = await page.evaluate(()=>pauseProbe)
+  assert.deepEqual(probe.during, [])
+  assert.ok(Math.hypot(probe.after[0].x,probe.after[0].z) > .9)
+  assert.ok(probe.after.every(m=>!m.action && !m.jump && m.cast === -1))
+  assert.equal(hero.potions, before - 1)
+  console.log('Resumed held movement after a public save, no stale taps or jumps')
   assert.deepEqual(errors,[])
 } finally {
+  gate.resolve()
   await browser?.close()
   stop()
   http.close()

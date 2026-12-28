@@ -1,10 +1,28 @@
 import assert from 'node:assert/strict'
 import { adaptiveGraphics } from '../src/client/mobile-runtime.js'
-import { castPreview, motionPrediction } from '../src/client/prediction.js'
+import { castPreview, motionPrediction, onlineInput } from '../src/client/prediction.js'
 import { diagnosticTiming } from '../src/client/diagnostic-report.js'
 import { acceptInput, inputForStep } from '../src/server/realm-input.js'
 
 export const responseSteps = {
+  'a mage holding a direction with a spell awaiting confirmation'(c) {
+    c.session = onlineInput()
+    c.world = { time: 0, players: { me: { id: 'me', hp: 100, x: 0, z: 0, yaw: 0 } } }
+    c.session.snapshot(c.world, 'me', 0, [], 0)
+    c.session.press(1, 0)
+    c.first = c.session.packet({ x: 1, z: 0, cast: 1 }, 0)
+    assert.equal(c.session.gesture(5).spell, 1)
+  },
+  'the host pauses for a save and the first real state arrives'(c) {
+    assert.ok(c.session.notice({ savePaused: true }))
+    assert.equal(c.session.packet({ x: 1, cast: 1, jump: true }, 50), undefined)
+    assert.ok(c.session.snapshot(c.world, 'me', 0, [], 80))
+  },
+  'the client immediately sends the held direction without replaying the spell'(c) {
+    assert.equal(c.session.gesture(80), undefined)
+    assert.deepEqual(c.session.packet({ x: 1, z: 0, cast: -1 }, 80),
+      { type: 'input', x: 1, z: 0, cast: -1, seq: c.first.seq + 1 })
+  },
   'the same eastward walk on the client and the host'(c) {
     c.walk = motionPrediction()
     c.receive = (time, ack, now) => c.walk.snapshot({

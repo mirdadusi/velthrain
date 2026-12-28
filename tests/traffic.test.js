@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { controlChannel } from '../src/net/control-channel.js'
-import { deliveryDue } from '../src/server/realm-clock.js'
+import { deliveryDue, realmClock, STEP_MS } from '../src/server/realm-clock.js'
 
 test('movement starts, reverses and stops immediately, idle does not poll the server', () => {
   const send = controlChannel()
@@ -57,8 +57,7 @@ test('a stale stick cannot cancel queued orders and the same tap never fires twi
   assert.equal(inputForStep(peer, 650).action, undefined)
 })
 
-test('short stalls repay every elapsed tick over multiple turns before the next deadline', async () => {
-  const { realmClock } = await import('../src/server/realm-clock.js')
+test('short stalls repay every elapsed tick over multiple turns before the next deadline', () => {
   const clock = realmClock(0)
   assert.deepEqual(clock(515), { steps: 4, deadline: 250 })
   assert.deepEqual(clock(530), { steps: 4, deadline: 450 })
@@ -72,4 +71,53 @@ test('overdue ticks can defer one costly view while keeping a hard limit on defe
   assert.equal(deliveryDue(room, 4, true, 155), false)
   assert.equal(deliveryDue(room, 4, true, 121), true)
   assert.equal(deliveryDue(room, 4, true, 5), true)
+})
+
+test('only an overdue view in the same room and within a single tick can be combined', () => {
+  const room = { lastBroadcastAt: 700 }
+  assert.equal(deliveryDue(room, 4, true, 47, 749), false)
+  assert.equal(room.pendingSteps, 4)
+  assert.equal(deliveryDue({}, 4, true, 47, 749), true, 'another room has not sent a view')
+  assert.equal(deliveryDue(room, 4, true, 47, 749.5), true, 'eight ticks force delivery even while behind')
+  assert.equal(room.pendingSteps, 0)
+  assert.equal(deliveryDue(room, 4, true, 47, 750), true, 'a slow callback still sends the normal overdue view')
+  assert.equal(deliveryDue(room, 4, true, 47), true, 'a missing timestamp preserves the original cadence')
+})
+
+test('catching up drains every pending step on the current view and resumes normal cadence', () => {
+  const room = { lastBroadcastAt: 677 }
+  assert.equal(deliveryDue(room, 4, true, 28, 678), false)
+  assert.equal(deliveryDue(room, 1, false, -21, 679), true)
+  assert.equal(room.pendingSteps, 0)
+  room.lastBroadcastAt = 679
+  assert.equal(deliveryDue(room, 1, false, -49, 701), false)
+  assert.equal(deliveryDue(room, 1, false, -49, 751), true)
+})
+
+test('all 951 recoverable callback delays keep the current view within one tick after recovery', () => {
+  let views = 0
+  for (let delay = STEP_MS; delay <= 1000; delay++) {
+    const clock = realmClock(0), room = {}
+    let simulated = 0, delivered = 0
+    for (let now = delay; ; now++) {
+      const { steps, deadline } = clock(now)
+      assert.ok(steps > 0 && steps <= 4)
+      simulated += steps
+      const behind = now >= deadline
+      if (deliveryDue(room, steps, behind, now - deadline, now)) {
+        delivered = simulated
+        room.lastBroadcastAt = now
+        views++
+      }
+      assert.equal(room.pendingSteps, simulated - delivered)
+      assert.ok(room.pendingSteps < 8)
+      if (!behind) {
+        assert.equal(simulated, Math.floor(now / STEP_MS))
+        assert.ok(simulated - delivered <= 1)
+        break
+      }
+    }
+  }
+  // The earlier scheduler sent 1,611 views in this deterministic replay.
+  assert.ok(views <= 1560, 'crowded recovery broadcasts: ' + views)
 })

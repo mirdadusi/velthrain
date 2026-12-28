@@ -7,7 +7,9 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
-**[Closed-test follow-up · candidate](../evidence/walking-and-loot.md)** connects [walking and camera motion](../design/sustained-play.md#walking-through-delayed-updates), [terrain work](../design/terrain-streaming.md#walking-across-a-tile-boundary), [ground loot](../design/progress-commit.md#unclaimed-items-on-the-ground), [visibility](../design/moving-sky.md#longer-forecasts-and-a-clearer-road) and [diagnostic interpretation](../guide/diagnostic-reports.md#walking-and-world-updates). Keep this revision separate from the endurance measurement.
+**[Save recovery and scheduling · candidate](../evidence/save-recovery.md)** links the [interrupted Mac run](../evidence/qualification-0372.md#interrupted-day-on-28-december) to the [server and client walkthrough](../guide/stability.md#follow-a-delayed-save), [controlled pause tests](../../tests/progress-isolation.test.js) and [private stall measurements](../design/day-observation.md#diagnosing-stalls).
+
+**[Closed-test follow-up · candidate](../evidence/walking-and-loot.md)** connects [walking and camera motion](../design/sustained-play.md#walking-through-delayed-updates), [terrain work](../design/terrain-streaming.md#walking-across-a-tile-boundary), [ground loot](../design/progress-commit.md#unclaimed-items-on-the-ground), [visibility](../design/moving-sky.md#longer-forecasts-and-a-clearer-road) and [diagnostic interpretation](../guide/diagnostic-reports.md#walking-and-world-updates). The earlier interrupted measurement predates these fixes. Test this revision together with the save changes in a fresh run.
 
 **[Hosted update · 0.37.2](../evidence/qualification-0372.md#hosted-update-for-closed-testers)** connects [DD-081](../requirements/DD-081-release.md) to [the release procedure](../design/release-checks.md), [menu focus](../design/menu-focus.md), [account safety](../guide/safe-return.md), [the system map](../guide/stability.md#follow-the-0372-checks) and the [decision by platform](../evidence/qualification-0372.md).
 

@@ -12,6 +12,17 @@ import { dayReport } from '../tools/day-report.mjs'
 import { freeSpace } from '../tools/realm-observation.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP']
+
+// Keep raw exceptions in the private log. Neither an external stop nor a
+// failed workload is eligible for release or for joining partial journals.
+export function stopStatus(reason) {
+  if (stopSignals.includes(reason)) return { state: 'interrupted', reason }
+  const known = ['off-ac-power', 'disk-reserve', 'Power wait expired', 'Source changed while waiting',
+    'Missing heartbeat', 'Could not monitor local resources', 'Source changed during observation',
+    'Cannot prevent idle sleep', 'Idle sleep protection ended']
+  return known.includes(reason) ? { state: 'failed', reason } : { state: 'failed' }
+}
 
 export function spareMiB(evidenceBytes, worldBytes) {
   if (![evidenceBytes, worldBytes].every(n => Number.isSafeInteger(n) && n > 0))
@@ -64,7 +75,7 @@ async function run(sequence, wait) {
     controller.abort()
     child?.kill('SIGTERM')
   }
-  for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(name, cancel)
+  for (const name of stopSignals) process.once(name, () => cancel(name))
   const resources = () => resourceIssue(onPower(), Math.min(freeSpace(directory), freeSpace(tmpdir())), reserve)
   function check() {
     if (interrupted) throw interrupted
@@ -126,9 +137,8 @@ async function run(sequence, wait) {
     }
     status('passed', target)
   } catch (error) {
-    const reason = ['off-ac-power', 'disk-reserve', 'Power wait expired', 'Source changed while waiting']
-      .includes(error.message) ? error.message : undefined
-    status('failed', current, reason)
+    const { state, reason } = stopStatus(interrupted?.message ?? error.message)
+    status(state, current, reason)
     throw error
   } finally {
     awake?.kill()

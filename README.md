@@ -114,7 +114,7 @@ The [two-hour trial on 0.33.2](vault/evidence/endurance-0332.md) passed with 200
 
 **During server restarts** the host loads the existing public world before it accepts players. If that save cannot be restored, the public realm stays unavailable. Private parties and solo play remain available. See the [operator guide](vault/design/realm-ops.md#bind-and-restore).
 
-**If a save fails during play**, the affected room pauses. Wait for the saved message, then resume play. The game holds back the reward and ignores new actions during the pause. If a brief connection loss interrupts the save, the game tries to rejoin. A longer outage may require signing in again. Solo progress stays on the device.
+**If saving pauses play**, wait for the next world update. The camera holds your last position. Release the stick or movement key to stay still, or keep holding it to continue walking when play resumes. Press again to cast, jump or use a potion. The game protects your reward until saving succeeds. A slow public save can use a second copy even when you are the only player online. If the connection drops, the game tries to rejoin. A longer outage may require signing in again. Solo progress stays on the device. See [save recovery checks](vault/evidence/save-recovery.md).
 
 **To investigate a slowdown**, enter a world and open **Settings → Game diagnostics → Local performance test → Start measuring**. Resume play for up to 60 seconds. Return to that panel before leaving the world. The measurements stay in memory and are excluded from diagnostic submissions. [Reading the results](vault/guide/frame-time.md)
 

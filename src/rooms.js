@@ -1,8 +1,8 @@
 // One process hosts persistent worlds. The simulation only sees online mages.
 // The invitation code identifies a world. A private key identifies one mage.
 import {
-  advancePending, appendProgress, commitProgress, discardCommands, pauseNotice, progressPending,
-  retryProgress, SAVE_MS, writeCheckpoint, PROGRESS_PAUSE_MS, waitForAdmission,
+  advancePending, appendProgress, commitProgress, pauseOverdue, pauseNotice, progressPending,
+  retryProgress, SAVE_MS, writeCheckpoint, waitForAdmission,
 } from './server/progress-commit.js'
 import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
 import { encounter, sceneZone } from './server/world-zones.js'
@@ -53,10 +53,16 @@ function reject(ws, message, reason) {
   }
 }
 
-function notice(ws, message) {
+function notice(ws, message, savePaused) {
   if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < MAX_BUFFER) {
-    ws.send(JSON.stringify({ type: 'notice', message }))
+    ws.send(JSON.stringify({ type: 'notice', message, savePaused }))
   }
+}
+
+function announcePause(room, pending) {
+  if (pending.announced) return
+  pending.announced = true
+  for (const { ws } of room.members) notice(ws, pauseNotice, true)
 }
 
 // Encode the large battlefield once per tick. Clients merge their own
@@ -147,8 +153,8 @@ function deliver(room, events, steps, deadline, ops) {
   const shared = room.world.publicRealm
   // Keep the 20 Hz simulation clock during rush hour. Combine every pair
   // of frames, including one-shot input effects, for a 10 Hz network feed.
-  const lateness = performance.now() - deadline
-  if (shared && room.members.size > 128 && !deliveryDue(room, steps, lateness >= 0, lateness)) {
+  const now = performance.now(), lateness = now - deadline
+  if (shared && room.members.size > 128 && !deliveryDue(room, steps, lateness >= 0, lateness, now)) {
     room.pending = room.pending ? room.pending.concat(events) : events
     return
   }
@@ -166,6 +172,7 @@ function broadcast(room, events, ops) {
   const visible = room.pending ? room.pending.concat(events) : events
   room.pending = null
   room.pendingSteps = 0
+  room.lastBroadcastAt = start
   let modern, party
   let view, frame, packet
   let separated
@@ -288,11 +295,13 @@ export function attachRooms(
       room.nextSave = Date.now() + SAVE_MS
       if (!committed) {
         saveFailed(room, error ?? Error('Gameplay write superseded'))
-        if (!pending.paused) for (const { ws } of room.members) notice(ws, pauseNotice)
+        announcePause(room, pending)
         return
       }
-      if (pending.paused && !room.failed)
+      if (pending.paused && !room.failed) {
+        announcePause(room, pending)
         for (const { ws } of room.members) notice(ws, 'Server progress saved.')
+      }
       saved(room)
       if (room.departures) {
         for (const id of room.departures) {
@@ -304,6 +313,7 @@ export function attachRooms(
         room.nextSave = Date.now() + 150
       }
       if (!room.members.size) return
+      if (room === realm) ops?.publication?.(performance.now() - pending.started)
       if (!pending.paused) room.debt = Math.min(4, (room.debt || 0) + pending.steps)
       if (!steps || pending.paused || pending.advanced) {
         checkTrades(room)
@@ -588,7 +598,7 @@ export function attachRooms(
       const room = peer.room
       const pending = room?.savingProgress
       if (room?.blockedProgress || pending?.paused) {
-        if (data?.type !== 'input' && ++changes === 1) notice(ws, pauseNotice)
+        if (data?.type !== 'input' && ++changes === 1) notice(ws, pauseNotice, true)
         return
       }
       if (pending && data?.type !== 'input') {
@@ -703,6 +713,7 @@ export function attachRooms(
       if (!room.members.size) {
         room.pending = null
         room.pendingSteps = 0
+        room.lastBroadcastAt = undefined
       }
       if (progressPending(room)) {
         room.departures ??= new Set()
@@ -734,12 +745,7 @@ export function attachRooms(
         if (room === realm) room.at = now
         const pending = room.savingProgress
         if (pending) {
-          if (!pending.paused && performance.now() - pending.started >= PROGRESS_PAUSE_MS) {
-            pending.paused = true
-            pending.deferred = pending.counts = null
-            discardCommands(room)
-            if (!room.blockedProgress) for (const { ws } of room.members) notice(ws, pauseNotice)
-          }
+          if (pauseOverdue(room, pending) && !room.blockedProgress) announcePause(room, pending)
           if (!pending.paused) {
             const advanced = room.members.size
               ? advancePending(room, steps, () => tick(room, now, 1, ops)) : 0
@@ -751,6 +757,7 @@ export function attachRooms(
       if (room === realm) {
         if (!room.members.size && (!room.failed || !room.accounts.size)) {
           room.pendingSteps = 0
+          room.lastBroadcastAt = undefined
           room.pending = room.visibleCells = room.spatialRows = room.globalRows = room.priorRows = null
           if (now - room.at >= 1000) {
             const seconds = (now - room.at) / 1000

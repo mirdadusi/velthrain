@@ -1,5 +1,6 @@
 import { advanceWalking } from '../core/sim.js'
 import { isFighter } from '../core/siege.js'
+import { controlChannel } from '../net/control-channel.js'
 import { walkable } from '../world/land.js'
 
 // A late packet can place the walker ahead of the new projection. Removing
@@ -156,5 +157,49 @@ export function castPreview() {
     },
     cancelUnsent() { if (pending?.seq == null) pending = undefined },
     clear() { pending = undefined },
+  }
+}
+
+// One instance per connection. Only the server knows whether it discarded
+// input while saving. Delayed packets alone still use normal prediction.
+export function onlineInput() {
+  const motion = motionPrediction(), preview = castPreview()
+  let transmit = controlChannel(), paused = false, displayed
+  return {
+    get paused() { return paused },
+    notice(message) {
+      if (message.savePaused !== true) return false
+      paused = true
+      motion.clear() // Keep the connection's sequence and acknowledgement counters.
+      preview.clear()
+      return true
+    },
+    snapshot(world, id, ack, events, now) {
+      displayed = undefined
+      motion.snapshot(world, id, ack, now)
+      preview.receive(ack, events, id)
+      if (!paused) return false
+      // Re-sample held movement immediately, even when the last update was
+      // recent enough that the ordinary direction filter would suppress it.
+      transmit = controlChannel()
+      paused = false
+      return true
+    },
+    packet(input, now) {
+      if (paused || !transmit(input, now)) return
+      const seq = motion.sent(input, now)
+      if (input.cast >= 0) preview.sent(input.cast, seq)
+      return { type: 'input', ...input, seq }
+    },
+    press(spell, now) { if (!paused) preview.press(spell, now) },
+    position(now) {
+      // Hold the last visible pose during a pause. Falling straight back
+      // to the old packet would pull the camera backwards before recovery.
+      if (!paused) displayed = motion.position(now)
+      return displayed
+    },
+    gesture: preview.read,
+    clearCast: preview.clear,
+    cancelUnsent: preview.cancelUnsent,
   }
 }

@@ -16,7 +16,7 @@ import { enterParty, partyStore } from '../src/server/party-store.js'
 
 // Hold one real file during its flush. No sleeps, patched game clock or
 // network delay. Other files use the normal path, including shutdown saves.
-async function fixture(t, publicRealm = false, rosters = false) {
+async function fixture(t, publicRealm = false, rosters = false, holdBoth = true) {
   const dir = mkdtempSync(join(tmpdir(), 'velthrain-isolation-'))
   const store = partyStore(dir)
   const server = createServer()
@@ -81,11 +81,20 @@ async function fixture(t, publicRealm = false, rosters = false) {
   const handle = await open(join(dir, 'probe'), 'wx')
   const proto = Object.getPrototypeOf(handle)
   await handle.close()
-  const sync = proto.sync
-  let held = false
+  // Hold precisely the first capture and, when requested, its identical
+  // spare copy. The other room and any subsequent retries still use disk.
+  const { sync, writeFile } = proto
+  const images = new WeakMap()
+  t.mock.method(proto, 'writeFile', function (bytes, ...args) {
+    if (attempts.length === 1) images.set(this, bytes)
+    return writeFile.call(this, bytes, ...args)
+  })
+  let held, heldCopies = 0
   t.mock.method(proto, 'sync', async function () {
-    if (!held && attempts.length) {
-      held = true
+    const image = images.get(this)
+    if (image && attempts.length === 1 && (!held || (holdBoth && held === image))) {
+      held = image
+      heldCopies++
       flushing.resolve('pending')
       if (!await release.promise) throw Object.assign(Error('simulated flush failure'), { code: 'EIO' })
     }
@@ -111,7 +120,7 @@ async function fixture(t, publicRealm = false, rosters = false) {
     ws.on('message', raw => {
       const m = JSON.parse(raw)
       if (m.type === 'notice' && /save failed/i.test(m.message)) warning.resolve()
-      if (m.type === 'notice' && /paused/i.test(m.message)) paused.resolve()
+      if (m.type === 'notice' && /paused/i.test(m.message)) paused.resolve(m.savePaused)
       if (m.type !== 'state') return
       const potions = m.hero ? m.hero.potions : m.world.players[party.id]?.potions
       const uses = m.events.filter(e => e.id === party.id && e.type === 'potion').length
@@ -149,7 +158,8 @@ async function fixture(t, publicRealm = false, rosters = false) {
     'The game must hold the potion until the asynchronous flush succeeds')
   assert.equal(first.read().potions, 3)
   assert.ok(attempts[0].id)
-  return { first, second, owner, witness, connect, stop, attempts, host, choices, release: release.resolve }
+  return { first, second, owner, witness, connect, stop, attempts, host, choices, release: release.resolve,
+    heldCopies: () => heldCopies }
 }
 
 function unpublished(...players) {
@@ -268,8 +278,20 @@ test('A closed roster cannot take a waiting character away from its replacement'
   assert.equal(welcome.accountName, 'Runa')
 })
 
+test('A lone public mage recovers from one blocked file without a gameplay pause', { timeout: 10000 }, async t => {
+  const { first, owner, release, attempts } = await fixture(t, true, false, false)
+  assert.equal(await Promise.race([owner.changed, owner.paused]), 'published')
+  assert.equal(first.read().potions, 2)
+  release(true)
+  await owner.nextTick()
+  assert.equal(attempts.length, 1)
+  // Public delta packets can omit potions when the count hasn't changed.
+  assert.equal(owner.frames.findLast(f => f.potions !== undefined)?.potions, 2)
+  assert.equal(owner.frames.reduce((n, frame) => n + frame.uses, 0), 1)
+})
+
 test('A slow public write refuses the original registration and never replays it on success', { timeout: 10000 }, async t => {
-  const { host, owner, release } = await fixture(t, true)
+  const { host, owner, release, heldCopies } = await fixture(t, true)
   const name = 'Rook'
   const password = randomUUID()
   const send = async () => {
@@ -280,7 +302,8 @@ test('A slow public write refuses the original registration and never replays it
     return JSON.parse((await once(ws, 'message'))[0])
   }
   assert.equal((await send()).reason, 'saving')
-  await owner.paused
+  assert.equal(await owner.paused, true)
+  assert.equal(heldCopies(), 2)
   assert.equal((await send()).reason, 'saving')
   release(true)
   await owner.changed

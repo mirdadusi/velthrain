@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { journalLimit, readObservation } from './realm-observation.mjs'
+import { inspectObservation, journalLimit, readObservation } from './realm-observation.mjs'
 import { siegeReport } from './realm-endurance.mjs'
 
 function lines(file) {
@@ -29,6 +29,9 @@ export function dayReport(watch, play, kind) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.length !== 5) throw Error('Usage: node tools/day-report.mjs JOURNAL MEASUREMENT DURATION_FLAG')
-  console.log(JSON.stringify(dayReport(...process.argv.slice(2)), null, 2))
+  const args = process.argv.slice(2)
+  if (args.length === 2 && args[1] === '--inspect')
+    console.log(JSON.stringify(inspectObservation(lines(args[0])), null, 2))
+  else if (args.length === 3) console.log(JSON.stringify(dayReport(...args), null, 2))
+  else throw Error('Usage: node tools/day-report.mjs JOURNAL (--inspect | MEASUREMENT DURATION_FLAG)')
 }

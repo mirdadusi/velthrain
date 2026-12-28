@@ -16,7 +16,9 @@ import {
   approach, deliveryMeter, healthRollup, independentTransport, recordPosition, workload, workloadIssues,
 } from '../tools/realm-endurance.mjs'
 import { controlChannel } from '../src/net/control-channel.js'
-import { observe as startObservation, processSample, freeSpace } from '../tools/realm-observation.mjs'
+import {
+  observe as startObservation, observedClock, observedMetrics, processSample, freeSpace,
+} from '../tools/realm-observation.mjs'
 import { attachRooms } from '../src/rooms.js'
 import { decodeEffects } from '../src/net/packed.js'
 import { readState } from '../src/net/stream.js'
@@ -38,7 +40,10 @@ async function serve(dataDir, tls) {
   const proxy = tls ? await (await import('./loopback-proxy.mjs')).loopbackProxy(dataDir, backend) : null
   const host = proxy?.host ?? backend
   const trace = process.argv.includes('--trace-simulation') ? simulationTrace() : undefined
-  const ops = process.argv.includes('--soak') ? realmMetrics(PUBLIC_CODE, Date.now, trace) : null
+  const watching = process.argv.includes('--watch')
+  const sampleClock = watching ? observedClock : Date.now
+  const metrics = process.argv.includes('--soak') ? realmMetrics(PUBLIC_CODE, sampleClock, trace) : null
+  const ops = watching ? observedMetrics(metrics) : metrics
   const store = partyStore(dataDir)
   let liveRoom
   const stop = attachRooms(http, {
@@ -57,7 +62,6 @@ async function serve(dataDir, tls) {
   const lag = ops && monitorEventLoopDelay({ resolution: 20 })
   lag?.enable()
   let reference = process.cpuUsage(), previousCPU = reference
-  const watching = process.argv.includes('--watch')
   const health = healthRollup(process.argv.includes('--day') ? 144 : 12)
   let ms = 0, steps = 0
   let monitor
@@ -75,7 +79,7 @@ async function serve(dataDir, tls) {
     } catch {
       sample.freeMiB = null
     }
-    const { critical, warnings } = readiness(sample)
+    const { critical, warnings } = readiness(sample, sampleClock())
     const memory = process.memoryUsage()
     // A final sample may fall in the same millisecond as the timer.
     if (watching && !sample.elapsedMs && !sample.steps && !sample.attempts) return
@@ -91,6 +95,7 @@ async function serve(dataDir, tls) {
         server: processSample(sample.cpuPct, memory), queue: peakBytes, worldBytes,
         writes: progress.count + background.count + barrier.count,
         saveMs: Math.max(progress.max, background.max, barrier.max),
+        timings: { ...sample.timings, hostLoopMs: sample.loopPeakMs },
       } })
     }
   }

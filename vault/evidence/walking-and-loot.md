@@ -7,7 +7,7 @@ status: active
 
 # Walking, ground loot and weather
 
-This follow-up to [hosted 0.37.2](qualification-0372.md) runs in a separate checkout. The ongoing [endurance check](../design/realm-endurance.md) uses the earlier revision with the corrected traveller. Its two-hour stage passed. Neither stage qualifies this patch. Keep the 200-player admission limit and [physical tester checks](../../mobile/play/closed-test-feedback.md) open.
+This follow-up to [hosted 0.37.2](qualification-0372.md) runs in a separate checkout. The earlier revision with the corrected traveller passed two hours before a Mac restart [interrupted the day stage](qualification-0372.md#interrupted-day-on-28-december). This patch still needs its own endurance check. Keep the 200-player admission limit and [physical tester checks](../../mobile/play/closed-test-feedback.md) open.
 
 ## What the tests reproduce
 

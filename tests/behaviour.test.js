@@ -53,7 +53,7 @@ import { capacityIssues } from '../tools/capacity-report.mjs'
 import { stage as capacityStage } from './survey-fixture.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { realmClock } from '../src/server/realm-clock.js'
+import { deliveryDue, realmClock } from '../src/server/realm-clock.js'
 import { createWorld, join } from '../src/core/sim.js'
 import { realmBroadcast } from '../src/server/realm-stream.js'
 import { readState } from '../src/net/stream.js'
@@ -180,6 +180,23 @@ const steps = {
       [4, 4, 2],
     )
     assert.equal(turns[2].deadline, 550)
+  },
+  'a crowded room resumes at 718 ms with one millisecond between callbacks'(ctx) {
+    const room = {}
+    ctx.views = []
+    ctx.total = 0
+    for (const now of [718, 719, 720, 721]) {
+      const { steps, deadline } = ctx.clock(now)
+      ctx.total += steps
+      if (deliveryDue(room, steps, now >= deadline, now - deadline, now)) {
+        ctx.views.push(ctx.total)
+        room.lastBroadcastAt = now
+      }
+    }
+  },
+  'all fourteen steps run and players receive the eighth and fourteenth views'({ total, views }) {
+    assert.equal(total, 14)
+    assert.deepEqual(views, [8, 14])
   },
   'the server wakes after one minute'(ctx) {
     ctx.result = ctx.clock(60000)

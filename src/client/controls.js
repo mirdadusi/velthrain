@@ -146,16 +146,21 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
     if (hit(3)) padAction = 'ultimate'
   }
   let jump = false
-  function reset() {
+  // A save pause cancels one-shot commands, tap destinations and repeating
+  // casts. Keep physical movement axes live so a release still takes effect.
+  function discardActions() {
     jump = false
-    pad.reset()
-    clearPad()
     releaseGesture()
     state.guide = state.departure = null
-    keys.clear()
     held.clear()
     forgetAim()
-    pending = moveGoal = action = null
+    pending = moveGoal = action = padAction = null
+  }
+  function reset() {
+    discardActions()
+    pad.reset()
+    clearPad()
+    keys.clear()
     stopStick()
     onStop?.()
   }
@@ -459,6 +464,7 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
     input,
     update,
     reset,
+    discardActions,
     jump: () => { if (playing()) jump = true },
     pollPad,
     padSettings: pad.settings,

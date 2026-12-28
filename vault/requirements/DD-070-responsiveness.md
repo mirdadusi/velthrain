@@ -10,6 +10,8 @@ status: active
 
 A player should see an immediate response to movement and casting. The host still decides which actions succeed. The device must respond to sustained or recurring frame stalls.
 
+On an explicit save pause, hold the last displayed position and stop sending gameplay input. Drop pending movement history, spell gestures and unsent actions. Accept direction changes and releases while waiting. The next authoritative state resumes held movement immediately with a new sequence number. Keep old taps, jumps, auto-casts and purchases cancelled. Other notices and delayed packets alone must leave input active.
+
 A mage changing schools during a cold preview should see the latest selection without restarting the same model. Keep the existing visual tier and all three facial atlases. Give the browser a chance to paint the controls between uploads. Discard obsolete builds on a different surface, detail tier or outfit, and leave the controls usable if WebGL becomes unavailable.
 
 ## Acceptance criteria
@@ -24,6 +26,11 @@ Scenario: An online mage walks east during a late update
   Given the same eastward walk on the client and the host
   When a world update arrives after a 250 ms gap
   Then the displayed mage continues forward during correction
+
+Scenario: Recover from a confirmed save pause
+  Given a mage holding a direction with a spell awaiting confirmation
+  When the host pauses for a save and the first real state arrives
+  Then the client immediately sends the held direction without replaying the spell
 
 Scenario: Distinguish delayed updates from an interrupted game loop
   Given two long gaps between world updates
@@ -53,6 +60,8 @@ Scenario: Two ice spikes overlap the mage near Veilfall
 
 ## Decisions
 
+[Resuming after a save](../design/sustained-play.md#resuming-after-a-save) explains why an explicit pause and a delayed update require different treatment. [DD-075](DD-075-progress.md) covers the host's decision to withhold progress.
+
 [Walking through delayed updates](../design/sustained-play.md#walking-through-delayed-updates) and [reading the gap counters](../guide/diagnostic-reports.md#walking-and-world-updates) cover local movement, collision and the limit on replay. Keep the optional report independent of the detailed local profiler.
 
 [Rendering budget and exceptions](../design/spell-work.md) keep all 24 Winter Crown spikes, their timing and the cyan school tint. Blend translucent facets over the scene at a maximum of 38% opacity per face. Keep the time dial and common cast cues luminous.
@@ -68,6 +77,8 @@ Scenario: Two ice spikes overlap the mage near Veilfall
 [Controls](../../src/client/controls.js) · [Local prediction](../../src/client/prediction.js) · [Server input](../../src/server/realm-input.js) · [Frame controller](../../src/client/mobile-runtime.js)
 
 ## Verification
+
+[Keyboard, stick, goal and spell cancellation](../../tests/controls-input.test.js) · [Prediction and sequence recovery](../../tests/responsiveness.test.js)
 
 [Timing aggregates](../../tests/diagnostic-report.test.js) · [Deferred public and party messages](../../tests/diagnostics-browser.mjs) · [Follow-up checks](../evidence/walking-and-loot.md)
 

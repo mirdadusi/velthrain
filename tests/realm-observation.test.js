@@ -3,11 +3,98 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { independentStage } from './survey-fixture.js'
 import { pulse } from './observation-steps.js'
 import { healthRollup, memoryTrend, siegeReport } from '../tools/realm-endurance.mjs'
-import { spareMiB, resourceIssue } from './observe-realm.mjs'
-import { checkPulse, createJournal, observe, readObservation, requireDuration } from '../tools/realm-observation.mjs'
+import { spareMiB, resourceIssue, stopStatus } from './observe-realm.mjs'
+import {
+  checkPulse, createJournal, inspectObservation, journalLimit, observe, observedClock, observedMetrics, readObservation,
+  requireDuration,
+} from '../tools/realm-observation.mjs'
+import { realmMetrics } from '../src/server/realm-ops.js'
+
+test('external termination identifies an interruption and never stores arbitrary errors', () => {
+  for (const reason of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+    assert.deepEqual(stopStatus(reason), { state: 'interrupted', reason })
+  for (const reason of ['off-ac-power', 'disk-reserve', 'Missing heartbeat'])
+    assert.deepEqual(stopStatus(reason), { state: 'failed', reason })
+  assert.deepEqual(stopStatus('other error including a private address'), { state: 'failed' })
+})
+
+test('a calendar correction cannot shorten a private heartbeat interval', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 10000 })
+  const start = observedClock()
+  t.mock.timers.setTime(9829)
+  assert.equal(Date.now(), 9829)
+  assert.ok(Number.isSafeInteger(start) && observedClock() >= start)
+})
+
+test('a winning second file separates its delayed start from actual write time', () => {
+  const ops = observedMetrics(realmMetrics('vale', () => 0))
+  ops.sample({})
+  ops.save('vale', 'progress', 83, true,
+    { start: 10, captured: 12, spareStarted: 87, written: 88, flushed: 92, extraWrite: true })
+  const timings = { ...ops.sample({}).timings, hostLoopMs: 21, generatorLoopMs: 20, deliveryMs: 100, deliveryAtMs: 105 }
+  assert.deepEqual(timings.progressPhases, { captureMs: 2, spareWaitMs: 75, writeMs: 1, flushMs: 4, publishMs: 1 })
+  checkPulse({ ...pulse(5000), saveMs: 83, timings }, 0, 11)
+  timings.progressPhases.spareWaitMs = -1
+  assert.throws(() => checkPulse({ ...pulse(5000), saveMs: 83, timings }, 0, 11))
+})
+
+test('one private pulse lines up transport, generator, scheduler, publication and the actual slowest save', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'observe-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'watch.jsonl')
+  let now = 100
+  const ops = observedMetrics(realmMetrics('vale', () => now), () => now)
+  ops.sample({})
+  ops.tick(1, 84.9, 35)
+  now += 900
+  ops.save('vale', 'progress', 766, true, { start: 100, captured: 105, written: 110, flushed: 864, secret: 'private' })
+  ops.publication(782)
+  now += 80
+  ops.save('vale', 'progress', 45, true, { start: 1000, captured: 1020, written: 1030, flushed: 1040 })
+  ops.publication(45)
+  ops.save('vale', 'barrier', 60, true)
+  ops.save('vale', 'background', 26, true)
+  const watch = observe(file, 'session', 120, 11, 0)
+  try {
+    watch.receive(0, 100, 0)
+    watch.receive(0, 977.6, 100)
+    watch.receive(0, 1077.6, 977.6)
+    watch.pulse({ ...pulse(5000), writes: 4, saveMs: 766, timings: { ...ops.sample({}).timings, hostLoopMs: 22 } })
+    watch.pulse({ ...pulse(10000), writes: 0, saveMs: 0, timings: { ...ops.sample({}).timings, hostLoopMs: 21 } })
+  } finally { watch.close() }
+  const text = readFileSync(file, 'utf8')
+  const cli = fileURLToPath(new URL('../tools/day-report.mjs', import.meta.url))
+  const partial = JSON.parse(execFileSync(process.execPath, [cli, file, '--inspect'], { encoding: 'utf8' }))
+  assert.equal(partial.status, 'unqualified')
+  assert.equal(partial.targetSeconds, 120)
+  assert.equal(partial.lastHeartbeatMs, 10000)
+  assert.equal(partial.completedSeconds, 0)
+  assert.equal(partial.timingPeaks.progressMs, 766)
+  assert.equal(partial.slowWindows[0].hostAtMs, 5000)
+  assert.equal(partial.slowWindows[0].deliveryMs, 877.6)
+  assert.equal('restored' in partial || 'pass' in partial, false)
+  assert.equal(readFileSync(file, 'utf8'), text)
+  assert.ok(!text.includes('private'))
+  const [head, first, next] = text.trim().split('\n').map(line => JSON.parse(line))
+  assert.equal(head.timingVersion, 1)
+  assert.ok(first.timings.generatorLoopMs >= 0)
+  assert.deepEqual(first.timings, {
+    tickMs: 84.9, lateMs: 35, publicationMs: 782, publicationAtMs: 900,
+    progressMs: 766, backgroundMs: 26, barrierMs: 60, hostLoopMs: 22,
+    progressPhases: { captureMs: 5, writeMs: 5, flushMs: 754, publishMs: 2 },
+    generatorLoopMs: first.timings.generatorLoopMs, deliveryMs: 877.6, deliveryAtMs: 977.6,
+  })
+  assert.equal(next.timings.deliveryMs, 0)
+  assert.equal(next.timings.progressPhases, undefined)
+  for (const change of [{ hostLoopMs: -1 }, { account: 'private' }, { barrierMs: 800 },
+    { generatorLoopMs: NaN }, { progressPhases: { ...first.timings.progressPhases, captureMs: 800 } }])
+    assert.throws(() => checkPulse({ ...first, timings: { ...first.timings, ...change } }, 0, 11))
+})
 
 test('the observer accepts 190 arrivals and stops at 189 even during a successful defence', t => {
   const dir = mkdtempSync(join(tmpdir(), 'observe-'))
@@ -22,6 +109,8 @@ test('the observer accepts 190 arrivals and stops at 189 even during a successfu
   } finally { watch.close() }
   const last = JSON.parse(readFileSync(file, 'utf8').trim().split('\n').at(-1))
   assert.deepEqual(last, { runId: 'arrival', type: 'failure', reason: 'activity', second: 20, counts: missed })
+  const records = readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  assert.throws(() => inspectObservation(records), /Missed activity at second 20/)
 })
 
 test('day 120 is observed and a missing late siege fails the entire day', () => {
@@ -101,16 +190,26 @@ test('independent replay rejects an incomplete journal, a hidden slow player and
   row.serverHealth.saves = 12
   const check = () => readObservation(rows, row, restart, 60)
   assert.equal(check().intervals, 1)
+  const inspected = inspectObservation(rows)
+  assert.equal(inspected.status, 'unqualified')
+  assert.equal(inspected.completedSeconds, 60)
+  assert.equal(inspected.clockPercent, 100)
+  assert.equal(inspected.saves, 12)
+  assert.equal(inspected.worstP95Ms, 120)
+  assert.equal(inspected.worstGapMs, 155)
+  assert.equal(inspected.timingPeaks, undefined)
   assert.throws(() => readObservation(rows.slice(0, -1), row, restart, 60))
   assert.throws(() => readObservation(rows, row, { ...restart, matchingProgress: 199 }, 60))
   rows[4].runId = 'another-run'
   assert.throws(check)
+  assert.throws(() => inspectObservation(rows), /Mixed runs/)
   rows[4].runId = row.runId
   span.delivery.receivers[19].worstMs = 1001
   assert.throws(check)
+  assert.throws(() => inspectObservation(rows), /Missed per-receiver/)
 })
 
-test('a synthetic continuous day reconciles all 144 intervals, 120 attacks and 17,280 pulses', () => {
+test('a synthetic continuous day reconciles all 144 intervals, 120 attacks and 17,280 pulses', t => {
   const { measurement: row, restart } = independentStage(200)
   const { runId } = row
   const seconds = 86400
@@ -141,6 +240,25 @@ test('a synthetic continuous day reconciles all 144 intervals, 120 attacks and 1
   const result = readObservation(records, row, restart, seconds)
   assert.equal(result.intervals, 144)
   assert.equal(result.hourlyMinima.length, 24)
+  assert.equal(result.timingPeaks, undefined)
+  records[0].timingVersion = 1
+  assert.throws(() => readObservation(records, row, restart, seconds), /timing/i)
+  const timing = {
+    hostLoopMs: 27, generatorLoopMs: 22, lateMs: 10, tickMs: 33, publicationMs: 2, publicationAtMs: 50,
+    progressMs: 2, backgroundMs: 0, barrierMs: 0, deliveryMs: 121.5, deliveryAtMs: 250,
+    progressPhases: { captureMs: .2, writeMs: .5, flushMs: 1, publishMs: .3 },
+  }
+  for (const entry of records) if (entry.type === 'pulse') entry.timings = timing
+  for (let i = 1; i <= 5; i++) records[i].timings = { ...timing, deliveryMs: 250 + i, generatorLoopMs: 22 + i }
+  assert.throws(() => readObservation(records, row, restart, seconds), /timing/i)
+  Object.assign(row.serverHealth, { longestProgressMs: 2, longestBarrierMs: 0, longestBackgroundMs: 0,
+    loopPeakMs: 27, worstLateMs: 10 })
+  const timed = readObservation(records, row, restart, seconds)
+  assert.equal(timed.timingPeaks.generatorLoopMs, 27)
+  assert.deepEqual(timed.slowWindows.map(w => w.deliveryMs), [255, 254, 253])
+  const dayBytes = records.reduce((n, r) => n + Buffer.byteLength(JSON.stringify(r)) + 1, 0)
+  t.diagnostic('Synthetic timing journal size in bytes ' + dayBytes)
+  assert.ok(dayBytes < journalLimit)
   records.splice(121, 1)
   assert.throws(() => readObservation(records, row, restart, seconds), /interval/)
 })

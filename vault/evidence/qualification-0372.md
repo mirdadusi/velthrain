@@ -105,4 +105,22 @@ These deterministic exercises cover movement, input filtering and damage without
 
 All 1,342 repository tests passed with zero skips, including 239 Vaultbench scenarios. The guide check covered 859 source map entries. Separate vault and language checks also passed. The revised source and checks digest is `32cc3326eaf6e80ab1069cfd24ee29f3c664f010a2827337a5df4f912ba14cc6`. The built web directory and entry match the original build above.
 
-On 27 December 2026 the fresh [local sequence](../design/day-observation.md#run-locally) with the revised fingerprint passed rehearsal and the two-hour stage. The latter completed ten sieges and restored all 200 players. The full day was running when the [closed-test follow-up](walking-and-loot.md) was developed in a different checkout. Keep the day result open until independent replay. The admission limit stays at 200.
+On 27 December 2026 the fresh [local sequence](../design/day-observation.md#run-locally) with the revised fingerprint passed rehearsal and the two-hour stage. The latter completed ten sieges and restored all 200 players. The admission limit stays at 200.
+
+## Interrupted day on 28 December
+
+The local Mac ran revision `ee2aeab` with 200 simulated players. The [supervisor](../../tests/observe-realm.mjs) received SIGTERM at 10:57:43 CET. The Mac booted at 10:57:58. The last heartbeat covered 13 h 40 min 53 s of the 24-hour stage. The last five seconds showed 44 scheduler steps and a clock warning. The process exited before writing the final measurement and restore rows. Preserve the partial journal and start a fresh sequence for qualification. The [closed-test follow-up](walking-and-loot.md) was on a separate revision.
+
+Independent [report replay](../../tools/day-report.mjs) matched both completed stages and rejected the empty day measurement. The [heartbeat and delivery checks](../../tools/realm-observation.mjs) passed for 9,848 saved heartbeats and 82 of the planned 144 ten-minute intervals. All 16,400 completed receiver checks passed. There were 20,361 reported writes, zero failed saves, disconnections, skipped deliveries or critical alerts. The incomplete run provides no final account recovery result. The highest receiver p95 was 106 ms and p99 was 112.5 ms. Average world speed over complete intervals was 99.999%. The heartbeat samples included 22 clock, 8 event loop and 6 tick budget warnings. These counts can overlap.
+
+| Worst update gap in interval | Evidence near the peak |
+| --- | --- |
+| 877.6 ms | A 765.7 ms save and 100 scheduler steps in the same five-second sample. World time advanced by 599.5 seconds in ten minutes. |
+| 718.2 ms | Tick budget warning with a maximum save of 30.2 ms in that sample. |
+| 534.2 ms | Clock and tick budget warnings. The scheduler ran 95 steps and then 106. A 304.5 ms save appeared in the following sample. |
+
+Every receiver recorded a gap above 500 ms in each of these three intervals. The [generator](../../tests/realm-capacity.mjs) timestamps decoded messages in one process. It saves one peak timestamp per interval and combines the maxima of three save types. These data cannot prove that all receivers paused at the same instant or identify the cause of each pause.
+
+In an isolated [progress fixture](../../tests/progress-isolation.test.js) a controlled 30.7 ms flush hold delivered the change after 37.4 ms. Two holds of approximately 766 ms delayed publication to 782–783 ms. The affected room delivered no intermediate state, a separate party received 15 updates in each long trial, and each potion use persisted and appeared exactly once. This reproduces a [room pause during a slow save](../design/progress-commit.md). It cannot establish the cause of the historical save delay. All 42 observation, health, progress isolation and crash checks passed.
+
+The [save recovery candidate](save-recovery.md) separates gameplay, background and transaction save timings in the private journal. It records the time spent waiting to publish, server event loop delay and generator delay on the same timeline. Run the uninterrupted sequence on a quiet machine with external power.

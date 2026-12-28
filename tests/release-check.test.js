@@ -44,7 +44,7 @@ test('release replay requires all three observations in order from one candidate
   }
   const check = changes => checkSequence({ ...status, ...changes }, frozen, replay)
   assert.deepEqual(check().map(r => r.seconds), [120, 7200, 86400])
-  for (const bad of [{ seconds: 7200 }, { state: 'failed' }, { state: 'running' }, { runs: ['c'] }])
+  for (const bad of [{ seconds: 7200 }, { state: 'failed' }, { state: 'interrupted' }, { state: 'running' }, { runs: ['c'] }])
     assert.throws(() => check(bad), /Full observation/)
   assert.throws(() => check({ fingerprint: 'previous' }), /different candidate/)
   assert.throws(() => check({ node: 'v0' }), /different candidate/)

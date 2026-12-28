@@ -86,6 +86,13 @@ The diagram shows dependencies. Delivery and a new sign-in can finish in either 
 
 The [operator dashboard](../design/realm-ops.md) measures server behavior in five-second windows. The [continuous recorder](../design/day-observation.md) additionally measures each client's arrivals and compares client time with the world clock. A short render frame cannot establish server health. Similarly, a steady server clock can coexist with a client spending too long compiling shaders. Use [frame timing](frame-time.md) to isolate the slow path. Keep synchronized write timings separate from background write duration and actual simulation cost.
 
+## Follow a delayed save
+
+1. Follow [DD-075](../requirements/DD-075-progress.md) from [immutable capture to publication](../design/progress-commit.md#public-simulation-and-a-delayed-file). The store owns a single optional second copy even with one public player. The room holds rewards until publication. Reject late generations and discard stale input after a real pause.
+2. The [input session](../design/sustained-play.md#resuming-after-a-save) belongs to one connection. It keeps movement responsive after recovery and forgets actions that the host discarded. A welcome starts a new session. Older clients ignore the optional notice field. The save format stays unchanged.
+3. If the event loop was also behind, [DD-001](../requirements/DD-001-clock.md) bounds recovery work in a crowded public room. The scheduler preserves combat steps and events. It may combine an intermediate view before sending the current one.
+4. Inspect the local generator and host separately with [DD-080](../requirements/DD-080-observation.md) and [the observation guide](../design/day-observation.md#diagnosing-stalls). Follow the [recovery evidence](../evidence/save-recovery.md) before considering a rollout. Roll back the client and host together and retain the reader matching each private journal.
+
 ## Follow the 0.37.2 checks
 
 | Question | Ownership and evidence |

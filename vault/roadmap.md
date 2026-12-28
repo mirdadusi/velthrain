@@ -88,7 +88,7 @@ The [0.37.0 two-hour check](evidence/stability-0370.md#two-hour-result-and-inter
 
 ### 0.37.2 · Release checks
 
-The [first local two-hour attempt](evidence/qualification-0372.md#alderwick-departure) stopped after 91 minutes and 10 seconds. The corrected traveller completed the repeated two-hour stage. Keep the 24-hour result open until all three journals pass independent replay.
+The [first local two-hour attempt](evidence/qualification-0372.md#alderwick-departure) stopped after 91 minutes and 10 seconds. The corrected traveller completed the repeated two-hour stage. A Mac restart [interrupted the day after 82 complete intervals](evidence/qualification-0372.md#interrupted-day-on-28-december). Investigate save and scheduler delays separately and repeat the continuous sequence. Keep the 24-hour result open until all three journals pass independent replay.
 
 **[Hosted 0.37.2 is live](evidence/qualification-0372.md#hosted-update-for-closed-testers)** for existing Android testers and other clients on the same origin. The [decision](evidence/qualification-0372.md) records the local upgrade and rollback results, platform evidence and remaining risks. Follow [DD-081](requirements/DD-081-release.md) and the [runbook](design/release-checks.md). Prioritize the uninterrupted observation, physical tablet and mobile checks, asset review and a verified recovery path. Keep public admission at 200.
 
@@ -96,4 +96,6 @@ Freeze a tested revision and record the actual capacity and supported devices. V
 
 ### Closed-test follow-up · candidate
 
-The [walking and visibility checks](evidence/walking-and-loot.md) cover delayed public and invitation updates, terrain work, ground item deadlines and slower weather. Verify on a physical tablet and MacBook, including a walk with just one connected player. Compare consenting reports on a matching route. Preserve the existing endurance run and qualify the new revision separately before release.
+The [save recovery candidate](evidence/save-recovery.md) covers the lone online mage, the 300 ms pause boundary, held input and crowded-room scheduling. Inspect the new per-window timings and qualify one unchanged revision from rehearsal through the two-hour stage and the full day. Never join two parts of an interrupted test.
+
+The [walking and visibility checks](evidence/walking-and-loot.md) cover delayed public and invitation updates, terrain work, ground item deadlines and slower weather. Verify on a physical tablet and MacBook, including a walk with just one connected player. Compare consenting reports on a matching route. Preserve the partial evidence and qualify the new revision separately before release.

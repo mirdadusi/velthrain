@@ -325,7 +325,9 @@ export function partyStore(
         }
       }
 
-      if (code !== PUBLIC_CODE || !(room.members?.size > 1) || extraBusy)
+      // One connected mage can stall on exactly the same file as a crowd.
+      // Keep the store-wide limit until both original handles have closed.
+      if (code !== PUBLIC_CODE || !room.members?.size || extraBusy)
         return await writeCopy(trace)
       const firstPhase = trace && {}
       const primary = writeCopy(firstPhase)
@@ -337,7 +339,7 @@ export function partyStore(
         if (!current() || extraBusy) return await primary
         extraBusy = true
         if (trace) trace.extraWrite = true
-        const secondary = writeCopy(trace && {})
+        const secondary = writeCopy(trace && { spareStarted: performance.now() })
         const copies = [primary, secondary]
         Promise.allSettled(copies).then(() => { extraBusy = false })
         try {

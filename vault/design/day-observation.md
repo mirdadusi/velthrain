@@ -60,11 +60,40 @@ sequenceDiagram
 
 The [journal](../../tools/realm-observation.mjs) opens a fresh private file exclusively, limits writes to 32 MiB and retains no messages, credentials, character records or account names. Each write goes to the OS before the next record. A power loss can truncate the file. The report rejects incomplete lines and missing samples. The supervisor compares the code fingerprint around each stage. The [shared fingerprint](release-checks.md#freeze-once-and-check-often) now covers the host and browser entries, Vite configuration, public assets, source, tests, tools and package manifests. The status includes the successful stage IDs in order. Use `npm run release:check -- --day DIRECTORY` to check the frozen web output and replay the evidence. Record the Git revision, machine and runtime separately. A checksum cannot detect an edit reverted between checks.
 
+## Diagnosing stalls
+
+For a running or interrupted stage, point `RUN` at the supervisor's private directory. Use the stage's matching journal. This local command only reads the file.
+
+```sh
+node tools/day-report.mjs "$RUN/86400-watch.jsonl" --inspect
+```
+
+Inspection always returns `status: unqualified` for a valid journal, including after a complete run. It checks every heartbeat and completed interval with the release reader. A broken record, missed activity or failed sample stops the command. `lastHeartbeatMs` measures elapsed time at the latest server sample. `completedSeconds` covers the contiguous intervals used for clock and per-receiver statistics. Check the journal timestamp and supervisor separately to learn whether the host is still running. Only the full procedure above checks shutdown and restored progress.
+
+The [interrupted Mac run](../evidence/qualification-0372.md#interrupted-day-on-28-december) recorded a slow save near a long update gap. Its single save maximum could belong to any of three write paths. For new observations, the [private probe](../../tools/realm-observation.mjs) wraps the disposable host metrics. Only the local `--watch` fixture uses this wrapper. These timings stay out of public dashboards, player messages and tester reports. The separate [save pause notice](progress-commit.md) controls input recovery.
+
+Read each five-second `timings` object together with its neighbours. All durations are in milliseconds. Each peak describes one window and resets on the next sample.
+
+| Fields | Interpretation |
+|---|---|
+| `deliveryMs`, `deliveryAtMs` | Longest interval between consecutive decoded updates for any receiver during this pulse and when the later update arrived. The generator clock starts with measured play. The separate interval limits still include a silent tail. |
+| `hostLoopMs`, `generatorLoopMs` | Independent peaks from the Node event loop monitors. The sampling resolution is 20 ms, so readings near 20 ms are normal. A blocked generator can make many receivers appear to pause together. |
+| `tickMs`, `lateMs` | Longest host update and largest deadline overrun. They can come from different callbacks. |
+| `progressMs`, `backgroundMs`, `barrierMs` | Maximum gameplay checkpoint, routine background save and synchronous transaction save. The largest of the three must equal `saveMs`. |
+| `progressPhases` | Capture, write, flush and filesystem publication times for the single longest traced gameplay save completed in that pulse. These are elapsed times including any scheduling delay. When the second file wins, `spareWaitMs` separates the delay before opening it from its actual write time. A missing trace omits the breakdown. |
+| `publicationMs`, `publicationAtMs` | Longest wait from starting a public progress write to readiness to broadcast, including ordered follow-ups. Its end time uses the host clock from the start of measurement. The wait excludes sending updates. |
+
+Server heartbeats use the same monotonic time source as simulation. The generator still aborts if its wall and monotonic clocks diverge by at least one second. Both elapsed clocks start around the local start acknowledgement, with a small IPC offset. A peak belongs to the window in which it finishes. If a slow publication ends just before a delayed update, inspect the previous host sample as well. If the generator loop alone stalls, inspect the load process first. Matching peaks suggest a reproduction to try. They cannot establish a cause on their own. Keep the durable reward rule in [progress commits](progress-commit.md).
+
+The [report](../../tools/day-report.mjs) lists `timingPeaks` for the whole run and up to three `slowWindows` ranked by received update gaps of at least 250 ms. Recheck the raw journal for additional gaps. Timing version 1 requires complete measurements and reconciles host loop, deadline and all three save peaks with the independent final health summary. Older headers still replay without timings. The [synthetic day](../../tests/realm-observation.test.js) checks the encoded byte budget for all 17,280 pulses and 144 delivery intervals. The file cap and qualification rules remain unchanged. After rolling back the probe, retain the corresponding reader for each existing journal. Start a fresh sequence after any code change.
+
 ## Thresholds and failure behavior
 
 For an `activity` failure read the last journal entry and the preceding progress window together. The reported second closes a ten-second window. Each mage contributes its first position update at or after the midpoint. A later successful travel request cannot repair that sample. Separate combat at the previous stone from deaths, out-of-range positions and waiting for travel. The [Alderwick example](../evidence/qualification-0372.md#alderwick-departure) shows how to reproduce a possible mechanism without inferring an individual's hit history. After changing the generator, freeze again and restart at the rehearsal.
 
-If the private status file reports `off-ac-power`, the Mac lost external power. Even a full battery triggers this guard. A `disk-reserve` reason means the journal or temporary volume could not meet the free space requirement. Earlier supervisors reported a combined error. Check the last heartbeat and local power history when reviewing those runs. Only allowlisted resource reasons go into the status file. Keep detailed errors in the private logs. A stage halted by either guard supplies partial evidence only.
+When the supervisor catches SIGINT, SIGTERM or SIGHUP it records `interrupted` and the signal in the private status file. Compare the signal time with the Mac boot time to distinguish a restart from a manual stop. A sudden loss of power can still leave stale `running` status. Older versions recorded `failed` even for external signals. [Release validation](../../tools/release-check.mjs) accepts only a completed, independently verified sequence.
+
+If the private status file reports `off-ac-power`, the Mac lost external power. Even a full battery triggers this guard. A `disk-reserve` reason means the journal or temporary volume could not meet the free space requirement. Check the last heartbeat and local power history when reviewing those runs. Only allowlisted stop reasons go into the status file. Keep detailed errors in the private logs. A stage halted by either guard supplies partial evidence only.
 
 | Window | Evidence and rejection rule |
 |---|---|

@@ -7,6 +7,33 @@ import { rifts, tickRifts } from '../src/expeditions/rifts/rifts.js'
 import { rosterPages } from '../src/server/roster-pages.js'
 
 export const progressSteps = {
+  'an unpublished reward with queued commands for a walking mage'(c) {
+    c.peer = { input: { x: 1 }, actions: ['potion'], pendingJump: true, lastInput: 1 }
+    c.room = { world: { publicRealm: true }, members: new Set([c.peer]) }
+    c.gate = Promise.withResolvers()
+    c.publications = []
+    c.reward = [{ type: 'gold' }]
+    commitProgress(c.room, c.reward, () => c.gate.promise, (events, error, pending) => {
+      assert.equal(error, undefined)
+      c.publications.push({ events, paused: pending.paused })
+    })
+  },
+  async 'the disk completion callback arrives at the pause deadline before a timer callback'(c) {
+    const pending = c.room.savingProgress
+    pending.started -= progress.PROGRESS_PAUSE_MS
+    pending.deferred = [() => assert.fail('stale menu callback')]
+    c.gate.resolve(true)
+    await pending.done
+    c.pending = pending
+  },
+  'discard the old input once and publish the saved reward once'(c) {
+    assert.deepEqual(c.peer.input, {})
+    assert.deepEqual(c.peer.actions, [])
+    assert.equal(c.peer.pendingJump, false)
+    assert.equal(c.pending.deferred, null)
+    assert.deepEqual(c.publications, [{ events: c.reward, paused: true }])
+    assert.equal(progress.progressPending(c.room), false)
+  },
   'a public reward whose write has not yet finished'(c) {
     c.room = { world: { publicRealm: true }, members: new Set() }
     c.writes = []

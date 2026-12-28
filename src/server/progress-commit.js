@@ -98,21 +98,33 @@ export function discardCommands(room) {
   }
 }
 
+// A late timer and a completed flush can become runnable together. Apply
+// the same cutoff in either order, once per batch, before releasing events.
+export function pauseOverdue(room, pending) {
+  if (pending.paused || performance.now() - pending.started < PROGRESS_PAUSE_MS) return false
+  pending.paused = true
+  pending.deferred = pending.counts = null
+  discardCommands(room)
+  return true
+}
+
 // A synchronous result is useful to offline callers. A Promise never permits
 // publication in the current tick. Its completion owns exactly one batch.
 function attempt(room, events, checkpoint, settled) {
+  const started = performance.now()
   const result = checkpoint(room)
   if (result === true) {
     room.blockedProgress = null
     return true
   }
   if (result && typeof result.then === 'function') {
-    const pending = room.savingProgress = { started: performance.now(), steps: 0, events, advanced: 0 }
+    const pending = room.savingProgress = { started, steps: 0, events, advanced: 0 }
     const finish = (ok, error) => {
       if (room.savingProgress !== pending) return // superseded by shutdown
+      pauseOverdue(room, pending)
       room.savingProgress = null
       room.blockedProgress = ok ? null : events
-      if (!ok) discardCommands(room)
+      if (!ok && !pending.paused) discardCommands(room)
       settled(ok ? events : null, error, pending)
       return ok
     }

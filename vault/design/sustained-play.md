@@ -19,6 +19,16 @@ Cap both the prediction horizon and the lifetime of a movement command at 300 ms
 
 Use the [repeatable delay cases](../../tests/responsiveness.test.js) and [optional counters](../guide/diagnostic-reports.md#walking-and-world-updates) together. The [walking evidence](../evidence/walking-and-loot.md) distinguishes delayed world updates from slow rendering.
 
+## Resuming after a save
+
+The [host](../../src/rooms.js) can discard queued commands when a gameplay save pauses the room or fails. The [client](../../src/main.js) listens for a notice carrying `savePaused: true`. A translated message, congestion warning or gap in network traffic cannot trigger this transition. Hosts without that optional field retain the ordinary delayed-update behavior.
+
+1. The [connection's input state](../../src/client/prediction.js) holds the last displayed position without further extrapolation, avoiding a backwards camera jump to the old packet. It clears movement history and the cast gesture. It preserves the sequence number and acknowledgement history so an old acknowledgement cannot consume a new input.
+2. The [controls](../../src/client/controls.js) clear target taps, guided travel, jump, potion and cast requests. While paused the client suppresses gameplay inputs and previews. Keyboard, touch and gamepad directions can still change, including release. Menus and camera controls continue working.
+3. On the first real state, rebuild the authoritative baseline and reset the direction filter. Clear any commands pressed during the pause and sample the current direction immediately. If still moving, send it without the usual 160 ms repeat delay. A released stick stays idle. Repeating spells require a fresh press. A new welcome initializes a separate input session.
+
+The real update gap remains visible to [diagnostics](../guide/diagnostic-reports.md#walking-and-world-updates). See the [executable example](../requirements/DD-070-responsiveness.md), [input recovery tests](../../tests/responsiveness.test.js) and [stick and keyboard checks](../../tests/controls-input.test.js).
+
 ## Reproduce a session
 
 From the game checkout, use an existing production build or run `npm run build` after the disk check. The [travel profiler](../../tests/travel-profile.mjs) accepts a local production directory after the mode. Leave `ROUNDS`, `FIXED_QUALITY`, `MAP_HOLD_MS` and `WEBKIT_BIN` unset. Each command launches a fresh Chromium process, one loopback server and a synthetic mage. No account is created on a public server. Run one command at a time on an otherwise idle machine.

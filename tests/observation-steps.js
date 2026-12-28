@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { checkPulse, requireDuration } from '../tools/realm-observation.mjs'
+import { checkPulse, inspectObservation, requireDuration, observedMetrics } from '../tools/realm-observation.mjs'
+import { realmMetrics } from '../src/server/realm-ops.js'
 import { approach } from '../tools/realm-endurance.mjs'
 import { WAYPOINTS } from '../src/world/places.js'
 import { defend, readDefender } from './realm-route.mjs'
@@ -13,6 +14,35 @@ export function pulse(ms) {
 }
 
 export const observationSteps = {
+  'an interrupted day with two saved pulses'(c) {
+    c.records = [{ type: 'start', runId: 'day', seconds: 86400, host: 11 },
+      ...[5000, 10000].map(ms => ({ type: 'pulse', runId: 'day', ...pulse(ms) }))]
+  },
+  'an operator inspects the journal without a shutdown measurement'(c) {
+    c.report = inspectObservation(c.records)
+  },
+  'the inspection shows elapsed time and saves without certifying a day'({ report }) {
+    assert.equal(report.status, 'unqualified')
+    assert.equal(report.lastHeartbeatMs, 10000)
+    assert.equal(report.saves, 2)
+    assert.equal('pass' in report || 'restored' in report, false)
+  },
+  'a slow progress flush while a longer background save completes'(c) {
+    c.metrics = observedMetrics(realmMetrics('vale'))
+    c.metrics.sample({})
+    c.metrics.save('vale', 'progress', 766, true, { start: 0, captured: 5, written: 10, flushed: 764 })
+    c.metrics.save('vale', 'background', 800, true)
+    c.metrics.publication(782)
+  },
+  'the observer takes two consecutive samples'(c) {
+    c.windows = [c.metrics.sample({}).timings, c.metrics.sample({}).timings]
+  },
+  'each save class and the wait to publish appear only in the first sample'({ windows }) {
+    const [first, next] = windows
+    assert.deepEqual(windows.map(w => [w.progressMs, w.backgroundMs, w.publicationMs]), [[766, 800, 782], [0, 0, 0]])
+    assert.equal(first.progressPhases.flushMs, 754)
+    assert.equal(next.progressPhases, undefined)
+  },
   'a monitored realm with two complete heartbeats'(c) {
     checkPulse(pulse(5000), 0, 11)
     checkPulse(pulse(10000), 5000, 11)

@@ -25,6 +25,11 @@ A brief gameplay save should not force an arriving player to sign in twice. Let 
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A long save finishes before the next simulation callback
+  Given an unpublished reward with queued commands for a walking mage
+  When the disk completion callback arrives at the pause deadline before a timer callback
+  Then discard the old input once and publish the saved reward once
+
 Scenario: Admission waits for the entire reward batch
   Given a public reward whose write has not yet finished
   When an arriving mage waits during two consecutive reward writes
@@ -87,6 +92,8 @@ Scenario: Permanent character choices survive a failed save
 ```
 
 ## Decisions
+
+When a single public player encounters a slow first file, allow the same bounded second copy as in a crowd. Use identical captured bytes, keep one winner and never let a late copy replace later progress. A blocked volume must still protect the original save. When the 300 ms limit is reached, clear queued actions even if the storage callback wins the race against the next simulation timer. Mark actual gameplay pauses explicitly so the client can [restart movement safely](DD-070-responsiveness.md). A busy menu by itself must never pause movement.
 
 [Progress and recovery](../design/progress-commit.md) · [Admission during a save](../design/admission.md) · [Contested transfers](../design/economy-recovery.md)
 

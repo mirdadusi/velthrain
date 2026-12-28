@@ -57,7 +57,7 @@ test('a button-only Ultimate preserves movement just like a keyboard command and
   }
 })
 
-import { motionPrediction, castPreview } from '../src/client/prediction.js'
+import { motionPrediction, castPreview, onlineInput } from '../src/client/prediction.js'
 import { advanceWalking } from '../src/core/sim.js'
 import { actorRadius, walkable } from '../src/world/land.js'
 import { contactRoute } from './contact-route.js'
@@ -79,6 +79,55 @@ test('sequenced movement acknowledges only the input used for the tick and only 
 
 const scene = (time=0, x=0, attrs={}) => ({
   time, players:{me:Object.freeze({id:'me',x,z:0,yaw:0,hp:100, ...attrs})}
+})
+
+test('only an explicit save pause stops predictions and input until the first authoritative state', () => {
+  const session = onlineInput()
+  const east = { x: 1, z: 0, cast: -1 }
+  assert.equal(session.paused, false)
+  session.snapshot(scene(), 'me', 0, [], 0)
+  const first = session.packet(east, 0)
+  assert.equal(first.seq, 1)
+  assert.equal(session.notice({ message: 'Play is paused while the server saves progress. Please wait.' }), false)
+  const displayed = { ...session.position(30) }
+  assert.ok(displayed.x > 0)
+  session.press(1, 31)
+  const tap = session.packet({ ...east, cast: 1 }, 32)
+  assert.equal(session.gesture(34).spell, 1)
+  assert.ok(session.notice({ savePaused: true }))
+  assert.deepEqual(session.position(35), displayed)
+  assert.equal(session.gesture(35), undefined)
+  session.press(0, 40)
+  assert.equal(session.gesture(41), undefined)
+  assert.equal(session.packet({ ...east, cast: 0, jump: true, action: 'potion' }, 45), undefined)
+  assert.equal(session.notice({ message: 'Server progress saved.' }), false)
+  assert.ok(session.paused)
+  assert.deepEqual(session.position(74), displayed)
+  const events = [{ type: 'cast', spell: 1, id: 'me' }]
+  assert.ok(session.snapshot(scene(.05, 2), 'me', first.seq, events, 75))
+  assert.equal(events[0].anticipatedAt, undefined)
+  assert.equal(session.position(75), undefined)
+  assert.deepEqual(session.packet(east, 75), { type: 'input', ...east, seq: tap.seq + 1 })
+  assert.ok(session.position(90).x > 2)
+  assert.equal(session.packet(east, 91), undefined)
+  assert.equal(session.snapshot(scene(.1, 2.2), 'me', tap.seq + 1, [], 110), false)
+})
+
+test('a released stick stays idle after a prolonged save and a new connection starts with clean input', () => {
+  const session = onlineInput()
+  const east = { x: 1, z: 0, cast: -1 }
+  session.snapshot(scene(), 'me', 0, [], 0)
+  session.packet(east, 0)
+  session.notice({ savePaused: true })
+  assert.equal(session.packet(east, 501), undefined)
+  session.notice({ savePaused: true })
+  assert.ok(session.snapshot(scene(.2), 'me', 1, [], 880))
+  assert.equal(session.packet({ x: 0, z: 0, cast: -1 }, 880), undefined)
+  assert.equal(session.position(1000), undefined)
+  session.notice({ savePaused: true })
+  const fresh = onlineInput()
+  assert.equal(fresh.paused, false)
+  assert.equal(fresh.packet(east, 2000).seq, 1)
 })
 
 // One walker, filtered 30 Hz inputs, 20 Hz host, 10 or 20 Hz snapshots. Delay

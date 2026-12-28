@@ -8,11 +8,11 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { partyStore } from '../src/server/party-store.js'
 import { advancePending, commitProgress, retryProgress } from '../src/server/progress-commit.js'
 
-async function delayed(t) {
+async function delayed(t, players = 2) {
   const dir = mkdtempSync(join(tmpdir(), 'velthrain-held-'))
   const store = partyStore(dir)
   const room = store.realm()
-  room.members = new Set([{}, {}])
+  room.members = new Set(Array.from({ length: players }, () => ({})))
   store.save(room)
   const file = join(dir, room.code + '.dd-world.json')
   const probe = await open(file)
@@ -47,15 +47,17 @@ async function delayed(t) {
   return { dir, room, store, trace, first, gates, before, count: () => count }
 }
 
-for (const winner of [0, 1]) test('Only public file ' + (winner + 1) + ' publishes and the loser cannot rewind a later save',
+for (const players of [1, 2]) for (const winner of [0, 1]) test(players + ' online, public file ' + (winner + 1) + ' wins and the loser cannot rewind a later save',
   { timeout: 5000 }, async t => {
-    const { dir, store, room, first, gates, count, trace, before } = await delayed(t)
+    const { dir, store, room, first, gates, count, trace, before } = await delayed(t, players)
     assert.ok(store.realm().world.time < before + 10)
     gates[winner].resolve()
     assert.equal(await first, true)
     assert.ok(Math.abs(store.realm().world.time - before - 30) < 5)
     assert.ok(trace.flushed >= trace.written && trace.written >= trace.captured)
     assert.equal(trace.extraWrite, true)
+    if (winner === 1) assert.ok(trace.spareStarted >= trace.captured && trace.spareStarted <= trace.written)
+    else assert.equal(trace.spareStarted, undefined)
     assert.equal(count(), 2)
     assert.equal(await store.commitProgress(room), true)
     assert.equal(count(), 3)

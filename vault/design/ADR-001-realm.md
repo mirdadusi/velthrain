@@ -13,9 +13,17 @@ An earlier server benchmark admitted a thousand WebSocket sessions on the target
 
 ## Decision
 
-Use a fixed 50 ms step and a monotonic deadline. Service at most four owed steps per callback. Consume a tap once and drain at most one queued order per step. Keep up to one second of debt across callbacks. After a longer suspension run one bounded batch and resume normally. A room with over 128 players normally sends every other tick. If the next deadline has passed, wait for four accumulated ticks. At least 100 ms behind, wait for eight. A catch-up batch can cross the threshold by up to three ticks. Effects from those steps are concatenated. Repeated overload is still a capacity failure.
+Use a fixed 50 ms step and a monotonic deadline. Service at most four owed steps per callback. Consume a tap once and drain at most one queued order per step. Keep up to one second of debt across callbacks. After a longer suspension run one bounded batch and resume normally. A public room with over 128 players normally sends every other tick. If the next deadline has passed, wait for four accumulated ticks. At least 100 ms behind, or still overdue within 50 ms of this room's last broadcast, wait for eight. A catch-up batch can cross the threshold by up to three ticks. Effects from those steps are concatenated. Repeated overload is still a capacity failure.
 
 Build a public projection for a six-metre cell, keyed by the previous set of visible public rows. Materialize rows lazily. Append priority actors, private loot, notices and hero changes per viewer. A layer transition removes the old ID and adds a full replacement. A skipped send invalidates that peer’s baseline. The next delivered frame rebuilds local state. Ordered WebSockets remain the transport. Inventory snapshots own their nested values.
+
+## Recovering without a burst of stale views
+
+[DD-001](../requirements/DD-001-clock.md) exercises a synthetic delay of 718 ms. Four callbacks one millisecond apart owe four, four, four and two simulation steps. The earlier threshold fell as the room approached its deadline. This sent the eighth, twelfth and fourteenth views within two milliseconds. The twelfth view was already behind when sent.
+
+The [room loop](../../src/rooms.js) records a monotonic start time for each broadcast in the live room. The [delivery decision](../../src/server/realm-clock.js) can fold the stale twelfth view into the fourteenth. The first broadcast still goes out at step eight. Keep all pending effects until the next broadcast. A callback that takes at least one tick to return, or lacks a previous timestamp, uses the usual thresholds. Caught-up rooms immediately resume the ordinary cadence. The timestamp needs no timer or saved field and clears when the room empties.
+
+The [recovery sweep](../../tests/traffic.test.js) covers first callbacks at every whole millisecond from 50 through 1,000. With one millisecond between callbacks, recovery required 1,560 crowded broadcasts across 951 trials, previously 1,611. All due physics steps ran and the last view remained within one tick of the simulation. This measures scheduling decisions. It cannot identify the original source of a long wait or remove that wait.
 
 ## Choosing nearby mages
 

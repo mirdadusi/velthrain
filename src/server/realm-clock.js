@@ -19,9 +19,13 @@ export function realmClock(start) {
 // A delayed callback can owe several physics ticks. While the event loop
 // is still behind, spend a turn catching up instead of immediately starting
 // another expensive broadcast. Do not lose one-shot effects between flushes.
-export function deliveryDue(room, steps, behind, lateness = 0) {
+export function deliveryDue(room, steps, behind, lateness = 0, now) {
   room.pendingSteps = (room.pendingSteps || 0) + steps
-  const interval = lateness >= 2 * STEP_MS ? 8 : behind ? 4 : 2
+  // The overdue threshold can fall from eight to four to two ticks on
+  // successive turns of the same recovery. Avoid a second stale view
+  // within one tick, but immediately return to normal once caught up.
+  const recent = behind && now >= room.lastBroadcastAt && now - room.lastBroadcastAt < STEP_MS
+  const interval = lateness >= 2 * STEP_MS || recent ? 8 : behind ? 4 : 2
   if (room.pendingSteps < interval) return false
   room.pendingSteps = 0
   return true

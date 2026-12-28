@@ -21,10 +21,9 @@ import './client/grimoire.css'
 import { academy, schoolChanged, schoolLink, studyContent, ultimateButton } from './client/grimoire.js'
 import { riteOf, rites, trainingAction } from './core/disciplines.js'
 import { climate, skyNames, weatherAmount } from './world/climate.js'
-import { controlChannel } from './net/control-channel.js'
 import { decodeEffects } from './net/packed.js'
 import { readState } from './net/stream.js'
-import { motionPrediction, castPreview } from './client/prediction.js'
+import { onlineInput } from './client/prediction.js'
 import { reconnect } from './net/reconnect.js'
 import { elderTalk, elderJournal, rankSummary, xpLabel, ascentPanel, riverside, riverGoal } from './client/echoes.js'
 import { elderAt } from './core/pilgrimage.js'
@@ -384,18 +383,17 @@ const exchange = createExchange(
   toast,
   decorate,
 )
-let motion = motionPrediction(), transmit = controlChannel()
-const anticipation = castPreview()
+let sessionInput = onlineInput()
 const control = controls(state, open, back, spell => {
   const hero = self()
   if (!online() || !hero || hero.hp <= 0 || hero.frozen > 0 || hero.gust || state.world.won) return
   const skill = spellFor(hero, spell)
   if (skill && !hero.cd[spell] && hero.mp >= skill.cost && hero.level >= skill.level)
-    anticipation.press(spell, performance.now())
+    sessionInput.press(spell, performance.now())
 }, () => {
-  anticipation.clear()
+  sessionInput.clearCast()
   sendControls({x:0, z:0, cast:-1})
-}, anticipation.cancelUnsent)
+}, () => sessionInput.cancelUnsent())
 const lessons = firstSteps(read, save, toast)
 let lastDuelKey
 const send = (data) => {
@@ -1228,6 +1226,7 @@ function deleted(name) {
   else toast(tr('game.accountDeleted'), tr('game.yourPublicCharactersAndAccountWere'))
 }
 function disconnect() {
+  sessionInput = onlineInput()
   cancelReconnect?.()
   cancelReconnect = null
   put('#loadText', tr('shell.enteringTheVale'))
@@ -1461,6 +1460,7 @@ function listen(ws, url, citizen, deadline) {
     if (m.type === 'trade') return exchange.receive(m)
     if (m.type === 'error') return home(systemText(m.message))
     if (m.type === 'notice') {
+      if (online() && sessionInput.notice(m)) control.discardActions()
       if (state.panel === 'clans') put('.notice', systemText(m.message))
       else toast(systemText(m.message))
     }
@@ -1477,10 +1477,8 @@ function listen(ws, url, citizen, deadline) {
       token = m.token
       state.invite = m.invite
       state.publicOrigin = m.publicOrigin
-      transmit = controlChannel()
-      motion = motionPrediction()
-      anticipation.clear()
-      motion.snapshot(m.world, m.id, 0, performance.now())
+      sessionInput = onlineInput()
+      sessionInput.snapshot(m.world, m.id, 0, [], performance.now())
       state.capacity = m.capacity || 4
       play(m.world, m.id, m.code)
     }
@@ -1498,8 +1496,12 @@ function listen(ws, url, citizen, deadline) {
         if (profile.running) profile.received(received)
       }
       state.world = m.world
-      motion.snapshot(m.world, state.me, m.ack, performance.now())
-      anticipation.receive(m.ack, m.events, state.me)
+      if (sessionInput.snapshot(m.world, state.me, m.ack, m.events, performance.now())) {
+        // A button could have been pressed again during the pause. Resume
+        // only the direction the player is still holding at this instant.
+        control.discardActions()
+        sendControls(control.input())
+      }
       const now = self()
       if (isFighter(m.world, now) && !isFighter(before, prev)) open('')
       if (state.panel === 'schools' &&
@@ -1701,6 +1703,7 @@ const stageTravel = previewTravel(dest => state.view?.prime(dest).catch(error =>
 let lastPrompt
 bindTravelPreview($('#panel'), action => stageTravel(action, self()))
 function act(action) {
+  if (online() && sessionInput.paused) return
   stageTravel(action, self())
   const tuning = state.panel === 'resonance' && (action === 'bell:17' || action === 'bell:18')
   const turning = state.panel === 'orrery' && (action === 'dial:21' || action === 'dial:22')
@@ -1911,14 +1914,11 @@ document.addEventListener('visibilitychange', () => {
 })
 function sendControls(input) {
   if (!online() || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount >= 64000) return
-  const now = performance.now()
-  if (!transmit(input, now)) return
-  const seq = motion.sent(input, now)
-  if (input.cast >= 0) anticipation.sent(input.cast, seq)
-  socket.send(JSON.stringify({ type: 'input', ...input, seq }))
+  const packet = sessionInput.packet(input, performance.now())
+  if (packet) socket.send(JSON.stringify(packet))
 }
 setInterval(() => {
-  if (online() && socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 64000) {
+  if (online() && !sessionInput.paused && socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 64000) {
     sendControls(control.input())
   }
 }, 1000 / 30)
@@ -2295,8 +2295,8 @@ function frame(now) {
   const events = queue.splice(0)
   if (!state.panel && !state.chat) bridge.feedback(events, state.me, now)
   for (const e of events) feedback(e, events)
-  const gesture = anticipation.read(now)
-  const pose = online() ? motion.position(now) : undefined
+  const gesture = sessionInput.gesture(now)
+  const pose = online() ? sessionInput.position(now) : undefined
   sample?.scene()
   state.view.render(state.world, state.me, dt, events, control.hover, online(), pose, gesture, sample)
   // The slot highlights on the same frame as the local opening pose.
