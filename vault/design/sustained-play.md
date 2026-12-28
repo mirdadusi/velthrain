@@ -29,6 +29,12 @@ A deferred task can change graphics after a draw. The client marks that interval
 
 The latest eight records share the existing in-memory lifetime. Ordinary frames update numbers directly. No GPU queries, fences, per-frame allocations or detailed local profile are needed for this measurement. The [snapshot](../../src/client/diagnostic-report.js) copies the records for preview. The [allowlist](../../src/net/diagnostics.js) accepts older reports and bounds both the list and each timing. The [review guide](../guide/diagnostic-reports.md#reading-a-freeze) explains how to compare the values and the limits of attribution.
 
+### Splitting a slow frame
+
+The [scene clock](../../src/client/scene-timing.js) supplies one reusable object to the existing renderer boundaries. It forwards calls to the [local profiler](../../src/client/local-profile.js) only while the player is measuring. A wrapper on this renderer's shadow map adds wall time during the draw and preserves arguments, receiver and exceptions. No timer query, pixel readback or GPU fence runs on behalf of the report. The live path retains scalars. Only a freeze allocates a detail row and the oldest of eight then expires. Missing phases stay absent. Menu, background and session boundaries drop the baseline for resource comparisons.
+
+The same outer rendering duration feeds the [paired update tracker](../../src/client/delivery-report.js). Each delivery consumes the largest render since the previous message, even if a timing extension is missing. Count a gap with a long render once. Explicitly paused intervals have no standing measurement. The newest freeze and longest update gap can describe different moments. See the [interpretation guide](../guide/diagnostic-reports.md#reading-a-freeze).
+
 ## Resuming after a save
 
 The [host](../../src/rooms.js) can discard queued commands when a gameplay save pauses the room or fails. The [client](../../src/main.js) listens for a notice carrying `savePaused: true`. A translated message, congestion warning or gap in network traffic cannot trigger this transition. Hosts without that optional field retain the ordinary delayed-update behavior.

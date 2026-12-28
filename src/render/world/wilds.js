@@ -1011,9 +1011,14 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
       cell.visible = !camera || frustum.intersectsSphere(cell.bounds)
       const density = coverDensity(cell.distance, reduced)
       if (cell.props && (!density || cell.props.density === density)) continue
-      // Replacing an existing sector after a settings change can always
-      // wait. Only unprepared arrivals may bypass the per-frame budget.
-      if (camera && (cell.props || cell.distance > 20 * 20) && (!cell.visible || budget <= 0)) {
+      // On an unannounced landing publish all nearby trees, rocks, shrubs
+      // and their shadows now. Only their optional ground-cover grid waits.
+      // Its seeded second pass reproduces the same transforms in order.
+      if (camera && (!cell.visible || budget <= 0)) {
+        if (!cell.props && cell.distance <= 20 * 20) {
+          cell.props = grow(cell, 0)
+          dirty ||= cell.visible
+        }
         pending = true
         preload ??= cell
         continue

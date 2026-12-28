@@ -31,6 +31,8 @@ Scenario: A Hadrun encounter interrupts background preparation
 
 ## Decisions
 
+[Show the local mage at the selected detail](../design/renderer-pacing.md). During play only a newly arriving non-local figure can use a temporary mesh while its exact rig is being built. Retain the current target, warning, motion history and attachments when the full rig arrives. Verify [the transition and six-actor replay](../../tests/tablet-actors.test.js).
+
 [Rendering budget and exceptions](../design/rig-construction.md)
 
 [Frame the mage and preserve the moving cloth](../design/hero-detail.md). Desktop and higher mobile settings keep the wider starting view.

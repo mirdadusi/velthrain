@@ -1,4 +1,4 @@
-import { diagnosticIssues, validReport } from '../net/diagnostics.js'
+import { diagnosticIssues, validReport, reportText } from '../net/diagnostics.js'
 import { t, language } from '../i18n/index.js'
 import { publicGame, isLocal } from '../net/online.js'
 import './styles/diagnostic.css'
@@ -68,10 +68,13 @@ function preview(container, report) {
   if (timing.delivery) {
     line('small', t('diagnostic.delivery', timing.delivery))
     if (timing.delivery.peak) line('small', t('diagnostic.deliveryPeak', timing.delivery.peak))
+    if (timing.delivery.renderGaps !== undefined) line('small', t('diagnostic.renderGaps', timing.delivery))
   }
   const rendering = session?.rendering
   if (rendering) {
     if (rendering.freezes.length) line('small', t('diagnostic.freezes', { count: rendering.freezes.length }))
+    const last = rendering.freezes.at(-1)?.phases
+    if (last) line('small', t('diagnostic.phases', last))
     if (rendering.changes) line('small', t('diagnostic.changes', rendering))
     if (rendering.shaderCalls) line('small', t('diagnostic.shader', rendering))
     if (rendering.readyCalls) line('small', t('diagnostic.shaderReady', rendering))
@@ -173,7 +176,7 @@ export async function mountDiagnostics(panel, report, profile) {
   let sending = false
   function redraw() {
     report.issue = issue.value
-    payload.textContent = JSON.stringify(report, null, 2)
+    payload.textContent = reportText(report)
     copied.textContent = ''
     consent.checked = false
     send.disabled = true
@@ -201,7 +204,7 @@ export async function mountDiagnostics(panel, report, profile) {
   send.onclick = async () => {
     if (sending || !consent.checked || !validReport(report) || !actions.isConnected) return
     const body = payload.textContent
-    if (body !== JSON.stringify(report, null, 2)) return
+    if (body !== reportText(report)) return
     sending = true
     issue.disabled = send.disabled = consent.disabled = true
     status.textContent = t('diagnostic.sending')

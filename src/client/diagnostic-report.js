@@ -24,9 +24,9 @@ export function diagnosticTiming() {
       delivery.reset()
       longestGapMs = gaps = 0
     },
-    rendered(now, atLimit) {
+    rendered(now, atLimit, renderMs) {
       if (last === undefined) return
-      delivery.rendered(atLimit)
+      delivery.rendered(atLimit, renderMs)
       if (now - lastFrame > 100) slowFrame = true
       lastFrame = now
     },

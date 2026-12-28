@@ -109,3 +109,7 @@ The [walking and visibility checks](evidence/walking-and-loot.md) cover delayed 
 The [next closed-test build](evidence/delivery-0374.md) compares server sends and client arrivals on the same connection. It paces the end of a confirmed walk when updates arrive late. Run the [same test route](../mobile/play/closed-test-feedback.md#28-december-2026--online-walking-in-0374) first on the usual preset. Follow up on physical iPad Pro, Redmi Pad SE and MacBook hardware, including High and Ultra where practical. Compare the number of holds and bursts per active minute, the largest correction a player sees and the preceding frame times. Keep submitted reports private.
 
 Prioritize publication waits or queue pressure when the corresponding host send was late. When regularly sent updates arrive together, compare the same device on two networks and look for browser dispatch delays. Investigate long frame intervals separately. Recheck the 200-player ceiling only after the independent capacity and endurance checks. No change to store rollout or paid resources is planned for this test.
+
+### 0.37.5 · First encounters
+
+Measure [the same approach](evidence/rendering-0375.md) before increasing population. Spread construction of first encounters across frames. Review the draw and its shadow pass, growth in live renderer resources and dispatch delays. Repeat on the same physical tablets before attributing a freeze to the GPU or to the network. The next separate milestone expands the Vale for training and revises group loot.

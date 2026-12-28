@@ -16,6 +16,8 @@ Compare gaps between server sends with gaps at the browser. Count long gaps wher
 
 When a player reviews a freeze, show which measured work preceded the gap. Limit the optional report to eight recent freezes and bounded graphics timings. Keep it independent of the local profiling session. Preserve consent, existing reports, the 24 KiB upload limit and the exclusion of device identity, game content and absolute timestamps.
 
+On a freeze, include the previous complete scene phases and renderer counts. Distinguish shadow work inside the draw and count paired delivery gaps containing a render of at least 250 ms. Suppress changes in resource counts across pauses. Never force a GPU wait or start the optional local profiler on the player's behalf.
+
 On an explicit save pause, hold the last displayed position and stop sending gameplay input. Drop pending movement history, spell gestures and unsent actions. Accept direction changes and releases while waiting. The next authoritative state resumes held movement immediately with a new sequence number. Keep old taps, jumps, auto-casts and purchases cancelled. Other notices and delayed packets alone must leave input active.
 
 A mage changing schools during a cold preview should see the latest selection without restarting the same model. Keep the existing visual tier and all three facial atlases. Give the browser a chance to paint the controls between uploads. Discard obsolete builds on a different surface, detail tier or outfit, and leave the controls usable if WebGL becomes unavailable.
@@ -23,6 +25,11 @@ A mage changing schools during a cold preview should see the latest selection wi
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A long draw overlaps an update gap
+  Given an active frame with a shadow pass and program growth
+  When the next frame and state arrive 480 milliseconds later
+  Then the report separates drawing and shadows and marks the paired gap
+
 Scenario: Moving through a touch command
   Given a mage holding the stick east
   When the touch Ultimate arrives without movement axes
@@ -91,6 +98,8 @@ Scenario: Two ice spikes overlap the mage near Veilfall
 [Separate visual feedback from committed changes](../guide/review-031.md#3-where-each-job-belongs) and retain compatibility with older installations. [Save and resume](../design/progress-commit.md) defines when input pauses and how a lost connection recovers.
 
 ## Implementation
+
+[Scene hooks](../../src/client/scene-timing.js) · [Reading a freeze](../guide/diagnostic-reports.md#reading-a-freeze) · [Reproduction and checks](../evidence/rendering-0375.md)
 
 [State handler](../../src/main.js) · [Paired updates](../../src/client/delivery-report.js) · [Diagnostic allowlist](../../src/net/diagnostics.js)
 

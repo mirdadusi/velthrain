@@ -62,6 +62,7 @@ import { film } from './motion/film.js'
 import { atmosphere } from './weather.js'
 import { prepareActor, dungeonColor, stageResident, fadedActorSample } from './actors/actors.js'
 import { approachingActor } from './actors/approach.js'
+import { arrivalFigure, dressFigure, figureSamples } from './actors/arrival-figure.js'
 import { elderPreview } from './actors/elder-preview.js'
 import { VILLAGES, INTERIORS, entrance, interiorAt, buildingAt, bossPoint } from '../world/places.js'
 import { hueColors, gearColors, castLight, spellColors } from './palette.js'
@@ -186,6 +187,7 @@ export async function createView(canvas, labels, settings, report) {
   const refreshShadow = shadowClock()
   const characterDepth = new Map()
   renderer.shadowMap.autoUpdate = false
+  report?.watchShadows?.(renderer.shadowMap)
   let shadowDirty = true
   Object.assign(moon.shadow.camera, { left: -22, right: 22, bottom: -22, top: 22, near: 0.5, far: 88 })
   moon.shadow.camera.updateProjectionMatrix()
@@ -712,7 +714,7 @@ export async function createView(canvas, labels, settings, report) {
     }
     let actor = indoorActors.get(index)
     if (!actor) {
-      actor = prepared(speaker.kind)
+      actor = arrivalFigure(speaker.kind)
       placeSpeaker(actor, speaker, index)
     }
     const distance = hypot(hero.x - speaker.x, hero.z - speaker.z)
@@ -742,17 +744,15 @@ export async function createView(canvas, labels, settings, report) {
   const stallKind = (v, i) => v.trader ? (i ? 'orin' : 'mara') : v.name.toLowerCase()
   // One partially tailored rig at a time. Prioritise stall keepers while
   // approaching a town and the indoor speaker when approaching a door.
-  let tailoring
-  function prepared(kind) {
-    if (tailoring?.kind !== kind) return finishNow(resident(kind))
-    const actor = finishNow(tailoring.job)
-    tailoring = null
-    return actor
-  }
-  function approach(heroBusy) {
+  const tailoring = approachingActor()
+  const dressed = actor => actor && !actor.pending
+  function approach(heroBusy, outdoors) {
+    const room = buildingAt(cx)
     let candidate, nearest = 44
-    for (let i = 0; i < residents.length; i++) {
-      if (merchants[i]) continue
+    if (room >= 0 && !dressed(indoorActors.get(room)))
+      candidate = { kind: speakers[room].kind, room }
+    if (outdoors) for (let i = 0; i < residents.length; i++) {
+      if (dressed(merchants[i])) continue
       const v = residents[i]
       const distance = hypot(cx - v.x, cz - v.z)
       if (distance < nearest) {
@@ -760,8 +760,8 @@ export async function createView(canvas, labels, settings, report) {
         nearest = distance
       }
     }
-    for (let i = 0; i < BUILDINGS.length; i++) {
-      if (indoorActors.has(i)) continue
+    if (outdoors) for (let i = 0; i < BUILDINGS.length; i++) {
+      if (dressed(indoorActors.get(i))) continue
       const door = BUILDINGS[i]
       const distance = 25 + hypot(cx - door.x, cz - door.z)
       if (distance < nearest) {
@@ -771,18 +771,14 @@ export async function createView(canvas, labels, settings, report) {
     }
     // The four permanent stalls are also fast-travel destinations.
     // Tailor one at a time in spare frames after the local doors.
-    if (!candidate && !heroBusy) {
-      const i = residents.findIndex((v, index) => !merchants[index])
+    if (outdoors && !candidate && !heroBusy) {
+      const i = residents.findIndex((v, index) => !dressed(merchants[index]))
       if (i !== -1) candidate = {kind:stallKind(residents[i], i), stall:i}
     }
-    if (!candidate) {
-      tailoring = null
-      return
-    }
-    if (tailoring?.kind !== candidate.kind) tailoring = { ...candidate, job: resident(candidate.kind) }
-    const next = tailoring.job.next()
-    if (!next.done) return
-    const a = next.value
+    tailoring.begin()
+    const a = candidate && tailoring.prepare(candidate.kind, () => resident(candidate.kind))
+    tailoring.end()
+    if (!a) return
     warm(a.root)
     a.root.visible = false
     if (candidate.stall != null) merchants[candidate.stall] = merchant(residents[candidate.stall], candidate.stall, a)
@@ -790,9 +786,10 @@ export async function createView(canvas, labels, settings, report) {
       const speaker = speakers[candidate.room]
       placeSpeaker(a, speaker, candidate.room)
     }
-    tailoring = null
   }
   function placeSpeaker(actor, speaker, index) {
+    const previous = indoorActors.get(index)
+    if (previous?.pending) return dressFigure(previous, actor)
     actor.root.position.copy(at(speaker.x, speaker.z))
     const shade = new T.Mesh(shadeGeo, shadowMat)
     shade.position.y = 0.065
@@ -800,7 +797,8 @@ export async function createView(canvas, labels, settings, report) {
     indoorActors.set(index, actor)
     scene.add(actor.root)
   }
-  function merchant(v, i, a = prepared(stallKind(v, i))) {
+  function merchant(v, i, a = arrivalFigure(stallKind(v, i))) {
+    if (merchants[i]?.pending) return dressFigure(merchants[i], a)
     a.root.position.copy(at(v.x, v.z))
     const shade = new T.Mesh(shadeGeo, shadowMat)
     shade.position.y = 0.065
@@ -841,13 +839,16 @@ export async function createView(canvas, labels, settings, report) {
         q = hero.pilgrimage[i]
       let actor = mentors.get(i)
       if (!actor) {
-        actor = riverElders.arrive(i)
+        actor = riverElders.arrive(i) ?? arrivalFigure(n.kind)
         actor.root.position.copy(at(n.x, n.z))
         const shade = new T.Mesh(shadeGeo, shadowMat)
         shade.position.y = 0.065
         actor.root.add(shade)
         mentors.set(i, actor)
         scene.add(actor.root)
+      } else if (actor.pending) {
+        const ready = riverElders.arrive(i)
+        if (ready) dressFigure(actor, ready)
       }
       const dx = hero.x - n.x,
         dz = hero.z - n.z,
@@ -945,22 +946,16 @@ export async function createView(canvas, labels, settings, report) {
     }
   }
   // A returning character can appear beside a stall or inside a room
-  // without any approach frames. Reuse an existing partial job if possible.
+  // without any approach frames. Finish visible rigs in loading slices.
   function* stageResidents() {
-    function* build(kind) {
-      if (tailoring?.kind !== kind) return yield* resident(kind)
-      const work = tailoring.job
-      tailoring = null
-      return yield* work
-    }
     const index = buildingAt(cx)
-    if (index >= 0 && !indoorActors.has(index)) {
+    if (index >= 0 && !dressed(indoorActors.get(index))) {
       const speaker = speakers[index]
-      placeSpeaker(yield* build(speaker.kind), speaker, index)
+      placeSpeaker(yield* resident(speaker.kind), speaker, index)
     }
     for (const [i, v] of residents.entries()) {
-      if (!merchants[i] && (cx - v.x) ** 2 + (cz - v.z) ** 2 < 22 ** 2)
-        merchants[i] = merchant(v, i, yield* build(stallKind(v, i)))
+      if (!dressed(merchants[i]) && (cx - v.x) ** 2 + (cz - v.z) ** 2 < 22 ** 2)
+        merchants[i] = merchant(v, i, yield* resident(stallKind(v, i)))
     }
   }
 
@@ -1263,6 +1258,7 @@ export async function createView(canvas, labels, settings, report) {
   function clearActors() {
     prismCharm.update(null)
     approaching.clear()
+    tailoring.clear()
     riverElders.clear()
     grotto.cancel()
     terrain.cancelPreview()
@@ -1483,7 +1479,7 @@ export async function createView(canvas, labels, settings, report) {
       yield* stageResidents()
     }
     landmarks(hero, dt, world)
-    if (room < 0 && !jumped && !region) approach(hero.combat || hero.hp <= 0)
+    if (!loading) approach(hero.combat || hero.hp <= 0, room < 0 && !jumped && !region)
     if (floor) for (const [j, point] of floor.points.entries()) {
       if (hypot(point.x - cx, point.z - cz) > 18 || j === 4 || (j === 2 && lord)) continue
       const state = world.abyss[floor.i]
@@ -1503,14 +1499,20 @@ export async function createView(canvas, labels, settings, report) {
         const rival = !p.kind && opponent(world, hero, p)
         const style = actorStyle(p, rival, world)
         let staged
-        if (!actors.has(p.id)) {
+        const existing = actors.get(p.id)
+        if (!existing || existing.pending) {
           const build = () => stageArrivalActor(p, me, style)
-          // Don't hold a nearby combatant, a duel opponent or an attack
-          // cue behind background scenery. Arrival already runs in slices.
+          // All live non-local tailoring yields, even beside a newly
+          // attacking enemy. The same HUD, target and warning paths run
+          // on a shared figure until that actor's exact suit is ready.
           const urgent = p.id === me || rival || p.aggro || p.windup > 0 || p.combat > 0 ||
-            p.kind === 'warden' || d2 <= 15 ** 2
-          staged = loading ? yield* build() : approaching.prepare(p.id, build, urgent)
-          if (!staged) continue
+            p.kind === 'warden' || p.id === hover || d2 <= 15 ** 2
+          staged = loading || p.id === me ? yield* build() : approaching.prepare(p.id, build, urgent)
+          if (existing && staged) dressFigure(existing, staged)
+          if (!existing && !staged) {
+            if (!urgent) continue
+            staged = arrivalFigure(p.kind ?? 'mage', { variant: style.look.variant, dwarf: p.dwarf })
+          }
         }
         updateActor(p, me, dt, hover, world.clans[p.clan], rival, world, network, style, staged, groundY)
         if (loading) yield
@@ -1682,6 +1684,7 @@ export async function createView(canvas, labels, settings, report) {
       const faces = prepareVisages()
       const samples = new T.Group()
       samples.visible = false
+      await runSlices(figureSamples(samples), 2)
       // The last impact and flask can despawn between casts. Pin their
       // program variants to avoid linking again on the next hit or drop.
       samples.add(shockwave(0xff6017, 1, false, false), dropMesh('potion', 0xff676e), fadedActorSample())
@@ -1720,7 +1723,7 @@ export async function createView(canvas, labels, settings, report) {
       let drawn = false
       try {
         await Promise.all([uploads.drain({ retry: true }), lens.prepare(scene, camera), shadows?.ready])
-        await runSlices(stagePrograms(renderer), 2, current)
+        await runSlices(stagePrograms(renderer), 2, current, 4)
         if (!current()) return
         await finishUploads(renderer.getContext())
         await yieldTurn()

@@ -44,17 +44,22 @@ test('the approach owns the unfinished elder until 44 m and releases it on retre
   assert.equal(built.length, 2)
 })
 
-test('a surprise crossing or a session change wins over queued elder preparation', async () => {
+test('a surprise crossing shows a temporary figure without draining the elder iterator', async () => {
   let built = 0
+  const warmed = []
   const preview = elderPreview(function* () {
     yield
     return { root: { number: ++built } }
-  }, () => assert.fail('obsolete preview published'))
+  }, root => warmed.push(root.number))
   const queued = preview.prime(FALLS[0])
+  assert.equal(preview.arrive(0), undefined)
+  assert.equal(built, 0)
+  await queued
   const actor = preview.arrive(0)
   const abandoned = preview.prime(FALLS[1])
   preview.clear()
   await Promise.all([queued, abandoned])
+  assert.deepEqual(warmed, [1])
   assert.equal(preview.arrive(0), actor)
   assert.equal(built, 1)
 })

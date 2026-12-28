@@ -99,6 +99,35 @@ test('deduplicate identical maps, skip render targets, and retry images that wer
   await jobs.drain()
   assert.deepEqual(sent, [map, normalMap])
 })
+test('a preview scans shared maps once per material and rechecks late images on a later pass', async () => {
+  const sent = []
+  const map = { isTexture: true, image: { width: 0, height: 0 } }
+  let reads = 0
+  const material = { get map() { reads++; return map } }
+  const scene = { traverseVisible: visit => { for (let n = 0; n < 180; n++) visit({ material }) } }
+  const jobs = textureJobs({ initTexture: t => sent.push(t) })
+  jobs.stage(scene)
+  assert.equal(reads, 1)
+  map.image = { width: 64, height: 64 }
+  jobs.stage(scene)
+  await jobs.drain()
+  assert.equal(reads, 2)
+  assert.deepEqual(sent, [map])
+})
+test('shader binding warmup yields between small batches even on a coarse timer', async () => {
+  const { runSlices } = await import('../src/render/slices.js')
+  let live = true
+  const reads = []
+  const programs = Array.from({ length: 10 }, (_, i) => ({
+    program: {}, isReady: () => true,
+    getUniforms() {
+      reads.push(i)
+      queueMicrotask(() => { live = false })
+    },
+  }))
+  await runSlices(stagePrograms({}, programs), Infinity, () => live, 2)
+  assert.deepEqual(reads, [0, 1])
+})
 test('GPU fences yield to the event loop, are released on error, and stop on context loss', async () => {
   let polls = 0,
     waits = 0,

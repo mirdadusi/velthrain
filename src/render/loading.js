@@ -107,18 +107,23 @@ export function textureJobs(renderer, reduced = false) {
   return {
     initTexture: (texture) => enqueue(texture),
     stage(root) {
+      // Hundreds of parts can use one material. Keep this pass local
+      // so a late image or replaced map is still picked up next time.
+      const visited = new Set()
+      function scan(m) {
+        if (!m || visited.has(m)) return
+        visited.add(m)
+        enqueue(m.map)
+        enqueue(m.normalMap)
+        enqueue(m.alphaMap)
+        enqueue(m.emissiveMap)
+        enqueue(m.roughnessMap)
+        enqueue(m.metalnessMap)
+        enqueue(m.aoMap)
+      }
       root.traverseVisible((node) => {
-        if (!node.material) return
-        const materials = Array.isArray(node.material) ? node.material : [node.material]
-        for (const m of materials) {
-          enqueue(m.map)
-          enqueue(m.normalMap)
-          enqueue(m.alphaMap)
-          enqueue(m.emissiveMap)
-          enqueue(m.roughnessMap)
-          enqueue(m.metalnessMap)
-          enqueue(m.aoMap)
-        }
+        if (Array.isArray(node.material)) node.material.forEach(scan)
+        else scan(node.material)
       })
     },
     drain,
@@ -150,7 +155,7 @@ export function previewPrograms(renderer, compile, warn = error => console.warn(
       const fresh = renderer.info?.programs?.filter(program => !known.has(program))
       await ready
       if (report && current()) report.shaderReady(performance.now() - started)
-      if (fresh?.length && current()) await runSlices(stagePrograms(renderer, fresh), 1, current)
+      if (fresh?.length && current()) await runSlices(stagePrograms(renderer, fresh), 1, current, 2)
     } catch (error) {
       // Optional preparation must never reject a live game action. Three
       // will prepare the material normally when the object comes into view.

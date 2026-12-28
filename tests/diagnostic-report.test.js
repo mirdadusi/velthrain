@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { diagnosticIssues, validReport } from '../src/net/diagnostics.js'
+import { diagnosticIssues, validReport, reportText } from '../src/net/diagnostics.js'
 import { snapshot, diagnosticTiming } from '../src/client/diagnostic-report.js'
 import { frameReport } from '../src/client/frame-report.js'
 import { exampleReport } from './fixtures/diagnostics.js'
@@ -241,14 +241,88 @@ test('Nested extra fields, invalid counters and arbitrary text are refused', () 
     shaderCalls: 126144000, shaderMaxMs: 60000, readyCalls: 126144000, readyMaxMs: 60000,
     changes: 126144000, changeMaxMs: 60000,
     freezes: Array(8).fill({ ms: 60000, loopMs: 60000, renderMs: 60000, shaderMs: 60000,
+      phases: { worldMs: 60000, actorsMs: 60000, effectsMs: 60000, transformsMs: 60000, drawMs: 60000, shadowMs: 60000,
+        draws: 1000000, triangles: 1000000000, textures: 1000000, geometries: 1000000, programs: 1000000,
+        textureDelta: 1000000, geometryDelta: 1000000, programDelta: 1000000 },
       readyMs: 60000, from: .75, to: 1.25, changeMs: 60000, changePhase: 'firstDraw' }),
   } })
   full.timing = { startupMs: 86400000, rendererMs: 86400000, longestGapMs: 86400000, gaps: 126144000,
     gapDetail: { over300: 126144000, framesKeptUp: 126144000, smallStep: 126144000 },
     delivery: { samples: 126144000, gaps: 126144000, hostGaps: 126144000, burstGaps: 0,
-      heldGaps: 126144000, maxDecodeMs: 60000, peak: { gapMs: 86400000, spacingMs: 60000, simulationMs: 60000,
+      heldGaps: 126144000, renderGaps: 126144000, maxDecodeMs: 60000, peak: { renderMaxMs: 60000, gapMs: 86400000, spacingMs: 60000, simulationMs: 60000,
         preparationMs: 60000, publicationMs: 60000, decodeMs: 60000, queuedKiB: 60000,
         skipped: false, held: true, framesKeptUp: true, burst: false } } }
   assert.ok(validReport(full))
-  assert.ok(Buffer.byteLength(JSON.stringify(full, null, 2)) <= 24 * 1024)
+  assert.ok(Buffer.byteLength(reportText(full)) <= 24 * 1024)
+})
+
+test('Freeze detail is detached, bounded and starts a fresh comparison after a menu', () => {
+  let now = 0
+  const frames = frameReport(undefined, () => now)
+  const map = { render(delay) { assert.equal(this, map); now += delay; return 42 } }
+  frames.watchShadows(map)
+  assert.equal(map.render(100), 42)
+  function draw(n) {
+    const s = frames.capture()
+    s.scene()
+    s.actors()
+    s.effects()
+    s.transforms()
+    s.beginDraw()
+    assert.equal(map.render(12), 42)
+    now += 20
+    const render = { calls: 1, triangles: 12 }
+    s.endDraw({ render, memory: { textures: n, geometries: n }, programs: [] })
+    s.finish(now)
+    frames.submitted(34, render, 1, 1, 'full', 32)
+  }
+  frames.sample(0, true)
+  draw(18)
+  frames.sample(40, true)
+  draw(15)
+  frames.sample(440, true)
+  frames.sample(450, false)
+  frames.sample(900, true)
+  draw(90)
+  frames.sample(1200, true)
+  const data = exampleReport()
+  data.session.rendering = frames.rendering()
+  data.session.longest = 400
+  const [a, b] = data.session.rendering.freezes
+  assert.equal(a.phases.textureDelta, -3)
+  assert.equal(a.phases.shadowMs, 12)
+  assert.equal(b.phases.textureDelta, undefined)
+  assert.ok(validReport(data))
+  for (const change of [{ private: 'name' }, { shadowMs: 33 }, { drawMs: 55 }, { drawMs: null }, { triangles: 1e9 + 1 },
+    { programs: 1.5 }, { programDelta: 1 }, { geometryDelta: -1e6 }, { textures: -1 }]) {
+    a.phases = { ...frames.rendering().freezes[0].phases, ...change }
+    assert.equal(validReport(data), false, JSON.stringify(change))
+  }
+  data.session.rendering = frames.rendering()
+  assert.ok(validReport(data))
+})
+
+test('Paired render timing expires on a pause, missing extension or next message', () => {
+  const d = diagnosticTiming(), dt = [50, 0, 0, 1, 0, 0]
+  d.received(0, 0)
+  d.rendered(310, false, 300)
+  d.received(320, .05)
+  d.rendered(650, false, 330)
+  d.pause()
+  d.received(800, .10, dt)
+  d.rendered(1050, false, 249.98)
+  d.received(1100, .15, dt)
+  d.rendered(1400, false, 300)
+  d.received(1450, .20, dt)
+  d.received(1900, .25, dt)
+  const data = { ...exampleReport(), timing: d.snapshot() }
+  const delivery = data.timing.delivery
+  assert.equal(delivery.renderGaps, 1)
+  assert.equal(delivery.peak.renderMaxMs, undefined)
+  assert.ok(validReport(data))
+  delivery.renderGaps = 3
+  assert.equal(validReport(data), false)
+  delivery.renderGaps = 0
+  delivery.peak.renderMaxMs = 310
+  assert.equal(validReport(data), false)
 })

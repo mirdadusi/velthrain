@@ -9,7 +9,7 @@ export function finishNow(work) {
 
 // Use browser tasks, not microtasks, so the loading indicator, inputs and
 // image decoders can progress even on WebKit without requestIdleCallback.
-export function runSlices(work, milliseconds = 4, current) {
+export function runSlices(work, milliseconds = 4, current, maxSteps = Infinity) {
   return new Promise((resolve, reject) => {
     const { port1, port2 } = new MessageChannel()
     port1.onmessage = port2.onmessage = ({ target }) => {
@@ -21,7 +21,7 @@ export function runSlices(work, milliseconds = 4, current) {
           resolve()
         } else {
           const end = performance.now() + milliseconds
-          let step
+          let step, steps = 0
           do {
             step = work.next()
             // An optional worker result needs a turn off the render thread.
@@ -38,7 +38,7 @@ export function runSlices(work, milliseconds = 4, current) {
               wait.then(resume, resume)
               return
             }
-          } while (!step.done && performance.now() < end)
+          } while (!step.done && ++steps < maxSteps && performance.now() < end)
           if (!step.done) return target.postMessage(null)
           resolve(step.value)
         }

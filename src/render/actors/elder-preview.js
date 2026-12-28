@@ -4,7 +4,11 @@ import { stagedScene } from '../slices.js'
 // Only these two permanent residents live beside the falls. Share a job
 // between map focus and walking. The caller attaches it on actual arrival.
 export function elderPreview(build, warm) {
-  const sites = elders.map(({ kind }) => stagedScene(() => build(kind), actor => warm(actor.root)))
+  const ready = []
+  const sites = elders.map(({ kind }, i) => stagedScene(() => build(kind), actor => {
+    ready[i] = actor
+    warm(actor.root)
+  }))
   let preview = -1, nearby = -1
   return {
     prime(point) {
@@ -25,7 +29,8 @@ export function elderPreview(build, warm) {
     },
     arrive(i) {
       if (preview === i) preview = -1
-      return sites[i].finish()
+      if (!ready[i]) sites[i].prime()
+      return ready[i]
     },
     clear() {
       for (const site of sites) site.cancel()

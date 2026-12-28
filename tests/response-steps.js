@@ -6,6 +6,47 @@ import { frameReport } from '../src/client/frame-report.js'
 import { acceptInput, inputForStep } from '../src/server/realm-input.js'
 
 export const responseSteps = {
+  'an active frame with a shadow pass and program growth'(c) {
+    let t = 0
+    c.frames = frameReport(undefined, () => t)
+    c.clock = diagnosticTiming()
+    c.clock.received(0, 0)
+    const shadow = { render() { t += 50 } }
+    c.frames.watchShadows(shadow)
+    for (const n of [1, 2]) {
+      c.frames.sample(t, true)
+      const sample = c.frames.capture()
+      sample.scene()
+      t += 2
+      sample.actors()
+      t += 3
+      sample.effects()
+      t += 1
+      sample.transforms()
+      t += 4
+      sample.beginDraw()
+      if (n === 2) shadow.render()
+      t += n === 2 ? 400 : 5
+      sample.endDraw({ render: { calls: 10, triangles: 420 }, memory: { geometries: 8, textures: 4 }, programs: Array(n) })
+      sample.finish(t)
+      const ms = n === 2 ? 460 : 15
+      c.frames.submitted(ms, { calls: 10, triangles: 420 }, 900, 600, 'full', ms)
+      c.clock.rendered(t, false, ms)
+    }
+  },
+  'the next frame and state arrive 480 milliseconds later'(c) {
+    c.frames.sample(495, true)
+    c.clock.received(495, .05, [50, 1, 1, 1, 0, 0], 0)
+  },
+  'the report separates drawing and shadows and marks the paired gap'(c) {
+    const f = c.frames.rendering().freezes[0]
+    assert.equal(f.ms, 480)
+    assert.deepEqual(f.phases, { worldMs: 2, actorsMs: 3, effectsMs: 1, transformsMs: 4, drawMs: 450, shadowMs: 50,
+      draws: 10, triangles: 420, textures: 4, geometries: 8, programs: 2, textureDelta: 0, geometryDelta: 0, programDelta: 1 })
+    const d = c.clock.snapshot().delivery
+    assert.equal(d.renderGaps, 1)
+    assert.equal(d.peak.renderMaxMs, 460)
+  },
   'a walking mage waiting for a normally paced server'(c) {
     c.clock = diagnosticTiming()
     c.clock.received(0, 0)

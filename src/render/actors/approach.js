@@ -1,44 +1,53 @@
-import { finishNow } from '../slices.js'
-
-// Keep a single unfinished rig across frames. The iterator owns temporary
-// geometry, so release it when its actor disappears or the session changes.
-export function approachingActor(milliseconds = 1, now = () => performance.now()) {
-  let pending, seen, deadline, started
+// One partial costume per lane. A cold background job must not consume
+// the allowance for a newly attacking monster, or vice versa.
+function lane(milliseconds, now) {
+  let pending, seen, deadline, started, steps
   function clear() {
     pending?.work.return()
     pending = null
   }
   return {
+    owns: id => pending?.id === id,
     begin() {
       seen = false
-      started = 0
+      started = steps = 0
     },
-    prepare(id, build, urgent) {
-      const current = pending?.id === id
-      if (urgent) {
-        const job = current ? pending.work : build()
-        if (current) pending = null
-        return finishNow(job)
-      }
-      // Warm costumes can finish in a few steps. Share the deadline
-      // across all arrivals, even on a coarse browser clock.
-      if (started >= 4 || (pending && !current)) return
+    prepare(id, build) {
+      if (pending && pending.id !== id) return
+      // Bound both iterator calls and completed actors, even on a coarse
+      // clock. The deadline includes time between requests in this frame.
+      if (started >= 4 || steps >= 12) return
       if (!started) deadline = now() + milliseconds
       else if (now() >= deadline) return
       started++
       pending ??= { id, work: build() }
       seen = true
       do {
+        steps++
         const step = pending.work.next()
         if (step.done) {
           pending = null
           return step.value
         }
-      } while (now() < deadline)
+      } while (steps < 12 && now() < deadline)
     },
     end() {
       if (!seen) clear()
     },
     clear,
+  }
+}
+
+export function approachingActor(milliseconds = 1, now = () => performance.now()) {
+  const close = lane(milliseconds, now), far = lane(milliseconds, now)
+  return {
+    begin() { close.begin(); far.begin() },
+    prepare(id, build, urgent) {
+      // A change of distance or threat never restarts the same iterator.
+      const owner = close.owns(id) ? close : far.owns(id) ? far : urgent ? close : far
+      return owner.prepare(id, build)
+    },
+    end() { close.end(); far.end() },
+    clear() { close.clear(); far.clear() },
   }
 }

@@ -12,7 +12,7 @@ Before enabling `VELTHRAIN_DIAGNOSTICS=1` on any deployment, reconcile the curre
 
 | Question | Proposed answer for this feature |
 |---|---|
-| Data type | App info and performance → Diagnostics. Includes frame rate, graphics workload, menu timings, loading and gaps between world updates. The optional report can include shader preparation and quality changes with measurements for at most eight recent freezes. Online diagnostic counters compare server and client update spacing, processing time, send queue size, delivery bursts and holds at the local prediction limit. No packet contents, absolute event timestamps, player inputs or positions enter these counters. |
+| Data type | App info and performance → Diagnostics. Includes frame rate, graphics workload, menu timings, loading and gaps between world updates. The optional report can include shader preparation and quality changes with phase timings, draw counts, live texture, geometry and shader program counts and their changes for at most eight recent freezes. Online diagnostic counters compare server and client update spacing, processing time, send queue size, delivery bursts, overlaps with slow rendering and holds at the local prediction limit. No packet contents, absolute event timestamps, player inputs or positions enter these counters. |
 | Collected | Yes when uploads are offered. Every report requires the player's affirmative choice. |
 | Shared | No under the confirmed arrangement that the host processes data solely for the operator. Reassess if the provider uses it independently. |
 | Ephemeral processing | No. Reports persist privately for up to 14 days with earlier capacity eviction. |

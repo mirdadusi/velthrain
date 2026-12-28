@@ -66,7 +66,7 @@ An [optional preview](../../src/render/loading.js) yields before compilation. Th
 
 The [elder preview](../../src/render/actors/elder-preview.js) uses the existing resident builder for Neris and Thane. The map can request one site while the mage approaches another. A walker starts work within 38 m and retains it until 44 m. This margin prevents repeated starts at the boundary. Both owners share the same staged job. If the map changes or the player turns away, discard an unfinished job when its last owner leaves. Clear queued work on session change.
 
-The two completed actors can persist for the lifetime of the view. Their roots stay detached until [riverSigns](../../src/render/view.js) encounters the matching location within 23 m. Only then add the shade, position the actor, animate and draw the quest label. An unannounced arrival can drain the existing builder immediately. A preview never changes a quest, an interaction radius or a travel command.
+The two completed actors can persist for the lifetime of the view. Their roots stay detached until [riverSigns](../../src/render/view.js) encounters the matching location within 23 m. Only then add the shade, position the actor, animate and draw the quest label. An unannounced arrival uses a [temporary body](renderer-pacing.md) while the existing builder continues in slices. A preview never changes a quest, an interaction radius or a travel command.
 
 For the adjacent ground, read [terrain streaming](terrain-streaming.md). A free worker slot can supply raw data for the first tile beyond the landing. The current patch, the 42-mesh limit and the fallback if the worker is late all remain in force.
 

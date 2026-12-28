@@ -5,6 +5,7 @@ import { createWorld, join } from '../src/core/sim.js'
 import { drawMap, prepareChart } from '../src/client/chart.js'
 import { createArchitecture } from '../src/render/world/architecture.js'
 import { streetLife } from '../src/render/world/city.js'
+import { streetPosition } from '../src/world/streets.js'
 import { masonryKit, stageMasonry } from '../src/render/world/masonry.js'
 import { furnish, furnishSteps } from '../src/render/world/interiors.js'
 import { finishNow, runSlices, stagedScene } from '../src/render/slices.js'
@@ -149,6 +150,34 @@ test('A partially prepared terrain patch can be abandoned on fast travel without
   assert.ok([...live].some((tile) => tile.visible && tile.i === 8 && tile.j === 8))
 })
 
+test('a cold forest crossing keeps nearby blockers while spreading decorative cover across frames', t => {
+  canvasStub(t)
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(54, 1.5, .1, 92)
+  const step = createWilds(scene, camera, () => null)
+  camera.position.set(34, 9, 43)
+  camera.lookAt(34, 1, 34)
+  camera.updateMatrixWorld()
+  function sample() {
+    step(34, 34, 0)
+    const grass = scene.getObjectByName('Tufts').count
+    const near = []
+    for (const mesh of scene.children) {
+      if (!['Ash', 'Fir', 'Granite ridge', 'Outcrop'].includes(mesh.name)) continue
+      for (let i = 0; i < mesh.count; i++) {
+        const m = mesh.instanceMatrix.array.subarray(i * 16, (i + 1) * 16)
+        if (Math.hypot(m[12] - 34, m[14] - 34) < 9) near.push([...m])
+      }
+    }
+    return { grass, near }
+  }
+  const first = sample(), next = sample()
+  assert.ok(first.grass <= 2 * 21 ** 2, String(first.grass))
+  for (let n = 0; n < 80; n++) sample()
+  assert.ok(first.near.length)
+  assert.deepEqual(first.near, sample().near)
+  assert.ok(next.grass > first.grass, [first.grass, next.grass])
+})
+
 test('Packed forest sectors reproduce instance transforms after streaming beyond the retention radius', (t) => {
   canvasStub(t)
   const scene = new T.Scene()
@@ -180,6 +209,21 @@ test('A street outfit prepared across frames shares the portrait suit but owns a
   portrait.dispose()
   street.animate(1, 0.016)
   street.dispose()
+})
+
+test('a surprise visit to a street performer shows them while their suit is being sewn', () => {
+  const scene = new T.Scene()
+  const walk = streetLife(scene)
+  const residents = scene.getObjectByName('City residents')
+  const { x, z } = streetPosition(1, 0)
+  const step = t => walk(x, z, t, { time: 0 }, new T.Vector3(x, 8, z + 5))
+  step(0)
+  const figure = residents.children[0]
+  assert.ok(figure?.visible)
+  assert.equal(figure.children.some(child => child.isSkinnedMesh), false)
+  for (let frame = 1; frame <= 180 && figure.parent; frame++) step(frame / 30)
+  assert.equal(figure.parent, null)
+  assert.ok(residents.children.some(r => r.children.some(child => child.isSkinnedMesh)))
 })
 
 test('A prepared street rig becomes visible only on arrival and releases its skeleton after departure', () => {

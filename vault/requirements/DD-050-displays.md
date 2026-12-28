@@ -62,7 +62,14 @@ Scenario: A group enters the street together
   Given six distant arrivals with ready outfits and a nearby attacker
   When the renderer prepares the crowd during one frame
   Then four distant rigs and the attacker appear and the other two can follow next frame
+
+Scenario: A pack attacks as the player arrives
+  Given an unfinished distant outfit and two cold attackers
+  When their first construction steps consume the frame allowance
+  Then continue the same work next frame without draining either queue
 ```
+
+In live play show an urgent actor at once, including its position, attack warning, spell origin, health and targeting. If an outfit is still being built, use a temporary figure until the detailed rig is complete. A stall keeper or indoor speaker must also be visible and available while their costume is prepared. Keep the local mage and loading screen at their selected detail. See [renderer pacing](../design/renderer-pacing.md).
 
 In Settings → Diagnostics, offer a one-minute sample of active gameplay. Keep it in memory, stop on request and forget it when the session ends. Show frame hitches, observed world-update gaps and their variation, and separate client, scene and submission times. GPU timing is optional. Skip unavailable samples without waiting for the GPU. Never include these measurements in the copyable or sendable report. The issue selector and one-time consent continue to apply only to that report.
 

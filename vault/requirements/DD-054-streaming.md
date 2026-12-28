@@ -56,6 +56,8 @@ Scenario: Recover a missing prefiltered tile
 
 ## Decisions
 
+[Pace cold crossings](../design/renderer-pacing.md). When a cut beats a forest preview, keep nearby trees and rocks in place from the first frame. Spread optional grass and litter sampling over subsequent frames. Verify the same blocker transforms before and after the cover appears in the [forest replay](../../tests/streaming.test.js).
+
 [Terrain streaming](../design/terrain-streaming.md) keeps the 42-tile limit and the full local catchment. During startup and travel previews, give pending worker replies a bounded opportunity to supply the original vertex and detail buffers. A live arrival must complete the ground underfoot in that frame. Retire obsolete work when the player changes destinations or leaves the realm. After preparing a distant landing, use only spare worker slots for the next urgent tiles. Keep the current catchment, preview mesh count and first-frame visibility unchanged. Never wait for these optional replies.
 
 [Texture delivery and GPU budgets](../design/texture-delivery.md) preserve full-size faces, armor detail, foliage and geometry. Limit mobile substitutions to the eight ground maps already reduced before first draw. Keep the existing 1K originals for other settings and recover a missing file before the loading batch finishes.

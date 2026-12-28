@@ -1,5 +1,13 @@
 # Velthrain Android closed test
 
+## 28 December 2026 · Rendering during a walk in 0.37.5
+
+**Feedback.** A much smoother walk could still freeze during scene rendering. Warm nearby costumes gradually and distinguish actor, scenery, draw and shadow time in the optional preview.
+
+**What to try.** On build **0.37.5**, keep your usual settings. Walk into a town, turn back to a group of enemies, cast on approach and repeat. Check for pauses, late outfits or missing attack warnings. In Settings open Diagnostics. Review before sending. See [test details](../../vault/evidence/rendering-0375.md).
+
+**Česky.** Ve verzi **0.37.5** ponechte běžné nastavení. Projděte městem, otočte se ke skupině nepřátel, za chůze sešlete kouzlo a trasu zopakujte. Sledujte záseky, pozdní načtení výstroje a případná chybějící varování před útokem. V nastavení otevřete diagnostiku. Před dobrovolným odesláním si hlášení prohlédněte.
+
 ## 28 December 2026 · Online walking in 0.37.4
 
 Testing exposed delayed movement updates even while the game was drawing smoothly. We adjusted how the mage slows down and catches up. The [comparison](../../vault/evidence/delivery-0374.md) covers an isolated delay, a burst and a longer interruption. The latest game runs in the existing launcher.

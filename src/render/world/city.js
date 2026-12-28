@@ -5,6 +5,7 @@ import { breakables, REPAIR_SECONDS } from '../../core/breakables.js'
 import { BUILDINGS } from '../../world/houses.js'
 import { lantern } from './village.js'
 import { stageResident } from '../actors/actors.js'
+import { arrivalFigure, dressFigure } from '../actors/arrival-figure.js'
 import { compactActors, reducedActors, sceneryQuality } from '../frame-budget.js'
 import { residentFade } from '../camera.js'
 import { wards } from '../../world/plan.js'
@@ -550,13 +551,22 @@ export function streetLife(scene, settings) {
   const residents = new Group()
   residents.name = 'City residents'
   scene.add(residents)
-  let last = 0, time = 0, pending, idle = false, inTown = false, started = false
+  let last = 0, time = 0, pending, preview, idle = false, inTown = false, started = false
+  const dressed = i => actors[i] && !actors[i].pending
   function dress(i, actor) {
     actor.pose = workingPose(actor, streetPeople[i].kind)
+    if (actors[i]?.pending) {
+      dressFigure(actors[i], actor)
+      return
+    }
     actor.root.visible = false
     actor.root.scale.setScalar(0.97)
     actor.lastNear = last
     actors[i] = actor
+  }
+  function abandon() {
+    if (pending && pending !== preview) pending.work.return()
+    pending = null
   }
   function tailor() {
     if (!pending) return
@@ -590,7 +600,7 @@ export function streetLife(scene, settings) {
     const outdoors = z > -49 && z < 83 && x > -99 && x < 139
     if (!outdoors && Math.abs(x - BUILDINGS[2].cx) > 23 && Math.abs(x - BUILDINGS[4].cx) > 23) {
       residents.visible = false
-      pending = null
+      abandon()
       inTown = false
       retire(t)
       return
@@ -600,7 +610,7 @@ export function streetLife(scene, settings) {
     // Only ambient street performers have a shorter staging horizon.
     // Quest givers and other interactive villagers use the actor system.
     const reach = horizon()
-    let budget = 1, candidate, nearest = reach < 21 ** 2 ? 20 ** 2 : 36 ** 2
+    let candidate, nearest = reach < 21 ** 2 ? 20 ** 2 : 36 ** 2
     const impacts = []
     for (const slot in world.broken) {
       const prop = breakables[slot]
@@ -628,23 +638,19 @@ export function streetLife(scene, settings) {
           candidate = i
           nearest = distance2
         }
-        if (i === pending?.i && (p.resting || distance2 > 40 ** 2)) pending = null
+        if (i === pending?.i && (p.resting || distance2 > 40 ** 2)) abandon()
         continue
       }
-      if (!actors[i]) {
-        // Only a resident within speaking distance needs a synchronous
-        // rig. Give visible bystanders priority over distant walkers.
-        if (distance2 > 4 ** 2) {
-          if (distance2 < nearest) {
-            candidate = i
-            nearest = distance2
-          }
-          continue
+      if (!dressed(i)) {
+        if (distance2 < nearest) {
+          candidate = i
+          nearest = distance2
         }
-        budget--
-        if (preview?.i === i && pending !== preview) dress(i, finishNow(preview.work))
-        else if (pending?.i === i) while (pending) tailor()
-        else dress(i, finishNow(stage(i)))
+        if (!actors[i] && distance2 > 4 ** 2) continue
+        if (!actors[i]) {
+          actors[i] = arrivalFigure(streetPeople[i].kind)
+          actors[i].root.scale.setScalar(.97)
+        }
       }
       const actor = actors[i]
       actor.lastNear = t
@@ -662,30 +668,30 @@ export function streetLife(scene, settings) {
       const startle = impacts.find((v) => Math.hypot(p.x - v.x, p.z - v.z) < 5.2)
       const flinch = startle ? Math.max(0, 1 - startle.age / 1.7) ** 2 : 0
       actor.animate(t, dt, { moving: velocity > 0, velocity, fade, gaze, talking: p.talking && !flinch })
-      actor.pose(time + i * 2.7, p.work, flinch, distance < 12)
+      actor.pose?.(time + i * 2.7, p.work, flinch, distance < 12)
       actor.casts = distance < 12
     }
     retire(t)
     // A visible resident gets a bounded slice even when the browser is
     // too busy for requestIdleCallback. Stage distant walkers opportunistically.
-    if (budget > 0) {
-      if (!pending && candidate != null)
-        pending = preview?.i === candidate
-          ? preview
-          : { i: candidate, work: stage(candidate) }
-      if (pending && nearest < reach) {
-        const end = performance.now() + 1.25
-        do tailor()
-        while (pending && performance.now() < end)
-      } else if (pending && inTown && !idle) {
-        if (typeof requestIdleCallback === 'function') {
-          idle = true
-          requestIdleCallback((deadline) => {
-            idle = false
-            if (deadline.timeRemaining() > 3) tailor()
-          })
-        } else tailor()
-      }
+    if (!pending && candidate != null)
+      pending = preview?.i === candidate
+        ? preview
+        : { i: candidate, work: stage(candidate) }
+    if (pending && nearest < reach) {
+      const end = performance.now() + 1.25
+      let steps = 12
+      do tailor()
+      while (pending && --steps && performance.now() < end)
+    } else if (pending && inTown && !idle) {
+      if (typeof requestIdleCallback === 'function') {
+        idle = true
+        const job = pending
+        requestIdleCallback((deadline) => {
+          idle = false
+          if (pending === job && deadline.timeRemaining() > 3) tailor()
+        })
+      } else tailor()
     }
     inTown = true
   }
@@ -701,8 +707,7 @@ export function streetLife(scene, settings) {
     }
   }
   // Prepare the nearest rig at the current shift. The live update owns
-  // visibility and may finish the same job if the player arrives early.
-  let preview
+  // visibility and shares the same job if the player arrives early.
   function* prime(x, z, startup = false) {
     let candidate, nearest = horizon()
     for (const i of streetPeople.keys()) {
@@ -712,13 +717,13 @@ export function streetLife(scene, settings) {
       candidate = i
       nearest = distance
     }
-    if (candidate == null || actors[candidate]) return
+    if (candidate == null || dressed(candidate)) return
     const job = pending?.i === candidate
       ? pending
       : { i: candidate, work: stage(candidate) }
     preview = job
     try {
-      while ((!startup || !started) && !actors[candidate]) {
+      while ((!startup || !started) && !dressed(candidate)) {
         const step = job.work.next()
         if (step.done) {
           dress(candidate, step.value)
@@ -729,6 +734,7 @@ export function streetLife(scene, settings) {
       }
     } finally {
       if (preview === job) preview = null
+      if (pending !== job && !dressed(candidate)) job.work.return()
     }
   }
   update.prepare = (x, z) => prime(x, z, true)

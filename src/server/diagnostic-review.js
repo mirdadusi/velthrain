@@ -122,6 +122,8 @@ function show(row) {
       'peak decode ' + d.maxDecodeMs + ' ms',
     ].join(' · '))
     const p = d.peak
+    if (d.renderGaps !== undefined) console.log(d.renderGaps + ' paired gaps with a render ≥250 ms')
+    if (p?.renderMaxMs !== undefined) console.log('Longest render in the peak gap ' + p.renderMaxMs + ' ms')
     if (p) console.log([
       'Longest paired gap ' + p.gapMs + ' ms', 'send interval ' + p.spacingMs + ' ms',
       'simulation ' + p.simulationMs + ' ms', 'publication wait ' + p.publicationMs + ' ms',
@@ -141,6 +143,16 @@ function show(row) {
       const parts = ['freeze ' + f.ms + ' ms']
       if (f.loopMs !== null) parts.push('prior loop ' + f.loopMs + ' ms')
       if (f.renderMs !== null) parts.push('render ' + f.renderMs + ' ms')
+      const p = f.phases
+      if (p) {
+        parts.push('world ' + p.worldMs + ' ms', 'actors ' + p.actorsMs + ' ms', 'effects ' + p.effectsMs + ' ms',
+          'transforms ' + p.transformsMs + ' ms', 'draw ' + p.drawMs + ' ms including ' + p.shadowMs + ' ms shadows',
+          p.draws + ' draws', p.triangles + ' triangles')
+        for (const [name, value, delta] of [['textures', p.textures, p.textureDelta], ['geometries', p.geometries, p.geometryDelta],
+          ['programs', p.programs, p.programDelta]]) {
+          parts.push(name + ' ' + value + (delta === undefined ? '' : ' (Δ ' + delta + ')'))
+        }
+      }
       if (f.shaderMs !== null) parts.push('shader ' + f.shaderMs + ' ms')
       if (f.readyMs !== null) parts.push('ready ' + f.readyMs + ' ms')
       if (f.changeMs !== null) {

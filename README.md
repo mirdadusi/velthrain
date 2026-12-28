@@ -4,6 +4,10 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Exploring crowded areas · 0.37.5
+
+Nearby opponents can appear in a simplified outfit for a moment while their full model loads. You can still see their attacks. Graphics presets and shadow resolution stay under your control. After a freeze, open **Settings → Diagnostics** to check where the last frame spent time. Review the [test route](vault/evidence/rendering-0375.md#reproduction) and send a report only if you wish.
+
 ## Smoother online walking · 0.37.4
 
 When world updates arrive late, a mage already walking in a steady direction slows gradually. A long interruption can still stop the mage or cause a visible correction. The server decides movement, damage and rewards. The [walking guide](vault/design/walk-continuity.md) explains the distance limit.

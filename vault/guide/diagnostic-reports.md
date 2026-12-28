@@ -32,6 +32,10 @@ Session totals report the number of shader preparation requests, observed readin
 
 Each duration here is rounded to milliseconds and capped at 60,000. Zero can represent a very quick operation. A null value means no measurement for that field. The durations can overlap, so adding them double-counts work. A long render with a short tier change warrants checking the first draw after the switch. A long gap with little loop work calls for a comparison of browser scheduling, graphics driver activity and incoming updates. No field proves a particular cause. See [the callback order](../design/sustained-play.md#measuring-a-freeze) and [boundary tests](../../tests/diagnostic-buffer.test.js).
 
+From 0.37.5, inspect `phases` for a completed draw. Read `worldMs` for landscape, buildings and residents, `actorsMs` for fighters, `effectsMs` for missiles, loot and the work up to matrix updates, and `transformsMs` for matrix and shadow target preparation. The draw includes post-processing. **Shadow time is inside draw time.** These are wall times on the browser thread. Even with a large draw, GPU execution and a driver wait cannot be separated from these counters alone.
+
+Compare `draws` and `triangles` with the recent average. Positive `textureDelta`, `geometryDelta` or `programDelta` indicates net growth since the previous complete frame. A negative value can show disposal and zero can hide simultaneous uploads and disposal. A new program near a costly draw warrants a cold versus warm replay. The first draw after a pause shows counts only. Earlier clients omit all phases. See [the experiment](../evidence/rendering-0375.md).
+
 ## Walking and world updates
 
 With an active online session, the [client](../../src/main.js) pairs the local receipt time with the reconstructed world clock for both public and invitation streams. After a gap of at least 250 ms, the optional preview can include three counts under `timing.gapDetail`. Each counts a subset of the long gaps. A gap can contribute to all three.
@@ -62,6 +66,8 @@ For the peak, compare `gapMs` with `spacingMs`. The latter ends before the host 
 When both intervals are long, compare `simulationMs`, `publicationMs`, `preparationMs`, `queuedKiB`, `skipped` and `decodeMs`. Check [host alerts](../design/realm-ops.md#alert-policy) during the same test. Simulation and publication can overlap. A zero queue is a sample before sending and cannot exclude downstream buffering. Rounded zero can mean less than half a millisecond. Durations except the client gap saturate at 60 seconds. A preview is a detached copy. A burst that finishes after opening the panel will not change the report on screen.
 
 Verify [the two clocks](../../tests/diagnostic-report.test.js), [private review output](../../tests/diagnostic-review.test.js) and [browser test](../../tests/delivery-browser.mjs) with disposable data. Keep the 24 KiB allowlist, one-time consent and 14-day expiry. Never attach a raw submission to a public issue or Vaultbench note.
+
+Compare `delivery.renderGaps` with paired gaps. This counts intervals containing a single render of at least 250 ms, even if the server sent on time. `peak.renderMaxMs` is the longest render completed in the longest paired gap, rounded down in milliseconds. A missing value means no measurement. A small value can coexist with slow scheduling elsewhere in the loop. Counters can overlap and do not provide a round-trip latency.
 
 ## Investigating slow menus
 

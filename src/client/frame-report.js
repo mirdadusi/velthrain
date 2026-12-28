@@ -1,9 +1,12 @@
+import { sceneTiming } from './scene-timing.js'
+
 // Keep the last five seconds of timings, up to 60 one-second summaries
 // and session totals in memory. Rendering never writes to disk or the network.
-export function frameReport(afterRender = afterMenuRender) {
+export function frameReport(afterRender = afterMenuRender, clock) {
   const timeline = frameHistory()
   const panel = menuTiming(afterRender)
-  const graphics = graphicsTiming()
+  const scene = sceneTiming(clock)
+  const graphics = graphicsTiming(scene)
   const durations = new Float32Array(1200)
   // Four KiB, independent of session length. The final bucket is overflow.
   const histogram = new Uint32Array(1024)
@@ -90,6 +93,7 @@ export function frameReport(afterRender = afterMenuRender) {
   return {
     reset, sample, read, tails, submitted, work, history: timeline.history, session,
     menuClick: panel.click, menu: panel.snapshot,
+    capture: scene.capture, watchShadows: scene.watchShadows,
     shader: graphics.shader, shaderReady: graphics.shaderReady,
     transition: graphics.transition, rendering: graphics.snapshot,
   }
@@ -98,7 +102,7 @@ export function frameReport(afterRender = afterMenuRender) {
 // A frame callback first learns about the previous interval and only then
 // submits its own work. Snapshot the previous submission before replacing
 // it. During normal play only scalars change, even on a high refresh display.
-function graphicsTiming() {
+function graphicsTiming(scene) {
   const valid = value => Number.isFinite(value) && value >= 0
   const duration = value => Math.min(60000, Math.round(value))
   const increment = value => Math.min(126144000, value + 1)
@@ -109,8 +113,12 @@ function graphicsTiming() {
   function sample(active, elapsed) {
     if (playing && active && elapsed >= 250) {
       if (freezes.length === 8) freezes.shift()
-      freezes.push({ ms: duration(elapsed), loopMs, renderMs, shaderMs, readyMs, from, to, changeMs, changePhase })
+      const row = { ms: duration(elapsed), loopMs, renderMs, shaderMs, readyMs, from, to, changeMs, changePhase }
+      const phases = renderMs !== null && scene.snapshot()
+      if (phases) row.phases = phases
+      freezes.push(row)
     }
+    scene.next(active)
     // A deferred task can change tiers after the previous submission. The
     // first draw on the new tier then belongs to the following interval.
     if (active && awaitingDraw) changePhase = 'firstDraw'
@@ -158,7 +166,7 @@ function graphicsTiming() {
   function snapshot() {
     if (!shaderCalls && !readyCalls && !changes && !freezes.length) return
     return { shaderCalls, shaderMaxMs, readyCalls, readyMaxMs, changes, changeMaxMs,
-      freezes: freezes.map(entry => ({ ...entry })) }
+      freezes: freezes.map(entry => entry.phases ? { ...entry, phases: { ...entry.phases } } : { ...entry }) }
   }
   reset()
   return { sample, reset, submitted, shader, shaderReady, transition, snapshot }

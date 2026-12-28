@@ -38,10 +38,25 @@ const count = int(0, 126144000)
 const ms = int(0, 60000)
 const nullable = validate => value => value === null || validate(value)
 const observedMs = nullable(ms)
+const resource = int(0, 1000000)
+const delta = int(-1000000, 1000000)
+const phases = exact({
+  worldMs: ms, actorsMs: ms, effectsMs: ms, transformsMs: ms, drawMs: ms, shadowMs: ms,
+  draws: resource, triangles: int(0, 1000000000), textures: resource, geometries: resource, programs: resource,
+}, { textureDelta: delta, geometryDelta: delta, programDelta: delta })
+function consistentPhases(p, renderMs) {
+  if (!p) return true
+  if (renderMs === null || p.shadowMs > p.drawMs) return false
+  // Five phases and the outer duration are rounded independently.
+  if (renderMs < 60000 && p.worldMs + p.actorsMs + p.effectsMs + p.transformsMs + p.drawMs > renderMs + 3) return false
+  if (p.textureDelta === undefined) return p.geometryDelta === undefined && p.programDelta === undefined
+  return resource(p.textures - p.textureDelta) && resource(p.geometries - p.geometryDelta) &&
+    resource(p.programs - p.programDelta)
+}
 const freeze = exact({
   ms: int(250, 60000), loopMs: observedMs, renderMs: observedMs, shaderMs: observedMs, readyMs: observedMs,
   from: nullable(quality), to: nullable(quality), changeMs: observedMs, changePhase: oneOf(null, 'switch', 'firstDraw'),
-})
+}, { phases })
 const graphicsTiming = exact({
   shaderCalls: count, shaderMaxMs: ms, readyCalls: count, readyMaxMs: ms, changes: count, changeMaxMs: ms,
   freezes: rows => Array.isArray(rows) && rows.length <= 8 && rows.every(freeze),
@@ -51,6 +66,7 @@ function rendering(r) {
   if (!graphicsTiming(r) || (!r.shaderCalls && r.shaderMaxMs) ||
       (!r.readyCalls && r.readyMaxMs) || (!r.changes && r.changeMaxMs)) return false
   return r.freezes.every(f =>
+    consistentPhases(f.phases, f.renderMs) &&
     (f.renderMs === null || (f.loopMs !== null && f.renderMs <= f.loopMs)) &&
     measured(f.shaderMs, r.shaderCalls, r.shaderMaxMs) && measured(f.readyMs, r.readyCalls, r.readyMaxMs) &&
     measured(f.changeMs, r.changes, r.changeMaxMs) &&
@@ -72,11 +88,11 @@ const flag = oneOf(true, false)
 const pairedInterval = exact({
   gapMs: int(250, 86400000), spacingMs: ms, simulationMs: ms, publicationMs: ms, preparationMs: ms,
   queuedKiB: ms, skipped: flag, decodeMs: ms, framesKeptUp: flag, held: flag, burst: flag,
-})
+}, { renderMaxMs: ms })
 const delivery = exact({
   samples: int(1, 126144000), gaps: count, hostGaps: count, burstGaps: count, heldGaps: count,
   maxDecodeMs: ms, peak: nullable(pairedInterval),
-})
+}, { renderGaps: count })
 function consistentDelivery(d, timing) {
   if (d.gaps > Math.min(timing.gaps, d.samples) || !!d.gaps !== !!d.peak) return false
   if (d.burstGaps * 2 + d.gaps > d.samples) return false
@@ -84,6 +100,8 @@ function consistentDelivery(d, timing) {
   // Subsets may overlap. The peak itself must contribute to every
   // applicable subset, and cannot be counted in an inapplicable one.
   const subset = (n, includesPeak) => n >= Number(!!includesPeak) && n <= d.gaps - Number(!!d.peak && !includesPeak)
+  if (d.renderGaps === undefined ? d.peak?.renderMaxMs !== undefined :
+    !d.peak || !subset(d.renderGaps, d.peak.renderMaxMs >= 250)) return false
   return subset(d.hostGaps, d.peak?.spacingMs >= 250) && subset(d.burstGaps, d.peak?.burst) &&
     subset(d.heldGaps, d.peak?.held)
 }
@@ -112,4 +130,11 @@ export function validReport(data) {
   return data.mode === 'menu'
     ? data.session === null && data.timeline.length === 0
     : data.session !== null
+}
+
+// The allowlist only admits ASCII. Preserve the exact preview bytes even
+// when eight detailed freezes and a full minute need less indentation.
+export function reportText(data) {
+  const text = JSON.stringify(data, null, 2)
+  return text.length <= 24 * 1024 ? text : JSON.stringify(data, null, 1)
 }

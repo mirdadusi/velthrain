@@ -5,7 +5,11 @@ area: Engineering
 status: active
 ---
 
-# Architecture and stability · 0.37.4
+# Architecture and stability · 0.37.5
+
+## Trace a slow draw
+
+Start with the [diagnostic guide](diagnostic-reports.md#reading-a-freeze). The [world renderer](../../src/render/view.js) assembles the scene in order and the [scene clock](../../src/client/scene-timing.js) observes the existing phases. After a slow actor phase, look at [approach scheduling](../../src/render/actors/approach.js). For repeated draw spikes, compare the cold pass with the [sustained route](../evidence/rendering-0375.md) before adjusting a preset.
 
 ## Follow an automatic quality change
 
@@ -137,7 +141,7 @@ The [browser recorder](../../src/client/delivery-report.js) keeps counters, the 
 
 ## Architecture review and change discipline
 
-The [source audit](../../tools/code-atlas.mjs) found 468 source entries in this revision. The browser reaches 433 and the host reaches 127, including 96 shared by both. The simulation reaches 91. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
+The [source audit](../../tools/code-atlas.mjs) found 470 source entries in this revision. The browser reaches 435 and the host reaches 127, including 96 shared by both. The simulation reaches 91. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
 
 Run `node tools/code-atlas.mjs --audit` and then `node tools/code-atlas.mjs src/server/progress-commit.js` to find consumers before editing. The [boundary examples](../../tests/dhoram-steps.js) check that browser modules cannot import server code, rules cannot import a rendering adapter and server rooms cannot pull in the browser. The [Vaultbench workflow](../workflow.md) links an observable requirement, failing example, design decision, code and regression. Update this guide and the owning table whenever a resource, trust boundary, schema or lifetime changes.
 

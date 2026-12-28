@@ -2292,7 +2292,7 @@ function frame(now) {
   // queued for the next covered frame so a hit or death is never discarded.
   dt = coveredStep(dt, !!state.panel, graphics)
   if (!dt) return
-  const sample = !state.panel && profile.running ? profile.frame(now, began) : undefined
+  const sample = state.panel ? undefined : performanceReport.capture(profile.running ? profile.frame(now, began) : undefined)
   // A cross-city route follows the road back to the local waystone.
   // Never spend a scroll, skip combat or send a travel action from afar.
   if (state.guide?.transfer && self().hp > 0 && self().combat <= 0 && atWaystone(self()))
@@ -2304,8 +2304,8 @@ function frame(now) {
   for (const e of events) feedback(e, events)
   const gesture = sessionInput.gesture(now)
   const pose = online() ? sessionInput.position(now) : undefined
-  sample?.scene()
   const renderStarted = performance.now()
+  sample?.scene()
   state.view.render(state.world, state.me, dt, events, control.hover, online(), pose, gesture, sample)
   const renderMs = performance.now() - renderStarted
   // The slot highlights on the same frame as the local opening pose.
@@ -2325,7 +2325,7 @@ function frame(now) {
   }
   if (!state.panel) {
     const finished = performance.now()
-    if (online()) timing.rendered(finished, sessionInput.held)
+    if (online()) timing.rendered(finished, sessionInput.held, renderMs)
     sample?.finish(finished)
     performanceReport.submitted(finished - began, state.view.renderInfo,
       drawingBuffer.width, drawingBuffer.height, weatherQuality(graphics), renderMs)

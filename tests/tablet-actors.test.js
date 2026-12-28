@@ -23,9 +23,15 @@ test('a distant rig yields over frames, urgent combat reuses its work and a sess
   queue.end()
   queue.begin()
   assert.equal(queue.prepare('b', build, false), undefined)
+  assert.equal(queue.prepare('a', build, true), undefined)
+  queue.end()
+  queue.begin()
   assert.equal(queue.prepare('a', build, true), 'ready')
   assert.equal(builds, 1)
   assert.equal(queue.prepare('b', build, false), undefined)
+  queue.end()
+  queue.begin()
+  queue.prepare('b', build, false)
   queue.end()
   queue.begin()
   queue.end()
@@ -34,6 +40,114 @@ test('a distant rig yields over frames, urgent combat reuses its work and a sess
   queue.prepare('c', build, false)
   queue.clear()
   assert.equal(releases, 3)
+})
+
+test('a coarse timer cannot drain a cold urgent build or pin one after its owner leaves', () => {
+  const queue = approachingActor(1, () => 0)
+  let steps = 0, closed = 0
+  function* build() {
+    try { for (let i = 0; i < 80; i++) { steps++; yield } }
+    finally { closed++ }
+    return 'ready'
+  }
+  for (let i = 1; i <= 2; i++) {
+    queue.begin()
+    assert.equal(queue.prepare('archer', build, true), undefined)
+    assert.equal(queue.prepare('knight', build, true), undefined)
+    queue.end()
+    assert.equal(steps, i * 12)
+    assert.equal(closed, 0)
+  }
+  queue.begin()
+  queue.end()
+  assert.equal(closed, 1)
+  queue.begin()
+  queue.prepare('knight', build, true)
+  queue.clear()
+  assert.equal(closed, 2)
+})
+
+test('a fresh queue dresses six attackers with real costumes under a coarse timer', async t => {
+  const { arrivalFigure, dressFigure, figureSamples } = await import('../src/render/actors/arrival-figure.js')
+  const { Group } = await import('three')
+  const samples = new Group()
+  finishNow(figureSamples(samples))
+  const bytes = samples.children.reduce((sum, { geometry }) =>
+    sum + geometry.index.array.byteLength + Object.values(geometry.attributes).reduce((n, a) => n + a.array.byteLength, 0), 0)
+  assert.ok(bytes < 300 * 1024)
+  const mage = finishNow(prepareActor('mage'))
+  const queue = approachingActor(1, () => 0)
+  const kinds = ['knight', 'wraith', 'archer', 'warden', 'knight', 'archer']
+  const actors = kinds.map(kind => arrivalFigure(kind))
+  let calls = 0, peak = 0, frames = 0
+  t.after(() => {
+    queue.clear()
+    for (const actor of [mage, ...actors]) actor.dispose()
+  })
+  while (actors.some(actor => actor.pending) && frames < 60) {
+    frames++
+    const before = calls
+    queue.begin()
+    for (const [i, actor] of actors.entries()) {
+      if (!actor.pending) continue
+      const ready = queue.prepare(i, function* () {
+        const job = prepareActor(kinds[i])
+        try {
+          while (true) {
+            calls++
+            const step = job.next()
+            if (step.done) return step.value
+            yield
+          }
+        } finally { job.return() }
+      }, true)
+      if (ready) dressFigure(actor, ready)
+    }
+    queue.end()
+    peak = Math.max(peak, calls - before)
+  }
+  t.diagnostic(JSON.stringify({ bytes, calls, peak, frames }))
+  assert.ok(peak <= 12)
+  assert.ok(actors.every(a => !a.pending && a.root.children.some(m => m.isSkinnedMesh)))
+})
+
+test('a cold figure keeps world pose, attack effects and socket when its rig takes over', async () => {
+  const { arrivalFigure, dressFigure } = await import('../src/render/actors/arrival-figure.js')
+  const { Group } = await import('three')
+  const scene = new Group()
+  for (const [kind, variant] of [['mage'], ['archer'], ['warden'], ['warden','hadrun'], ['wraith','hound'], ['mara']]) {
+    const a = arrivalFigure(kind, { variant })
+    const another = arrivalFigure(kind, { variant })
+    assert.ok(a.root.children[0].isMesh && a.root.children[0].geometry.index.count)
+    assert.equal(a.root.children[0].geometry, another.root.children[0].geometry)
+    scene.add(a.root)
+    a.root.position.set(1, 2, 3)
+    a.root.rotation.y = 1
+    a.warning = new Group()
+    scene.add(a.warning)
+    a.cast = 3
+    a.track = { x: 2 }
+    const ring = new Group(), flare = new Group()
+    a.root.add(ring)
+    a.tip.add(flare)
+    a.animate(1, .02, { cast: .6, moving: true })
+    const old = a.root
+    const ready = finishNow(prepareActor(kind, { variant }))
+    dressFigure(a, ready)
+    assert.equal(a.pending, false)
+    assert.equal(a.root, ready.root)
+    assert.equal(old.parent, null)
+    assert.equal(a.root.parent, scene)
+    assert.deepEqual(a.root.position.toArray(), [1,2,3])
+    assert.equal(a.root.rotation.y, 1)
+    assert.equal(a.warning.parent, scene)
+    assert.equal(ring.parent, a.root)
+    assert.equal(flare.parent, ready.tip)
+    assert.equal(a.cast, 3)
+    assert.deepEqual(a.track, { x: 2 })
+    a.dispose()
+    another.dispose()
+  }
 })
 
 test('mobile outfits reduce triangles while preserving rig, weapon, face and full-detail cache', () => {

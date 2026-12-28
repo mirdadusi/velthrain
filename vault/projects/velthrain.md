@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**[Rendering · 0.37.5](../evidence/rendering-0375.md)** connects [visible arrivals](../requirements/DD-050-displays.md), [frame timing](../requirements/DD-070-responsiveness.md), [renderer scheduling](../design/renderer-pacing.md) and [the diagnostic guide](../guide/diagnostic-reports.md#reading-a-freeze).
+
 **[Online walking · 0.37.4](../evidence/delivery-0374.md)** connects [DD-008](../requirements/DD-008-delivery.md), [DD-070](../requirements/DD-070-responsiveness.md), [movement prediction](../design/walk-continuity.md), [host measurements](../design/delivery-timing.md) and [the paired diagnostic](../guide/diagnostic-reports.md#paired-delivery-intervals). Use [the closed-test route](../../mobile/play/closed-test-feedback.md#28-december-2026--online-walking-in-0374) on the same connection and graphics settings.
 
 **[Adaptive graphics · 0.37.3](../evidence/graphics-0373.md)** covers the [tablet timing decision](../design/adaptive-recovery.md#keeping-detail-during-a-short-interruption), [lighting and shadow stability](../design/travel-preparation.md#automatic-changes-during-play), [consent and event timing](../guide/diagnostic-reports.md#reading-a-freeze) and [browser test](../../tests/quality-switch-browser.mjs).

@@ -7,17 +7,20 @@ function measured(dt) {
 }
 
 export function deliveryReport() {
-  let totals, pending, held = false
+  let totals, pending, renderMaxMs, held = false
   function pause() {
     pending = undefined
+    renderMaxMs = undefined
     held = false
   }
   function reset() {
     pause()
     totals = undefined
   }
-  function rendered(atLimit) {
+  function rendered(atLimit, renderMs) {
     if (atLimit) held = true
+    if (Number.isFinite(renderMs) && renderMs >= 0)
+      renderMaxMs = Math.max(renderMaxMs ?? 0, Math.min(60000, Math.floor(renderMs)))
   }
   function receive(now, elapsed, dt, decode, framesKeptUp) {
     if (!measured(dt) || !(elapsed >= 0)) return pause()
@@ -46,9 +49,14 @@ export function deliveryReport() {
       const gapMs = Math.min(86400000, Math.round(elapsed))
       const row = { gapMs, spacingMs, simulationMs, publicationMs, preparationMs, queuedKiB,
         skipped: skip === 1, decodeMs, framesKeptUp, held, burst: false }
+      if (renderMaxMs !== undefined) {
+        row.renderMaxMs = renderMaxMs
+        totals.renderGaps = (totals.renderGaps ?? 0) + Number(renderMaxMs >= 250)
+      }
       if (!totals.peak || gapMs > totals.peak.gapMs) totals.peak = row
       pending = { row, until: now + 50 }
     }
+    renderMaxMs = undefined
     held = false
   }
   function snapshot() {

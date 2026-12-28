@@ -31,6 +31,8 @@ Scenario: A preview expires before the shader is ready
 
 ## Decisions
 
+[Limit preview work](../design/renderer-pacing.md) on coarse clocks. A preview task may inspect at most two linked programs and a loading task at most four. Each material scan should examine shared maps once, allowing another pass to see a late image. Keep interactive residents visible if a cold crossing overtakes preparation. Check [loading](../../tests/loading.test.js) and [street arrivals](../../tests/streaming.test.js).
+
 [Travel preparation](../design/travel-preparation.md) separates preview work from the first draw. Keep driver work out of the construction slice, discover bindings for new programs only after they are ready and avoid retaining evicted rooms. Keep ordinary first-draw fallback if speculative preparation fails.
 
 [Implementation guide](../guide/languages.md)
