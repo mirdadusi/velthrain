@@ -6,6 +6,8 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 ## Hunting grounds · 0.38.0
 
+To update, fully close the app or browser tab and reopen it online. In **Settings**, look for **Game 0.38.0** and revision `CmOpTZa0`. Keep your installation and local data. The [English and Czech test route](mobile/play/closed-test-feedback.md#28-december-2026--hunting-grounds-in-0380) works in the existing mobile clients.
+
 At the Sanctuary press **H** or tap the clock. Select the recommended ground to open the map, then choose its stone. Start in **Cindermead** and walk north for enemies at levels 1–5. Turn east for levels 6–10, south for 11–15 and west for 16–20. Bracken Run, Redwind Steppe, Pale Fells and Crown of Frost continue the same pattern to level 100.
 
 Each group has five opponents. Pull the nearest one back or advance to fight the whole pack with friends. Give them room to return after 35 seconds. In the public world, stay alive and within 25 steps. Deal damage or successfully mark the enemy with Spoil to earn rewards. See [every trail](vault/design/hunting-grounds.md#choosing-a-fight), [loot and upgrades](#loot-and-upgrades) and [testing notes](vault/evidence/hunting-0380.md).
@@ -18,7 +20,7 @@ Nearby opponents can appear in a simplified outfit for a moment while their full
 
 When world updates arrive late, a mage already walking in a steady direction slows gradually. A long interruption can still stop the mage or cause a visible correction. The server decides movement, damage and rewards. The [walking guide](vault/design/walk-continuity.md) explains the distance limit.
 
-[Play the hosted game](https://relax.inspaired.tech/velthrain/). Fully close the app or tab and reopen online. Look for **Game 0.37.4** and revision `CAfkr7K0` in Settings. Keep the existing installation and local data. The [English and Czech test route](mobile/play/closed-test-feedback.md#28-december-2026--online-walking-in-0374) covers walking, stopping and reconnecting. Optional diagnostics now compare the intervals between updates on the server and your device.
+The [0.37.4 test route](mobile/play/closed-test-feedback.md#28-december-2026--online-walking-in-0374) covers walking, stopping and reconnecting. Optional diagnostics now compare the intervals between updates on the server and your device.
 
 ## Steadier graphics on tablets · 0.37.3
 
