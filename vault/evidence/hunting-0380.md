@@ -42,3 +42,13 @@ A five-circuit Ultra follow-up ended each circuit with 641, 653, 653, 653 and 65
 Local build `DW-VaXGF` adds a warning before a lineage change and skips floating text for zero gold. The English keyboard and Czech touch tours passed in Chrome and WebKit. Each completed an approach, successfully marked an enemy, visited the mirror, retained the mark as a Dwarf, cast a spell and collected both kinds of reward. The scheduled boss and merchant tour, spare stack expiry and atlas checks passed. Chrome upgraded a saved 0.37.5 mage and WebKit upgraded a saved 0.37.4 mage. Both preserved the level, appearance, armor, weapon and talents through the rollback rehearsal. Seven separate server recovery drills passed, including 0.37.4 and 0.37.5.
 
 The local suite ran 1,451 tests, including 261 executable scenarios. The source inventory covers 474 runtime modules with no import cycles or unreachable modules. The checks use installed tools and disposable loopback worlds. They do not publish the build, raise the live player limit or create paid infrastructure.
+
+## Integrated local build
+
+The primary checkout built `CA4Tk_9R` from `8633041` on 28 December 2026. The earlier checkout produced different chunk names. The full suite passed again with 1,451 tests, including 261 BDD scenarios. Both Chrome and WebKit repeated the player tour and the update and rollback test starting directly from the hosted 0.37.4 bundle. An additional fresh solo journey in the running local preview reached Cindermead from the clock and found exactly levels 1 through 5 on the north trail.
+
+One further six-stop circuit on each of the three fixed profiles produced 420 frame intervals per profile with a p95 and maximum of 16.8 ms in each. The highest first-draw times were 27.2 ms on Ultra, 31.1 ms on High and 29.1 ms on Low. These short reruns leave the earlier 99.9 ms outlier and physical device follow-up open.
+
+## Journal correction
+
+A visual check found that the character selector’s 36 px round portrait rules also matched the three boss cards. Their times overlapped the names. The [updated journal](../../src/client/chronicle.js) and [styles](../../src/client/chronicle.css) use a dedicated portrait class. Build `CmOpTZa0` is the current local preview. Its new overlap assertion failed on the previous build and passed in Chrome and WebKit at desktop, phone and tablet sizes. Both browsers completed the hunt and extraction again. The local 77-case regression set and all 261 BDD scenarios passed. The earlier frame measurements apply to the build before this journal-only correction.

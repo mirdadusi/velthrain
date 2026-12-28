@@ -26,6 +26,8 @@ Scenario: Hunt at the level cap
 
 The stone must offer a clear landing. Keep the four approaches open to movement and projectiles. Each fallen enemy waits 35 seconds of world time before returning and waits longer if the spawn is occupied. Active enemies and the remaining wait must survive a save and reload. An unvisited ground costs no active enemies.
 
+The World Hunts journal recommends a ground and direction for the current level. Keep each scheduled boss portrait visible and its spawn time clear of its name on desktop, tablet and phone. Choosing the recommendation opens the map without spending a scroll.
+
 ## Decisions
 
 [Hunting grounds](../design/hunting-grounds.md) · [Atlas](DD-007-atlas.md) · [Progression](DD-012-ascent.md)

@@ -1013,7 +1013,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [horizon-steps.js](../../tests/horizon-steps.js) | 182 | 9 / 0 | `horizonSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [housekeeping.test.js](../../tests/housekeeping.test.js) | 91 | 1 / 0 | — | — |
 | [houses.test.js](../../tests/houses.test.js) | 101 | 6 / 0 | [houses.js](../../src/world/houses.js), [land.js](../../src/world/land.js), [stories.js](../../src/world/stories.js) | — |
-| [hunting-browser.mjs](../../tests/hunting-browser.mjs) | 130 | 2 / 0 | [sim.js](../../src/core/sim.js), [hunting.js](../../src/world/hunting.js) | — |
+| [hunting-browser.mjs](../../tests/hunting-browser.mjs) | 142 | 2 / 0 | [sim.js](../../src/core/sim.js), [hunting.js](../../src/world/hunting.js) | — |
 | [hunting-steps.js](../../tests/hunting-steps.js) | 43 | 2 / 0 | `huntingSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [hunting-ui.test.js](../../tests/hunting-ui.test.js) | 61 | 5 / 0 | [places.js](../../src/world/places.js), [sim.js](../../src/core/sim.js), [expansion.js](../../src/client/expansion.js) | — |
 | [hunting.test.js](../../tests/hunting.test.js) | 173 | 11 / 0 | [sim.js](../../src/core/sim.js), [almanac.js](../../src/core/almanac.js), [stream.js](../../src/net/stream.js) | — |

@@ -36,7 +36,7 @@ export function huntJournal(w, p, online) {
     <div class="bounties">${hunts
       .map(
         (h, i) => `<section class="bounty" style="--boss:${h.color}">
-      <div class="likeness">${art(i)}<span>${hour(h.hour)}</span></div>
+      <div class="huntPortrait">${art(i)}<span>${hour(h.hour)}</span></div>
       <h3>${h.name}</h3><small>${h.place} ${tr('world.lv')} ${h.level + w.cycle * 4}</small>
       <button data-do="scroll:2:${i}" class="track" disabled></button></section>`,
       )

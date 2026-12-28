@@ -44,6 +44,18 @@ try {
       await tap('#sundial')
       const route = page.locator('.huntRoute')
       assert.match(await route.innerText(), touch ? /Cindermead · Sever · úr. 1–5/i : /Cindermead · North · Lv. 1–5/i)
+      const size = page.viewportSize()
+      for (const viewport of touch ? [{ width: 390, height: 844 }, size] : [size]) {
+        await page.setViewportSize(viewport)
+        const cards = await page.locator('.bounty').evaluateAll(nodes => nodes.map(card => {
+          const art = card.querySelector('.huntArt')
+          const box = art.getBoundingClientRect()
+          const time = art.nextElementSibling.getBoundingClientRect()
+          const title = card.querySelector('h3').getBoundingClientRect()
+          return box.width >= 64 && (time.bottom <= title.top || time.right <= title.left)
+        }))
+        assert.deepEqual(cards, [true, true, true], 'each boss needs a portrait and a readable spawn time')
+      }
       await tap('.chronicle details:last-child summary')
       assert.match(await page.locator('.chronicle details:last-child').innerText(), /Sweep/)
       assert.ok(await page.locator('#panel').evaluate(p => p.scrollWidth <= p.clientWidth + 1))
