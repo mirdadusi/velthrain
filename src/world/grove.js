@@ -1,6 +1,8 @@
 import { riftSites } from '../expeditions/rifts/rift-sites.js'
 import { biome } from './frontier.js'
-import { naturalHeight as height, trail, clear } from './terrain.js'
+import { naturalHeight, terrainHeight, trail as currentTrail, clear } from './terrain.js'
+import { FORMER_LIMIT } from './geography.js'
+import { huntingGroundAt, meadow } from './hunting.js'
 import { unobstructed, caveTrail } from './fallbanks.js'
 import { LIMIT } from './places.js'
 
@@ -21,6 +23,13 @@ export function stream(seed) {
 // A fresh stream per sector keeps terrain identical for every client,
 // regardless of exploration order. Never read or advance a neighbour's seed.
 export function grove(sx, sz) {
+  // Grove sampling consumes a variable number of random values per tree.
+  // Generate previously visited sectors with their old roads and rim, then
+  // remove blockers. A new path must never move a tree onto an old save.
+  const radius = Math.max(Math.abs(sx + 0.5), Math.abs(sz + 0.5)) * sectorSize
+  const legacy = radius > 180 && radius < FORMER_LIMIT + sectorSize
+  const trail = legacy ? (x, z) => currentTrail(x, z, 'original') : currentTrail
+  const height = legacy ? (x, z) => naturalHeight(x, z, trail(x, z), undefined, FORMER_LIMIT) : naturalHeight
   const rand = stream(38401 ^ Math.imul(sx, 199933) ^ Math.imul(sz, 751713))
   const trees = [],
     rocks = [],
@@ -34,6 +43,11 @@ export function grove(sx, sz) {
       }
     }
   }
+
+  // A 12 m sector fits entirely inside the 35 m clearing when its centre
+  // is within 26 m. Skip discarded trees and rocks, retaining grass detail.
+  if (huntingGroundAt((sx + 0.5) * sectorSize, (sz + 0.5) * sectorSize, 26))
+    return { trees, rocks, shrubs, grid: groundCover, rand }
 
   grid(3, (x, z) => {
     const y = height(x, z)
@@ -125,9 +139,13 @@ export function grove(sx, sz) {
       if (caveTrail(x, z) > 0.71) fn(x, z)
     })
   }
-  // Preserve the deterministic grove stream and old collision positions
-  // outside the three fighting circles. Narrow the wooded edge irregularly.
+  // Keep the new paths and clearings free of blockers and align the
+  // decorative shrubs with rendered ground after the seed stream finishes.
+  if (radius > 180)
+    for (const shrub of shrubs) shrub.y = terrainHeight(shrub.x, shrub.z)
   const outsideRing = ({ x, z, r = 0 }) =>
+    !meadow(x, z, r) &&
+    (!legacy || currentTrail(x, z, 'hunting') >= r + 1.5) &&
     !riftSites.some((site) => {
       const dx = x - site.x,
         dz = z - site.z

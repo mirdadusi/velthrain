@@ -85,18 +85,22 @@ export function partyView(world, viewer) {
     players ??= { ...world.players }
     players[mage.id] = { ...mage, duel }
   }
-  return players ? { ...world, players } : world
+  // Welcome, full packets and compact baselines share this projection.
+  // Never send the next roll's seed or a checkpoint's contributor ledger.
+  const { lootSeed, lootClaims, ...view } = world
+  if (players) view.players = players
+  return view
 }
 
 // Keep one encoding of the large environment even when several pairs
 // duel at once. Only the small roster varies for an owner with a clock.
 export function partyFrames(world, events) {
   const view = partyView(world)
-  if (view === world) {
-    const packet = JSON.stringify({ type: 'state', world, events })
+  if (view.players === world.players) {
+    const packet = JSON.stringify({ type: 'state', world: view, events })
     return () => packet
   }
-  const common = JSON.stringify({ type: 'state', events, world: { ...world, players: undefined } })
+  const common = JSON.stringify({ type: 'state', events, world: { ...view, players: undefined } })
   const prefix = common.slice(0, -2) + (common.endsWith('{}}') ? '' : ',') + '"players":'
   const frame = (players) => prefix + JSON.stringify(players) + '}}'
   let packet

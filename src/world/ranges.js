@@ -1,3 +1,4 @@
+import { huntingGrounds, huntingTrails } from './hunting.js'
 import { reaches, farRoads } from './frontier.js'
 // Spurs descend from a snowy northern crown, with a gentler gorge where
 // the river reaches the lowlands. Roads follow saddles between the crags.
@@ -76,6 +77,7 @@ export const tracks = [
     [62, 131],
   ],
   ...farRoads,
+  ...huntingTrails,
   [[104, 30], [122, 2], [125, -26], [138, -47], [130, -78], [146, -98], [134, -122], peak],
 ]
 
@@ -96,12 +98,14 @@ export function uplift(x, z, road) {
 
 // Keep the centre of each stone open for arrivals and the arms of the fork
 // free for walking. Offsets also locate the plinths in the collision grid.
+export const beacons = [...WILDS, ...reaches, ...huntingGrounds]
 export const plinths = [
   [3.3, 1.9],
   [-3.29, -1.9],
   [3.29, -1.9],
   [2.7, -3], [3.1, 2.6], [3.7, 0], [3.4, -2],
+  ...huntingGrounds.map(() => [2.8, 2.8]),
 ].map(([dx, dz], i) => {
-  const p = WILDS[i] ?? reaches[i - WILDS.length]
+  const p = beacons[i]
   return { x: p.x + dx, z: p.z + dz, r: 0.66 }
 })

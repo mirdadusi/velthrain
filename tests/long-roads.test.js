@@ -122,7 +122,7 @@ test('old waystone saves follow moved gates except during combat', () => {
 })
 
 test('four provinces have connected roads and usable waystones', () => {
-  assert.equal(LIMIT, 344)
+  assert.equal(LIMIT, 432)
   const w = createWorld(),
     p = join(w, 'me', 'Sora')
   for (const [i, r] of reaches.entries()) {

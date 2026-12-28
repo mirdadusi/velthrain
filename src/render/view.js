@@ -522,7 +522,7 @@ export async function createView(canvas, labels, settings, report) {
         last.start = t
       } else numbers.push({ p: at(x, z, 2.55), color: '#95f2ef', xp: e.value, start: t })
     }
-    if (type === 'gold' && id === me) {
+    if (type === 'gold' && id === me && e.value > 0) {
       // An area spell can defeat a whole pack on one frame. Show one sum.
       const last = numbers.find((n) => n.gold && t - n.start < 0.29)
       if (last) {
@@ -1586,6 +1586,17 @@ export async function createView(canvas, labels, settings, report) {
       }
     }
     pile.clear()
+    // A private marker remains after the death animation and follows the
+    // authoritative expiry even when the ordinary loot was picked up.
+    const mark = hero.spoil
+    if (mark && mark.until > world.time) {
+      const corpse = mark.x != null
+      const spot = corpse ? mark : world.enemies.find(e => e.id === mark.id)
+      if (spot && near(spot)) {
+        const text = tr(corpse ? 'world.huntSweep' : 'world.huntMarked', { seconds: Math.ceil(mark.until - world.time) })
+        nameplate(text, ...project(at(spot.x, spot.z, corpse ? 1.65 : 3.3)), '#ffce80', 16)
+      }
+    }
     for (const d of world.drops) {
       if (d.owner !== me || !near(d)) continue
       let obj = loot.get(d.id)

@@ -1,5 +1,6 @@
 // ROUNDS=3 node tests/travel-profile.mjs redmi [path/to/reference/dist]
 // ROUNDS=3 node tests/travel-profile.mjs mac
+// HUNTING=1 ROUNDS=2 node tests/travel-profile.mjs mac
 // MAP_HOLD_MS=350 ROUNDS=1 node tests/travel-profile.mjs mac
 // ENTRY_ONLY=1 node tests/travel-profile.mjs mac [path/to/reference/dist]
 // SOAK_SECONDS=1200 node tests/travel-profile.mjs redmi|switched|adaptive|mac [dist]
@@ -14,7 +15,8 @@ import { join, resolve } from 'node:path'
 import { runSustained, watchPresses } from './sustained-profile.mjs'
 import { chromium, webkit } from 'playwright'
 import { WebSocketServer } from 'ws'
-import { createWorld, join as addMage } from '../src/core/sim.js'
+import { createWorld, join as addMage, step } from '../src/core/sim.js'
+import { huntingGrounds } from '../src/world/hunting.js'
 import { realmBroadcast } from '../src/server/realm-stream.js'
 import { staticSite } from '../src/server/static-site.js'
 import { CAVES, elders, FALLS } from '../src/world/caverns.js'
@@ -63,7 +65,12 @@ const inside = room => entrance(ROOMS.indexOf(room))
 const exit = 'Return to the Vale'
 // Several gates and their interiors share the same zone label. Check the
 // interaction as well, so an ignored entry/exit can never pass as a visit.
-const stops = hold === undefined ? [
+const hunting = process.env.HUNTING === '1'
+if (hunting) assert.ok(!entryOnly && !seconds && hold === undefined, 'Use the separate hunting route by itself')
+const stops = hunting ? [
+  ...huntingGrounds.map(g => [g.name, g, g.name]),
+  ['Sanctuary', WAYPOINTS[0], 'Sanctuary'],
+] : hold === undefined ? [
   ['Rookhaven', { x: -29, z: 9 }, 'Rookhaven'],
   ['Cathedral door', cathedral, 'Cathedral Close', 'Enter ' + cathedral.name],
   ['Cathedral', inside(cathedral), cathedral.name, 'Leave ' + cathedral.name],
@@ -275,6 +282,20 @@ const sockets = new WebSocketServer({ server: http, path: '/party' })
 const room = { world: createWorld() }
 room.world.publicRealm = true
 const mage = addMage(room.world, 'test', 'Rowan')
+if (hunting) {
+  // Use real pack population and the production visibility filter. Keep
+  // four visitors per ground in the snapshot to exercise simultaneous
+  // first arrivals. This measures rendering, not real-time server load.
+  for (const g of huntingGrounds) {
+    for (const [dx, dz] of [[0, -7], [7, 0], [0, 7], [-7, 0]]) {
+      const id = 'guest' + Object.keys(room.world.players).length
+      const visitor = addMage(room.world, id, id, { level: g.minLevel })
+      Object.assign(visitor, { x: g.x + dx, z: g.z + dz })
+    }
+  }
+  step(room.world, {}, .5)
+  assert.equal(room.world.enemies.filter(e => e.hunting).length, 100)
+}
 const peer = { id: mage.id, packed: true }
 async function welcome() {
   const signal = AbortSignal.timeout(30000)

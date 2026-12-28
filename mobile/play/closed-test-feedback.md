@@ -1,5 +1,13 @@
 # Velthrain Android closed test
 
+## 28 December 2026 · Hunting grounds in 0.38.0
+
+**Feedback.** Give mages space to practise against groups and make rewards depend on participation, damage and level. The [separate game test](../../vault/evidence/hunting-0380.md) follows the earlier frame timing check.
+
+**What to try.** On build **0.38.0** tap the clock, find the suggested destination and travel from a stone. Walk towards the recommended direction. Defeat the first opponent, back away and watch for its return. Repeat with a friend. With a Dwarf, try Spoil and Sweep. Check the timer, the exit after a dungeon boss and the rewards after reconnecting.
+
+**Česky.** Ve verzi **0.38.0** klepněte na hodiny a od kamene se přesuňte do doporučeného loviště. Vydejte se uvedeným směrem, porazte prvního nepřítele a ustupte, aby se mohl vrátit. Zkuste to i ve dvojici. S trpaslíkem vyzkoušejte Spoil a Sweep. Zkontrolujte odpočet, cestu ven po boji s bossem a odměny po opětovném připojení.
+
 ## 28 December 2026 · Rendering during a walk in 0.37.5
 
 **Feedback.** A much smoother walk could still freeze during scene rendering. Warm nearby costumes gradually and distinguish actor, scenery, draw and shadow time in the optional preview.

@@ -256,3 +256,11 @@
 .portrait [data-appearance='dwarf-man'] {
   --likeness: url('../portraits/dwarf-man.webp');
 }
+
+#panel .mirrorControls p.salvageWarning {
+  display: block;
+  margin: 4px 0;
+  color: #ffce80;
+  font-size: 14px;
+  line-height: 1.2;
+}

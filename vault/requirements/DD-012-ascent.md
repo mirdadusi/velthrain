@@ -16,6 +16,8 @@ During public caravan rescues and gate defenses, share raider kills within 25 me
 
 Monster and defense receipts must report the amount actually added after applying the purse limit of one billion gold. At the level cap, the mage can still earn gold and equipment.
 
+For [grouped loot](DD-083-grouped-loot.md) the highest damage total sets the level penalty for everyone. Each recipient still earns combat XP under their own progression rules.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -42,9 +44,13 @@ Scenario: Carry an existing bar across the curve change
 
 ## Ascended play
 
+[Hunting grounds](DD-082-hunting.md) offer ordinary combat XP at every level below 100. Keep the same rank adjustment, level-gap reduction and cap. Loot multipliers never scale XP.
+
 Keep the opening waves challenging at the opener’s level. Between waves, refill living contributors still eligible and inside the ring. Preserve checkpoint health for wounded enemies and the existing ascension payouts. See [enemy rules](DD-073-field-combat.md) and [the level sweep](../../tests/monster-coverage.test.js).
 
 ## Decisions
+
+[Grouped drops and Dwarf salvage](../design/grouped-loot.md)
 
 [Progression, migration and scaling](../design/level-100.md) · [Quest amounts](../design/quest-experience.md)
 

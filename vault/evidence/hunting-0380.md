@@ -1,0 +1,44 @@
+---
+type: note
+project: '[[vault/projects/velthrain]]'
+area: World
+status: active
+---
+
+# Velthrain 0.38.0 · Hunting and loot validation
+
+## Boundaries
+
+Keep the [0.37.5 render checkpoint](rendering-0375.md) separate. The larger terrain and additional fighters change the workload. [DD-082](../requirements/DD-082-hunting.md) covers the world and [DD-083](../requirements/DD-083-grouped-loot.md) covers rewards. The [player route](../../mobile/play/closed-test-feedback.md) starts at Sanctuary. A fresh hero can reach every stone, including destinations far above their level.
+
+## Checks to reproduce
+
+- Run [the field suite](../../tests/hunting.test.js) for terrain seams, blockers, shared packs, proximity, deadlines and reloads. [The level audit](monster-coverage.md) checks damage against every slot. The 200-mage scenario checks counting and visibility in the simulation. It does not measure live network capacity.
+- Use [the loot suite](../../tests/grouped-loot.test.js) for integer cutoffs, fractional throws, all level pairs, damage accumulated before a disconnect and owner-only extraction. [The WebSocket cases](../../tests/commons.test.js) set the host rate to 2.5 and retry with a forged client value. [Party messages](../../tests/party-stream.test.js) exclude the seed and damage ledger.
+- Run [the UI examples](../../tests/hunting-ui.test.js) and [the production browser tour](../../tests/hunting-browser.mjs). Both a keyboard at 1440 × 900 in English and a Czech touch viewport at 1097 × 659 open the journal, inspect the five waystones and travel to Cindermead. The test walks north using W and checks that five distinct levels appear. A separate seeded Dwarf fight tests a successful mark, an ordinary potion and a gold extraction. The touch profile taps the journal, map, Spoil, mirror, Arc Bolt and Sweep. It holds the on-screen stick with Chrome touch input and a WebKit pointer. The mirror warns about losing the mark and preserves it when keeping the same lineage.
+
+## Problems the examples caught
+
+An idle or defeated observer at a stone could receive XP and gold from a much higher pack. Public pack payouts now check living participation. At the two dungeon lords the exit could hide all four metres of the Sweep area. Collectible items now take priority, with the exit returning even when the remaining stack is full. Both cases have regression coverage.
+
+Keep an independent follow-up for tablet frame times, long-term gold accumulation, repeated farming with a real party and a full endurance run. Never infer player capacity from a population limit or from a short route.
+
+## Rendering the populated grounds
+
+The [travel probe](../../tests/travel-profile.mjs) can prepare four synthetic visitors on every ground, activate all 100 fixed enemies and put a single observer at each stone followed by Sanctuary. The host publishes the real view for each destination over loopback. The observer sees one local area at a time. This measures a cold arrival and subsequent frames on one renderer. The actors are snapshots and the timing excludes sustained AI, live combat traffic and disk writes.
+
+```sh
+HUNTING=1 ROUNDS=2 node tests/travel-profile.mjs mac
+HUNTING=1 ROUNDS=2 FIXED_QUALITY=1.25 node tests/travel-profile.mjs tablet
+HUNTING=1 ROUNDS=2 node tests/travel-profile.mjs redmi
+```
+
+On an Apple M2 Pro the first local 0.38.0 bundle (`Cysp2RKz`) completed two circuits on each preset. The longest interval was 16.8 ms on Ultra at 2880 × 1800 and High at 1492 × 1042. The Low profile at 822 × 494 had one 99.9 ms interval at Cindermead on the first circuit. Two fresh browser launches each peaked at 16.8 ms. No circuit crossed 250 ms. These layouts exercise the Mac GPU, including the Low profile. The Redmi Pad SE and iPad Pro need separate physical runs.
+
+A five-circuit Ultra follow-up ended each circuit with 641, 653, 653, 653 and 659 live WebGL buffers. The high-water mark was 668. The third and fourth circuits each allocated and deleted 285 buffers. The last circuit retained six additional buffers, so these checks cannot certify a plateau over a day. The earlier [render comparison](rendering-0375.md) documents how to separate retained resources from a frame stall.
+
+## Candidate verification
+
+Local build `DW-VaXGF` adds a warning before a lineage change and skips floating text for zero gold. The English keyboard and Czech touch tours passed in Chrome and WebKit. Each completed an approach, successfully marked an enemy, visited the mirror, retained the mark as a Dwarf, cast a spell and collected both kinds of reward. The scheduled boss and merchant tour, spare stack expiry and atlas checks passed. Chrome upgraded a saved 0.37.5 mage and WebKit upgraded a saved 0.37.4 mage. Both preserved the level, appearance, armor, weapon and talents through the rollback rehearsal. Seven separate server recovery drills passed, including 0.37.4 and 0.37.5.
+
+The local suite ran 1,451 tests, including 261 executable scenarios. The source inventory covers 474 runtime modules with no import cycles or unreachable modules. The checks use installed tools and disposable loopback worlds. They do not publish the build, raise the live player limit or create paid infrastructure.

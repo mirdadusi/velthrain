@@ -59,6 +59,7 @@ test('spells use mana, enforce levels and cooldowns, and blink only onto walkabl
 
 test('Frost Nova interrupts a melee attack and Arc Bolt shatters the frozen target', () => {
   const [w, p] = solo()
+  w.lootSeed = 2 // Only the opening lesson drops.
   w.enemies.length = 1
   const enemy = w.enemies[0]
   Object.assign(enemy, { x: 1.4, z: 0, aggro: true })
@@ -81,6 +82,7 @@ test('Frost Nova interrupts a melee attack and Arc Bolt shatters the frozen targ
 
 test('nearby party members share rewards and own their loot independently', () => {
   const [w, p] = solo()
+  w.lootSeed = 2 // No extra consumables from either personal roll.
   const ally = join(w, 'other', 'Kestrel')
   const absent = join(w, 'far', 'Tal')
   Object.assign(absent, SITES[2])

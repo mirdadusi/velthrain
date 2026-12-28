@@ -1,7 +1,8 @@
 // Rooms retain their original ordering but move outside the expanded overworld.
 // This offset is applied exactly once, including dormant accounts and live shots.
 export const roomShift = 360
-export const LIMIT = 344
+export const FORMER_LIMIT = 344
+export const LIMIT = 432
 export function moveOldPosition(p) {
   if (p?.x > 172) p.x += roomShift
 }

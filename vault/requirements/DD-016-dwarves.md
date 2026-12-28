@@ -10,6 +10,8 @@ status: active
 
 A player can choose a dwarf woman or man at creation or at the mirror. Human and dark elf saves remain valid. Appearance changes fit clothing and accessories to the mage. A shorter silhouette gives the same spell power, travel speed and combat reach.
 
+The existing Dwarf appearance grants access to [Spoil and Sweep](DD-083-grouped-loot.md). The mirror warns that switching away clears an active mark or uncollected extraction. Staying a Dwarf keeps both intact. The five-second attempt cooldown survives the mirror.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -30,6 +32,8 @@ Scenario: Keep the mantle attached
 ```
 
 ## Decisions
+
+[Grouped drops and Dwarf salvage](../design/grouped-loot.md)
 
 [Shared rig](../design/ADR-002-rigs.md) · [Appearance and transport](../design/architecture.md)
 

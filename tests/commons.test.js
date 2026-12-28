@@ -9,6 +9,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
+import { interiorAt } from '../src/world/places.js'
 import { PUBLIC_CODE } from '../src/server/citizens.js'
 import { backup } from '../src/server/realm-backup.js'
 import { reviewInbox } from '../src/server/review-inbox.js'
@@ -655,7 +656,7 @@ test('a compact crypt arrival stays out of legacy welcomes and original map patc
   await old.take('state', m => m.patch?.players.includes(mage.id))
   mage.send({ type: 'input', action: 'travel:5' })
   mage.send({ type: 'input', action: 'enter:2' })
-  const inside = await mage.take('state', m => m.hero.x > 344)
+  const inside = await mage.take('state', m => interiorAt(m.hero.x) === 2)
   assert.equal(inside.patch.v, 2)
   const road = await old.take('state', m => m.world?.entered[2])
   assert.deepEqual(Object.keys(road.world.players), [old.id])
@@ -673,4 +674,32 @@ test('a compact crypt arrival stays out of legacy welcomes and original map patc
   const next = await old.take('state', m => m.patch?.players.includes(mage.id))
   assert.equal(next.patch.world.online, 2)
   await Promise.all([old.close(), mage.close()])
+})
+
+test('the host controls grouped loot after a restart on public and private sockets', async t => {
+  const options = { lootRate: 2.5 }
+  const r = await world(t, options)
+  const mage = await r.client({ ...sign('Rill'), lootRate: 5, training: [0, 0, 5], dwarf: true })
+  assert.equal(mage.world.lootRate, 2.5)
+  assert.equal(mage.world.lootSeed, undefined)
+  assert.deepEqual(mage.world.players[mage.id].training, [0, 0, 0])
+  mage.send({ type: 'input', action: 'lootRate:5', lootRate: 5 })
+  assert.equal((await mage.take('state')).world.lootRate, 2.5)
+  const party = await r.client({ type: 'join', name: 'Sage', lootRate: 4 })
+  assert.equal(party.world.lootRate, 2.5)
+  await Promise.all([mage.close(), party.close()])
+  delete options.lootRate
+  await r.restart()
+  const back = await r.client(sign('Rill', 'login'))
+  assert.equal(back.world.lootRate, 1)
+  const resumed = await r.client({ type: 'join', code: party.code, token: party.token, name: 'Sage' })
+  assert.equal(resumed.world.lootRate, 1)
+  await Promise.all([back.close(), resumed.close()])
+})
+
+test('invalid host rates are refused before opening storage or listening', () => {
+  for (const lootRate of [Infinity, NaN, -1, 5.01, '2', null]) {
+    const http = createServer()
+    assert.throws(() => attachRooms(http, { lootRate, store: {} }), /VELTHRAIN_LOOT_RATE/)
+  }
 })

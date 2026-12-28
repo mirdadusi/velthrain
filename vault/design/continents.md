@@ -15,6 +15,8 @@ The [Far Shores design](far-shores.md) extends these three routes. In 0.21, the 
 
 ## Geography and progression
 
+The outdoor Vale now extends to ±432 metres. Five [hunting grounds](hunting-grounds.md) connect to existing roads and waystones and offer level bands from 1 to 100 without changing any departure or expedition rooms.
+
 The rewards below show XP at each chapter’s recommended level. The [quest experience rules](quest-experience.md) limit each award to one current bar and the distance to level 100.
 
 A storm has uncovered three broken navigation instruments. Linn needs a bell rope to find a coast in fog, Iven can read a compass made from volcanic glass and Soren’s star chart can still locate true north. Each voyage has its own story and return route. None requires beating another continent.

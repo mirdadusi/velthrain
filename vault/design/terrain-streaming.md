@@ -9,6 +9,8 @@ status: active
 
 [DD-054](../requirements/DD-054-streaming.md) requires continuous ground during exploration. The first live frame after a crossing must draw the ground under the mage even if the device worker has never replied. Startup and a map preview have time to accept prepared buffers before falling back to the same calculations locally.
 
+[Hunting grounds](hunting-grounds.md) expand the continuous landscape to ±432 m. New waystones share the existing travel scheduler and tile pool. [Outer tile tests](../../tests/hunting.test.js) compare every vertex height with the simulation surface and both reduced index buffers with the adjoining tile seam.
+
 ## Walking across a tile boundary
 
 A two-metre replan can reveal a single missing square just beyond the visible ring. Starting even one local slice claims the square until it finishes. In [the scheduler](../../src/render/terrain-cache.js), offer that hidden square to the worker before calling the local builder. Only a pending request at 46 m or farther can defer work, for at most four frames. Recheck distance each frame. If the tile becomes visible, the worker is unavailable or the wait expires, render from ready buffers or use the existing foreground path. Keep the same terrain density and cache size.

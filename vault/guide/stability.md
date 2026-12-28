@@ -5,7 +5,13 @@ area: Engineering
 status: active
 ---
 
-# Architecture and stability · 0.37.5
+# Architecture and stability · 0.38.0
+
+## Trace a training fight
+
+Follow a level 1 mage north from Cindermead. The [world catalogue](../../src/world/hunting.js) describes a real location in the existing Vale. Its [paths](../../src/world/terrain.js), [tree exclusions](../../src/world/grove.js), [chart](../../src/client/chart.js) and travel menu share the same coordinates. [Pack scheduling](../../src/core/hordes.js) considers the living visitors every quarter second. One slot per level caps the extra population at 100 across the five grounds. A client sees a projected subset. It never creates a second pack for a second player.
+
+A damaging spell changes the enemy's HP in the [simulation](../../src/core/sim.js). A [damage ledger](../../src/core/grouped-loot.js) records the actual loss per hero. On death the simulation freezes the leading level before awarding XP. The [reward service](../../src/core/rewards.js) applies the penalty and calls the same two-stage algorithm for each group. A separate Dwarf roll uses the marking level and stores what can be collected. The UI sends only an action. Writes go through the existing checkpoint and recovery path. Private invitation messages and public snapshots omit both the random seed and the damage ledger. Compare [world design](../design/hunting-grounds.md), [balance tables](../design/grouped-loot.md) and [browser checks](../evidence/hunting-0380.md).
 
 ## Trace a slow draw
 
@@ -141,7 +147,7 @@ The [browser recorder](../../src/client/delivery-report.js) keeps counters, the 
 
 ## Architecture review and change discipline
 
-The [source audit](../../tools/code-atlas.mjs) found 470 source entries in this revision. The browser reaches 435 and the host reaches 127, including 96 shared by both. The simulation reaches 91. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
+The [source audit](../../tools/code-atlas.mjs) found 474 source entries in this revision. The browser reaches 439 and the host reaches 130, including 99 shared by both. The simulation reaches 94. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
 
 Run `node tools/code-atlas.mjs --audit` and then `node tools/code-atlas.mjs src/server/progress-commit.js` to find consumers before editing. The [boundary examples](../../tests/dhoram-steps.js) check that browser modules cannot import server code, rules cannot import a rendering adapter and server rooms cannot pull in the browser. The [Vaultbench workflow](../workflow.md) links an observable requirement, failing example, design decision, code and regression. Update this guide and the owning table whenever a resource, trust boundary, schema or lifetime changes.
 

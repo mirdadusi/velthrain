@@ -512,3 +512,36 @@
   display: block;
   margin-top: 8px;
 }
+
+.huntRoute {
+  width: 100%;
+  margin: 14px 0 6px;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  color: #e5bf7d;
+  border: 1px solid #bc945c66;
+  background: linear-gradient(108deg, #59422e61, #0d1822a3);
+}
+.huntRoute:hover,
+.huntRoute:focus-visible {
+  border-color: #e5bf7d;
+}
+.huntRoute strong,
+.passage .framed small {
+  display: block;
+  line-height: 1.25;
+}
+.huntRoute strong {
+  margin-top: 3px;
+  color: #fff1d2;
+  font: 550 16px var(--display);
+}
+.passage .framed:has(small) {
+  height: auto;
+  min-height: 56px;
+  white-space: normal;
+}

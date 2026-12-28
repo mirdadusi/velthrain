@@ -85,7 +85,7 @@ async function begin() {
   await openPage()
   const w = createWorld()
   join(w, 'me', 'Vael', { level: 5, gold: 500, kills: 2 })
-  w.lootSeed = 1794
+  w.lootSeed = 7871
   // Seed once, so reloads later in this test exercise the game's actual save.
   await page.evaluate((save) => localStorage.setItem('dd.solo', JSON.stringify(save)), saveWorld(w))
   await resume()

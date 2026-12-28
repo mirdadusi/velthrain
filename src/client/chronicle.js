@@ -7,6 +7,7 @@ import { scrolls, rates, SCROLL_CAP, improvement } from '../core/rewards.js'
 import { WEAPONS, ARMORS, atWaystone, canRest, nextHunt } from '../core/sim.js'
 import { itemTile, market } from './expansion.js'
 import { WAYPOINTS, interiorAt } from '../world/places.js'
+import { huntingRoute, huntingRules, huntingTag } from './hunting-guide.js'
 import { gearColors } from '../render/palette.js'
 
 const hour = (n) => String(n).padStart(2, '0') + ':00'
@@ -43,6 +44,7 @@ export function huntJournal(w, p, online) {
     <div class="huntNotes"><small>${art(2, true)} <span>${plural('labels.gear.hunt', p.scrolls[2])} ${tr('world.travelToALivingBoss')}</span></small>
       ${next && canRest(p) && !online ? control('rest:' + next.i, `${tr('world.restUntil')} ` + hour(next.hour)) : control('map', tr('world.viewMap'))}</div>
     <small>${online ? tr('world.aDayLasts12MinutesWhile') : canRest(p) ? tr('world.restAtTheSanctuaryToSkip') : tr('world.returnToTheSanctuaryAndLeave')} ${tr('world.bossesRemainUntilSlain')}</small>
+    ${huntingRoute(p)}
     <section class="worldNews">
     <p id="conditions"></p><div>
     <button class="framed" data-do="guide:vigil" id="defense"></button>
@@ -52,7 +54,8 @@ export function huntJournal(w, p, online) {
     <details class="odds"><summary>${tr('world.rumorsOfHiddenTreasure')}</summary><p>${troves.map((o, i) => (p.caches & (1 << i) ? `${tr('world.found')} ` : '') + localLabel(o.clue)).join('<br>')}</p><small>${tr('world.exploreOnFootAndPressT')}</small></details>
     <details class="odds"><summary>${tr('world.monsterRanksDropChances')}</summary>
       <table><thead><tr><th>${tr('world.enemy')}</th><th>${tr('world.potion')}</th><th>${tr('world.gear')}</th><th>${tr('world.scroll')}</th></tr></thead><tbody>${table}</tbody></table>
-      <small>${tr('world.everyKillAwardsGoldAfterThe')}</small>
+      <small>${tr('world.huntGroups')}</small>
+      ${huntingRules(w, p)}
     </details>
   </div>`
 }
@@ -134,7 +137,7 @@ export function scrollCase(p, trade = false) {
 export function passage(p) {
   const free = atWaystone(p)
   return `<small>${p.combat ? tr('world.travelUnlocksAfterCombat') : free ? tr('world.freeTravelFromThisWaystone') : `${tr('world.eachJourneyUsesOneScrollOf')} ` + p.scrolls[1] + '.'}</small>
-    <div class="passage">${WAYPOINTS.map((v, n) => control((free ? 'travel:' : 'scroll:1:') + n, v.name, p.combat > 0 || (!free && !p.scrolls[1]) || Math.hypot(v.x - p.x, v.z - p.z) < 2)).join('')}</div>`
+    <div class="passage">${WAYPOINTS.map((v, n) => control((free ? 'travel:' : 'scroll:1:') + n, v.minLevel ? v.name + '<small>' + huntingTag(v) + '</small>' : v.name, p.combat > 0 || (!free && !p.scrolls[1]) || Math.hypot(v.x - p.x, v.z - p.z) < 2)).join('')}</div>`
 }
 
 function trainingRow(p, slot, i) {
@@ -145,7 +148,7 @@ function trainingRow(p, slot, i) {
     ? `<span class="discipline"><i data-icon="${['Sparkles', 'Heart', 'Droplet'][i]}"></i></span>`
     : itemTile(slot, i)
   return `<button class="item upgrade" data-do="upgrade:${slot}:${i}" style="--shine:${training ? '#f6d594' : gearColors[i]}" ${!a.cost || a.cost > p.gold ? 'disabled' : ''}>
-    ${insignia}<span><b>${name} <em>+${a.rank}</em></b><small>${localLabel(a.description)}</small>
+    ${insignia}<span><b>${name} <em>+${a.rank}</em></b><small>${localLabel(a.description)}${training && i === 2 ? ' ' + tr('world.huntTraining') : ''}</small>
     <span class="pips" aria-label="${tr('labels.gear.rank', { rank: a.rank, max: a.max })}">${Array.from({ length: a.max }, (_, r) => `<i class="${r < a.rank ? 'lit' : ''}"></i>`).join('')}</span></span>
     <strong>${a.cost ? a.cost + ' ' + tr('labels.gear.gold') : tr('world.max')}</strong></button>`
 }

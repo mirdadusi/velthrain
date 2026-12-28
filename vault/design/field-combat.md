@@ -11,6 +11,8 @@ The [field combat requirement](../requirements/DD-073-field-combat.md) covers th
 
 ## Which enemies change
 
+The [hunting grounds](hunting-grounds.md) add up to 100 ordinary field enemies on demand. The 98 slots above level 2 use the same tactical movement and health floor as camps and patrols. An enemy keeps its slot through a checkpoint, including the level 5 knight who would otherwise resemble a legacy boss reinforcement.
+
 On the initial map, 24 veterans and 98 elites have a camp slot or a patrol route. These 122 enemies use the field health curve and the movement tactics below. Other veteran and elite groups use a separate health curve. The nine starter enemies, five level 2 guards at the first seal and five level 1 enemies at Lantern Scar keep their original budgets. PvP rules are unchanged.
 
 [Spawn and restore](../../src/core/sim.js) assign the camp or route before [fieldHealth](../../src/core/almanac.js) computes a minimum HP from the enemy's level. For level L the reference spell power is the smaller of `14 × (L − 1)` and `40 + 6 × L`. The first term eases in for low-level gear. The second tracks the rise in spell power from levels, equipment and talents. Multiply by 9.5 for a wraith, 10.25 for an archer or 12 for a knight and round once.

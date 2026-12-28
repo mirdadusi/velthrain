@@ -113,7 +113,7 @@ test('one kill can pay gold and leave gear, potion and scroll pickups across a s
     scrolls: [2, SCROLL_CAP, 1],
   })
   // This state gives a rare weapon and both consumables on the next normal kill.
-  w.lootSeed = 1794
+  w.lootSeed = 7871
   w.enemies.length = 1
   w.enemies[0].hp = 1
   const events = step(w, { me: { cast: 0, auto: true } }, 0.45)
@@ -149,7 +149,7 @@ test('a party keeps its upgrades and unclaimed scroll private when a disconnecte
   const p = w.players[id]
   p.gold = 250
   p.kills = 2
-  w.lootSeed = 1794
+  w.lootSeed = 7871
   w.enemies.length = 1
   w.enemies[0].hp = 1
   const run = (input) => step(w, { [id]: input }, 0.05)

@@ -2,6 +2,7 @@ import { t as tr } from '../i18n/index.js'
 import { rifts, RIFT_RANGE } from '../expeditions/rifts/rifts.js'
 import { arenaZone, ring as arena } from '../world/arena.js'
 import { finishNow, runSlices } from '../render/slices.js'
+import { huntingGrounds, meadow } from '../world/hunting.js'
 import { reaches } from '../world/frontier.js'
 import { vaultAt, vaultTask, vaultBoss } from '../expeditions/vaults/vaults.js'
 import { expeditionAt } from '../expeditions/regions.js'
@@ -38,7 +39,9 @@ import { blueprint, depthFloors, depthEdges, houses, stalls } from '../world/pla
 
 const TAU = Math.PI * 2
 const radius = LIMIT + 30
-const scale = 3
+// Retain the original 2244 px plate and grain buffer as the Vale grows.
+const plateSize = 2244
+const scale = plateSize / (2 * radius)
 let chart, drawing, preparing
 
 function line(ctx, points, width, ink, closed = false, fill = null) {
@@ -101,7 +104,7 @@ function grainRows(texture, width, row, end, seed) {
 
 function* makeChart() {
   const plate = document.createElement('canvas')
-  const s = (plate.width = plate.height = radius * 2 * scale)
+  const s = (plate.width = plate.height = plateSize)
   const ctx = plate.getContext('2d')
   let seed = 907184
   const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296
@@ -183,13 +186,16 @@ function* makeChart() {
     line(ctx, mark, 0.11, '#9ccfe788')
   }
 
-  for (let z = -LIMIT - 4; z < LIMIT + 4; z += 3.78) {
+  // Scale decorative spacing with the fixed plate to keep the number
+  // of ink marks and terrain probes bounded as well.
+  const spacing = 3 / scale
+  for (let z = -LIMIT - 4; z < LIMIT + 4; z += 3.78 * spacing) {
     yield
-    for (let x = -LIMIT - 4; x < LIMIT + 4; x += 3.96) {
+    for (let x = -LIMIT - 4; x < LIMIT + 4; x += 3.96 * spacing) {
       const a = x + rand() * 1.64,
         b = z + rand() * 1.46
       const road = trail(a, b)
-      if (road < 2.4 || clear(a, b) < -0.5 || Math.abs(a - river(b)) < 3.25) continue
+      if (road < 2.4 || meadow(a, b) || clear(a, b) < -0.5 || Math.abs(a - river(b)) < 3.25) continue
       const elevation = height(a, b, road)
       const alpine = elevation > 4.5
       const forest = !alpine && Math.max(Math.abs(a), b) > 106
@@ -1011,6 +1017,9 @@ function destinations(world) {
         label: e.hunt === 0 ? [5, -0.4] : [0, e.hunt === 2 ? -2.6 : 2.6],
       })),
     ...FALLS.map((f) => ({ ...f, kind: 'door', accent: f.color, label: [0, f.z > 0 ? 2.45 : -2.5] })),
+    ...huntingGrounds.map((s) => ({
+      ...s, kind: 'pass', accent: s.color, label: [0, -2.1],
+    })),
     ...reaches.map((s, i) => ({
       ...s,
       kind: i === 1 || i === 2 ? 'pine' : 'pass',

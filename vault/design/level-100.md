@@ -34,7 +34,7 @@ To find the price of leaving a level, subtract its total from the next row of th
 | 99 | 222,386,839,685 | 45,375,406,285 | 137,168,227 | 777,286,620 | 59 |
 | 100 | 267,762,245,970 | — | — | — | — |
 
-At level 1 two ordinary kills still unlock Tempest. The first voyage to Eirn is aimed at levels 16–20. Rank 0 is a comparison baseline. In a fresh world most higher-level road encounters are veterans or elites. [Field combat](field-combat.md) describes their health and behavior. Public patrols currently reach level 20. Higher ranks rely on expeditions and the repeatable Crown. These counts describe reward rates, not time spent fighting or player skill.
+At level 1 two ordinary kills still unlock Tempest. The first voyage to Eirn is aimed at levels 16–20. Rank 0 is a comparison baseline. In a fresh world most higher-level road encounters are veterans or elites. [Field combat](field-combat.md) describes their health and behavior. Public patrols reach level 20. Higher ranks can also use the [hunting grounds](hunting-grounds.md), expeditions and the repeatable Crown. The grounds use the existing combat formula, independently of any loot rate. These counts describe reward rates, not time spent fighting or player skill.
 
 ## Paying rewards
 

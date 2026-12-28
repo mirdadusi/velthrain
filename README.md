@@ -4,6 +4,12 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Hunting grounds · 0.38.0
+
+At the Sanctuary press **H** or tap the clock. Select the recommended ground to open the map, then choose its stone. Start in **Cindermead** and walk north for enemies at levels 1–5. Turn east for levels 6–10, south for 11–15 and west for 16–20. Bracken Run, Redwind Steppe, Pale Fells and Crown of Frost continue the same pattern to level 100.
+
+Each group has five opponents. Pull the nearest one back or advance to fight the whole pack with friends. Give them room to return after 35 seconds. In the public world, stay alive and within 25 steps. Deal damage or successfully mark the enemy with Spoil to earn rewards. See [every trail](vault/design/hunting-grounds.md#choosing-a-fight), [loot and upgrades](#loot-and-upgrades) and [testing notes](vault/evidence/hunting-0380.md).
+
 ## Exploring crowded areas · 0.37.5
 
 Nearby opponents can appear in a simplified outfit for a moment while their full model loads. You can still see their attacks. Graphics presets and shadow resolution stay under your control. After a freeze, open **Settings → Diagnostics** to check where the last frame spent time. Review the [test route](vault/evidence/rendering-0375.md#reproduction) and send a report only if you wish.
@@ -463,9 +469,9 @@ Your first mark equips automatically. Use **N** or **Spellbook → Rift marks** 
 
 ![A mage approaches Castle Veyr in the rain](previews/long-roads-veyr.jpg)
 
-Pick **Woman** or **Man** at creation or open **C → Appearance** at any time. Rotate the model and switch between face and full-body views. Appearance is cosmetic. Existing mages keep their levels, gear, spells and progress.
+Pick **Woman** or **Man** at creation or open **C → Appearance** at any time. Rotate the model and switch between face and full-body views. Body selection is cosmetic. The Dwarf lineage also unlocks Spoil and Sweep. Existing mages keep their levels, gear, spells and progress.
 
-Explore a world spanning 688 units on each axis, four times the previous area. **M** opens the atlas. Scroll the destinations to find the four new waystones. Look for branching roads, drifting weather, amber groves, red cliffs, reeds and distant ridgelines that shift as you travel. Birds cross the landscape in irregular groups and shelter during storms.
+The Vale now spans 864 units on each axis, up from 688 before the hunting grounds. **M** opens the atlas. Scroll the destinations to find the five hunting grounds. Look for branching roads, drifting weather, amber groves, red cliffs, reeds and distant ridgelines that shift as you travel. Birds cross the landscape in irregular groups and shelter during storms.
 
 ### Oaths of the Vaults
 
@@ -658,7 +664,13 @@ For a quick solo hunt, stand at the Sanctuary out of combat, press **H**, then c
 
 ## Loot and upgrades
 
-Defeat enemies to earn gold automatically. Walk across your personal loot or press **R** nearby. A fresh mage’s first two ordinary kills guarantee starter gear. After that, each category rolls separately. A monster can leave several items at once.
+Walk across your personal loot or press **R** nearby. Gold goes directly into your purse. Each group rolls once at the standard rate. A successful group awards exactly one item or stack. Your first two unpenalized ordinary kills also fill missing starter gear after the normal rolls.
+
+**H → Monster ranks & drop chances** shows your rate. A rate of 2.5× gives two full rolls per group and a third at half the base chance. The table below lists chances per full roll before any level penalty. Gold starts at 100%. Each rank of Attunement increases the base rate by 10%.
+
+The level of the hero who dealt the most damage determines the penalty for everyone. Stay within eight levels above an ordinary foe or two above a boss for full odds. Against ordinary foes, the multiplier falls by 0.09 for every level past +8 and reaches zero at +20. Bosses reach zero at +14. Story rewards remain available. See the [complete tables and examples](vault/design/grouped-loot.md).
+
+**Dwarves** can tap **Spoil** or press **T** near a living enemy within eight steps. Defeat a marked enemy within 60 seconds. If the extra loot roll succeeds, follow the marker and use **Sweep** within four steps and 30 seconds. Only the marking Dwarf's level affects this extraction. A full belt can leave items waiting until the deadline.
 
 Collect dropped gear, potions and scrolls within **two minutes of world time**. The ground label and nearby pickup prompt count down the last 15 seconds. A full belt or scroll stack does not pause the timer. Solo pause stops the clock, while resting advances it. The online world can advance while you are away. Items already in your inventory stay yours.
 
@@ -762,11 +774,11 @@ Use **Tab** and **Shift+Tab** to move through a menu. Activate a focused button 
 | R | Collect nearby drops |
 | C, I, K | Character, talents and mastery (C), equipment (I), spellbook (K) |
 | M | World map, city guides, waystones or interior floor plan |
-| T | Speak, use objects, trade, enter, leave or claim a throne |
+| T | Speak, use objects, trade, enter, leave, claim a throne or use Dwarf Spoil and Sweep |
 | G | Clans, rival challenges and castle sieges |
 | J | Elder Tales, City Stories, Village Oaths and legendary rewards |
 | V | Invite a nearby mage to trade or answer an invitation |
-| H | World clock, boss hunts, drop chances and solo rest |
+| H | Clock, recommended hunting ground, bosses, personal rate, drop chances and solo rest |
 | B | Travel scrolls |
 | N | Rift locations, routes and spell marks |
 | Enter | World or clan chat in the Ashen Vale |
@@ -797,6 +809,8 @@ On a touchscreen, use the lower-left stick or tap ground to move. Swipe to turn 
 ## Host online
 
 For a stable address, run the included server on your own always-on machine. The public realm stores up to 2,048 accounts and 64 clans. Set `VELTHRAIN_REALM_SIZE` to an integer from 1 to 1000 to limit concurrent public logins. The standalone server defaults to 1000. Docker Compose and the hosted realm default to 200. Reducing the limit preserves offline accounts and private party slots. The sign-in screen and `/realm-status` report the configured ceiling. Measure your hardware before relying on that number. Each private world allows eight simultaneous mages, 64 saved characters and eight clans. A host allows 24 active and 256 saved private worlds.
+
+The host reads `VELTHRAIN_LOOT_RATE` at startup for the public realm and invitation parties, including restored worlds. The default is 1. Set a decimal from 0 to 5 to tune the number of group throws. Zero suspends random drops. Changes apply on restart. The client cannot change this setting.
 
 The public realm simulates combat at 20 Hz. Above 128 players the host combines two ticks into each network update. Above 64, each client receives a local selection of up to 12 mages, plus nearby friends, active trade partners and siege participants. The online count, chat, clans, market and encounter progress stay global. Hostile projectiles and nearby enemies are independent of the player display limit. New clients use the version 2 stream. A client on the old protocol must refresh to join a busy realm.
 

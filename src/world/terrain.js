@@ -18,6 +18,7 @@ import { desertHeight } from '../expeditions/orsava/orsava-obstacles.js'
 import { onEirn, shoreHeight } from '../expeditions/eirn/eirn-plan.js'
 import { riftSites } from '../expeditions/rifts/rift-sites.js'
 import { floorAt, abyssHeight } from '../expeditions/abyss/abyss-plan.js'
+import { huntingGroundAt, huntingTrails } from './hunting.js'
 import { reaches, relief } from './frontier.js'
 import { riverbed } from './fallbanks.js'
 import { LIMIT, VILLAGES, CASTLES, DUNGEONS, INTERIORS, WILDS, interiorAt } from './places.js'
@@ -199,7 +200,7 @@ const seg = roads.flatMap((r) =>
     let [u, v] = r[i],
       a = x - u,
       b = z - v
-    return { u, v, a, b, inv: 1 / (a * a + b * b) }
+    return { u, v, a, b, group: huntingTrails.includes(r) ? 'hunting' : 'original', inv: 1 / (a * a + b * b) }
   }),
 )
 // All terrain and foliage weights saturate at 15 units. Restrict
@@ -219,11 +220,12 @@ for (const s of seg) {
 }
 export const clamp = (x) => Math.max(0, Math.min(1, x))
 const smooth = (x) => ((x = clamp(x)), x * x * (3 - 2 * x))
-export function trail(x, z) {
+export function trail(x, z, group) {
   const nearby = roadCells.get(roadCell(x) * 128 + roadCell(z))
   if (!nearby) return 15
   let d = 15 * 15
   for (const s of nearby) {
+    if (group && group !== s.group) continue
     const u = x - s.u,
       v = z - s.v,
       t = clamp((u * s.a + v * s.b) * s.inv)
@@ -289,6 +291,16 @@ export function height(x, z, road) {
 // forest still samples the old heights, so new clearings only remove blockers.
 export function terrainHeight(x, z, road, clearance) {
   const y = naturalHeight(x, z, road, clearance)
+  const ground = huntingGroundAt(x, z, 63)
+  if (ground) {
+    const dx = x - ground.x, dz = z - ground.z
+    const radius = Math.sqrt(dx * dx + dz * dz)
+    // Keep the arrival circle level and retain low swells under the grass.
+    // Blend back into the old hills well beyond the four combat lanes.
+    const meadow = 0.14 + uplift(ground.x, ground.z, 0) +
+      smooth((radius - 4) / 10) * (0.32 * Math.sin(dx * 0.22) + 0.17 * Math.cos(dz * 0.34))
+    return meadow + (y - meadow) * smooth((radius - 34) / 29)
+  }
   for (const site of riftSites) {
     const dx = x - site.x,
       dz = z - site.z
@@ -303,7 +315,7 @@ export function terrainHeight(x, z, road, clearance) {
   return y
 }
 
-export function naturalHeight(x, z, road, clearance = clear(x, z)) {
+export function naturalHeight(x, z, road, clearance = clear(x, z), limit = LIMIT) {
   const f = smooth((clearance + 2) / 7)
   const riverX = river(z)
   const d = Math.abs(x - riverX)
@@ -335,7 +347,7 @@ export function naturalHeight(x, z, road, clearance = clear(x, z)) {
   const ground =
     elevation + 0.1 + f * (roll + hill + relief(x, z, road)) + rough * smooth((clearance + 4) / 3)
   const creek = -0.78 + rough + 0.07 * Math.sin(z * 1.1)
-  const rim = smooth((Math.max(Math.abs(x), Math.abs(z)) - (LIMIT - 2)) / 8)
+  const rim = smooth((Math.max(Math.abs(x), Math.abs(z)) - (limit - 2)) / 8)
   const localHeight = ground + (creek - ground) * bank * smooth((road - 1) / 2) + rim * (4 + roll * 4)
   return riverbed(x, z, localHeight, rough, riverX)
 }

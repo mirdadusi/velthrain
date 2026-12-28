@@ -113,3 +113,7 @@ Prioritize publication waits or queue pressure when the corresponding host send 
 ### 0.37.5 · First encounters
 
 Measure [the same approach](evidence/rendering-0375.md) before increasing population. Spread construction of first encounters across frames. Review the draw and its shadow pass, growth in live renderer resources and dispatch delays. Repeat on the same physical tablets before attributing a freeze to the GPU or to the network. The next separate milestone expands the Vale for training and revises group loot.
+
+### 0.38.0 · Open hunting grounds
+
+Test [twenty shared packs](design/hunting-grounds.md) with the [independent group rolls](design/grouped-loot.md) after measuring the separate rendering checkpoint. Keep the existing level curve and roster. Check that spectators cannot farm from the waystone, high-level carries affect standard loot, qualifying Spoil remains independent and repeated Sweep cannot duplicate a reward. Review [the evidence](evidence/hunting-0380.md) before comparing a longer session, drop availability, gold growth and actual tablet usability. Maintain the hosted 200-player limit and the zero additional cost policy.

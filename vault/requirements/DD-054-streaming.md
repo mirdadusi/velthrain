@@ -10,6 +10,8 @@ status: active
 
 A long journey must keep the same visible geometry while bounding the work retained from previous regions.
 
+Walking or travelling into a [hunting ground](DD-082-hunting.md) keeps the same tile size, detail settings and cache budget. All three detail settings must agree on tile edge heights beyond the former border.
+
 ## Acceptance criteria
 
 ```gherkin

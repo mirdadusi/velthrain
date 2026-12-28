@@ -222,10 +222,12 @@ function broadcast(room, events, ops) {
 
 export function attachRooms(
   httpServer,
-  { dataDir, hostKey, getOrigin, published, trustProxy = false, capacity = REALM_SIZE, ops, store } = {},
+  { dataDir, hostKey, getOrigin, published, trustProxy = false, capacity = REALM_SIZE, lootRate = 1, ops, store } = {},
 ) {
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > REALM_SIZE)
     throw new RangeError('VELTHRAIN_REALM_SIZE must be an integer between 1 and ' + REALM_SIZE)
+  if (!Number.isFinite(lootRate) || lootRate < 0 || lootRate > 5)
+    throw new RangeError('VELTHRAIN_LOOT_RATE must be a number from 0 to 5')
   store ??= partyStore(dataDir)
   const inbox = reviewInbox(store.directory)
   const rooms = new Map(),
@@ -361,6 +363,7 @@ export function attachRooms(
   function openRealm() {
     if (realm) return
     const candidate = store.realm()
+    candidate.world.lootRate = lootRate
     candidate.members = new MageOwners()
     indexCitizens(candidate)
     const changed = pruneSafety(candidate)
@@ -501,6 +504,7 @@ export function attachRooms(
       }
       if (!room && code) return reject(ws, 'Party not found. Check the five-letter code.')
       if (!room) return reject(ws, 'No room for new worlds. Ask the host for space.')
+      room.world.lootRate = lootRate
       if (!code && (hostKey || peer.privateInvite)) room.invite = randomBytes(32).toString('base64url')
       room.members = new MageOwners()
       room.nextSave = Date.now() + SAVE_MS

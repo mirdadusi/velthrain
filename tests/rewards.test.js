@@ -108,7 +108,7 @@ test('unowned equipment, invalid actions, full scroll stacks and insufficient go
 
 test('the first weapon and armor are guaranteed, then a checkpoint reproduces future rolls', () => {
   const p = mage()
-  const w = world()
+  const w = { ...world(), lootSeed: 2 } // Neither kill rolls random gear or consumables.
   const enemy = { rank: 0, level: 1 }
   p.kills = 1
   assert.deepEqual(rollLoot(w, p, enemy).drops, [{ slot: 'weapon', tier: 1 }])

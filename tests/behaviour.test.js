@@ -1,4 +1,6 @@
+import { huntingSteps } from './hunting-steps.js'
 import { inspectionSteps } from './inspection-steps.js'
+import { groupedLootSteps } from './grouped-loot-steps.js'
 import { strikeSteps } from './strike-steps.js'
 import { releaseSteps } from './release-steps.js'
 import { observationSteps } from './observation-steps.js'
@@ -65,8 +67,10 @@ function receive(peer, encode) {
 }
 
 const steps = {
+  ...groupedLootSteps,
   ...strikeSteps,
   ...inspectionSteps,
+  ...huntingSteps,
   ...observationSteps,
   ...releaseSteps,
   ...restoreSteps,

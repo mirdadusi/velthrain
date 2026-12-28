@@ -65,3 +65,33 @@ test('private duel clocks stay owner-only in deltas and are cleared even on an o
     }
   }
 })
+
+test('party welcomes, full frames, duels and patches keep roll state and ledgers on the host', () => {
+  const world = createWorld()
+  const a = { id: 'a', partyStream: 3 }, b = { id: 'b' }
+  const hero = join(world, a.id, 'Alia')
+  join(world, b.id, 'Bee')
+  const room = { world, members: new Set([a, b]) }
+  world.lootRate = 2.5
+  world.lootClaims = [['enemy1', [{ id: 'a', name: 'Alia', level: 1, damage: 2 }]]]
+  const check = packet => assert.doesNotMatch(packet, /"loot(?:Seed|Claims)"/)
+  const welcome = partyView(world, a.id)
+  assert.equal(welcome.lootSeed, undefined)
+  assert.equal(welcome.lootClaims, undefined)
+  assert.equal(welcome.lootRate, 2.5)
+  for (let i = 0; i < 4; i++) {
+    world.lootSeed = 123 + i
+    world.lootClaims[0][1][0].damage++
+    if (i === 1) hero.duel = { peer: 'b', guardUntil: 5 }
+    if (i === 2) a.synced = false
+    const send = partyBroadcast(room, [])
+    const modern = send(a)
+    check(modern)
+    check(send(b))
+    const packet = JSON.parse(modern)
+    if (i % 2) assert.equal(packet.patch.v, 3)
+    else assert.equal(packet.world.lootRate, 2.5)
+    assert.equal(world.lootSeed, 123 + i)
+    assert.equal(world.lootClaims[0][1][0].damage, 3 + i)
+  }
+})

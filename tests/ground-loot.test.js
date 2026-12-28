@@ -17,7 +17,7 @@ function potion(owner, expiresAt, id = 'drop1') {
 test('a kill leaves gear, potion and scroll for 120 world seconds across saves, keeping earned gold and XP', () => {
   const w = createWorld()
   const p = join(w, 'me', 'Mara', { kills: 2, weapons: [0, 1], armors: [0, 1], potions: 5 })
-  w.lootSeed = 1794
+  w.lootSeed = 7871
   w.enemies.length = 1
   w.enemies[0].hp = 1
   step(w, { me: { cast: 0, auto: true } }, .45)

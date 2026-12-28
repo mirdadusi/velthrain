@@ -19,6 +19,8 @@ Save the deadline with the item. On restore validate the full record, including 
 
 The [label](../../src/client/loot-label.js) rounds remaining time up in the final 15 seconds. The client waits for the simulation to remove the item. A delayed packet can briefly leave a label onscreen after the host has closed pickup. See [boundary and persistence examples](../../tests/ground-loot.test.js).
 
+Each successful [group throw](grouped-loot.md) can add a separate item. Keep the public stack cap current across throws, even when the recipient list is indexed for a crowd. The same durable gold or item events commit a Sweep. A full belt leaves any uncollected stack on the marker until its original deadline.
+
 ## What failed
 
 Previously [the room loop](../../src/rooms.js) attempted a checkpoint for a rift reward and continued into network delivery even if the write failed. A winner could see the mark, a spectator could see the cooldown and a restarted host could still be fighting the same boss. Ordinary gold and loot could also be visible until the next routine save without ever reaching disk.

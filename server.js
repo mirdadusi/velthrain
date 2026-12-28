@@ -95,6 +95,7 @@ const stopRooms = attachRooms(server, {
   ops,
   hostKey,
   published,
+  lootRate: Number(setting('LOOT_RATE')?.trim() || 1),
   capacity: setting('REALM_SIZE') === undefined
     ? undefined
     : Number(setting('REALM_SIZE')),

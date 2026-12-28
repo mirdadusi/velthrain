@@ -44,7 +44,7 @@ export function rankEnemy(e) {
 // Camps and patrols carry their own slot in the world. Exclude the starter
 // camp and leave dungeon packs, boss reinforcements and seals on their budgets.
 export const fieldFighter = (e) =>
-  (e.rank === 1 || e.rank === 2) && (e.camp != null || e.patrol != null)
+  (e.rank === 1 || e.rank === 2) && (e.camp != null || e.patrol != null || e.hunting != null)
 
 // A level 10 Nightfall mage hits for ~100 per bolt. A honed Cinderbrand
 // with Potency can open with 810 damage. Budget by enemy level, so a nearby

@@ -12,6 +12,8 @@ A public world has one authoritative mage per active identity. Entering a castle
 
 Players who enter the same dungeon in one world share its guardians and rewards under the existing combat rules. A separate invitation world owns its own encounters. Retain the full party roster across doors. Never apply a reward a second time to rebuild a view. A connection that misses a transfer must recover current actors, gear and loot with the next update. A previous connection cannot remove its replacement.
 
+All [hunting grounds](DD-082-hunting.md) belong to the same outdoor space. Keep the normal crowded-cell filter for visible enemies. Exclude the full set of respawn deadlines from public updates.
+
 ## Acceptance criteria
 
 ```gherkin

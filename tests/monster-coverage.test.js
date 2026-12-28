@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createWorld, join, step, advanceTime, saveWorld, loadWorld, BESTIARY } from '../src/core/sim.js'
 import { fieldHealth } from '../src/core/almanac.js'
 import { MAX_LEVEL, milestones } from '../src/core/ascent.js'
+import { huntingGrounds } from '../src/world/hunting.js'
 import { CAVES } from '../src/world/caverns.js'
 import { CASTLES, DUNGEONS, INTERIORS } from '../src/world/places.js'
 import { vaults } from '../src/expeditions/vaults/vaults.js'
@@ -210,7 +211,20 @@ test('Monster audit samples live spawns and on-level spell damage from level 1 t
       failures.push([group, e.name, e.level, e.maxHp, base, burst])
     }
   }
-  // Journeys raise all spawns by four. Public realms have no restart.
+  // Hunting grounds keep fixed levels on every journey. Activate all
+  // twenty lanes through the same simulation that handles live visitors.
+  const hunt = createWorld()
+  hunt.publicRealm = true
+  for (const s of huntingGrounds) {
+    for (const [x, z] of [[0, -7], [7, 0], [0, 7], [-7, 0]]) {
+      const mage = join(hunt, s.name + x + z, 'Mara', { level: s.minLevel })
+      place(mage, { x: s.x + x, z: s.z + z })
+    }
+  }
+  step(hunt, {}, 0.5)
+  for (const e of hunt.enemies) if (e.hunting) record('Hunting', e)
+  assert.equal(stats.Hunting.count, 100)
+  // Journeys raise the original spawns by four. Public realms have no restart.
   for (let cycle = 0; 1 + 4 * cycle <= MAX_LEVEL; ++cycle) journey(cycle, false, record)
   for (let level = ASCENSION_LEVEL; level <= MAX_LEVEL; ++level) waves(0, true, 2, level, record)
   console.log(stats, bosses.size, 'named bosses')

@@ -48,6 +48,10 @@ The two right columns count full health bars within reach of the geared opening.
 
 Even the basic staff could remove 766 health bars before the change, including 304 Ascended enemies. It can remove 17 now, all in the opening encounters. A real level 100 Tempest and a direct Dawnspike shard take 4,957 HP from a wave archer's 6,240 HP. Saving and loading preserves its remaining 1,283 HP.
 
+## Hunting grounds in 0.38
+
+The [additional sweep](../../tests/monster-coverage.test.js) activates all 20 lanes in one public simulation. The [100 fixed slots](../design/hunting-grounds.md) add one enemy at every level to the earlier 9,086 samples. One basic opening and two geared openings could remove a full health bar. All 98 opponents above level 2 survived both profiles. The earlier comparison table excludes these new encounters.
+
 ## Boss reinforcements
 
 The [summon check](../../tests/monster-coverage.test.js) covers another 520 enemies separately from the 9,086 above. It isolates each eligible boss just above 55% health and lands a real Arc Bolt to trigger the pair of reinforcements. The Spire Warden, two dungeon lords, two cave bosses, three vault bosses and three world hunts all summon. The count follows each reinforcement's level through 100, even when its boss has already passed 100.

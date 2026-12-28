@@ -1,4 +1,12 @@
 {
+  "notices.spoilBusy": "Nejdřív dokonči předchozí Spoil.",
+  "notices.spoilCooldown": "Počkej, až bude Spoil znovu připraven.",
+  "notices.spoilRange": "Přibliž se k nestvůře mimo trhliny na 8 m.",
+  "notices.spoilMiss": "Spoil se nezdařil. Zkus to znovu za 5 s.",
+  "notices.spoilMarked": "Spoil se zdařil. Poraz označenou nestvůru do 60 s.",
+  "notices.sweepReady": "Použij Sweep do 4 m od padlé nestvůry. Máš 30 s.",
+  "notices.spoilEmpty": "Spoil nepřinesl žádnou kořist navíc.",
+  "notices.sweepRange": "Přibliž se k označené padlé nestvůře na 4 m.",
   "notices.ringFromVale": "Do arény můžeš vstoupit jen z volné krajiny v The Vale.",
   "notices.travelWhenGrounded": "Než vyrazíš na cestu, dokonči boj a přistaň.",
   "notices.challengeWithdrawn": "Výzva byla stažena.",

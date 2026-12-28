@@ -1,4 +1,12 @@
 {
+  "notices.spoilBusy": "Finish your current Spoil first.",
+  "notices.spoilCooldown": "Wait for Spoil to recharge.",
+  "notices.spoilRange": "Move within 8 m of a monster outside the rifts.",
+  "notices.spoilMiss": "Spoil failed. Try again in 5 s.",
+  "notices.spoilMarked": "Spoil succeeded. Defeat the marked monster within 60 s.",
+  "notices.sweepReady": "Use Sweep within 4 m of the fallen monster. You have 30 s.",
+  "notices.spoilEmpty": "Spoil found no extra loot.",
+  "notices.sweepRange": "Move within 4 m of your fallen marked monster.",
   "notices.ringFromVale": "Visit the ring from the open Vale.",
   "notices.travelWhenGrounded": "Finish fighting and land before travelling.",
   "notices.challengeWithdrawn": "Challenge withdrawn.",

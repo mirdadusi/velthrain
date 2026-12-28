@@ -1,6 +1,7 @@
 import { expeditionAt, expeditions } from '../expeditions/regions.js'
 import { LIMIT, roomShift } from './geography.js'
 import { floors } from '../expeditions/abyss/abyss-plan.js'
+import { huntingGroundAt, huntingGrounds } from './hunting.js'
 import { reaches, reachName } from './frontier.js'
 import { CAVES, FALLS } from './caverns.js'
 import { BUILDINGS } from './houses.js'
@@ -57,7 +58,7 @@ export const WILDS = [
 ]
 export function regionAt(x, z) {
   if (Math.max(Math.abs(x), Math.abs(z)) > LIMIT) return ''
-  const reach = reachName(x, z)
+  const reach = huntingGroundAt(x, z)?.name ?? reachName(x, z)
   if (reach) return reach
   if (z < -91) return Math.abs(x - 21) < 16 ? 'The Whitewater' : x < 21 ? WILDS[0].name : WILDS[2].name
   if (x < -107) return WILDS[1].name
@@ -71,6 +72,7 @@ export const WAYPOINTS = [
   ...WILDS,
   ...FALLS,
   ...reaches,
+  ...huntingGrounds,
 ]
 // Every interior is stored east of the outdoor map. The vast majority
 // of collision checks can reject the entire room list immediately.

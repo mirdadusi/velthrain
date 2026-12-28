@@ -78,7 +78,9 @@ export function mirrorPanel(p) {
         <button data-light="forge" aria-pressed="false">${tr('entry.forge')}</button>
       </div>
       ${mageChoice(p.appearance, tr('entry.yourMage'), lineageOf(p).id)}
-      <p>${tr('entry.yourEquipmentSpellsAndProgressStay')}</p>
+      ${p.spoil
+        ? '<p class="salvageWarning">' + tr('entry.leaveDwarf') + '</p>'
+        : '<p>' + tr('entry.yourEquipmentSpellsAndProgressStay') + '</p>'}
       <button class="primary" id="keepAppearance">${tr('entry.apply')}</button>
     </div>
   </div>`

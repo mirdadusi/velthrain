@@ -12,6 +12,8 @@ A mage outdoors can open **World Map → Atlas** and inspect Eirn, Orsava and No
 
 The atlas may point to a real waystone for exploration today. Locating a waystone must never move a mage, spend a scroll, accept a quest or submit a command to the server. Normal combat and travel restrictions apply after returning to the map.
 
+The Vale map includes five [hunting grounds](DD-082-hunting.md) beyond the original border. Keep travel IDs 0–15 stable and append IDs 16–20. Existing travel and scroll checks govern all five destinations.
+
 ## Acceptance criteria
 
 ```gherkin

@@ -1,9 +1,7 @@
-import { reaches } from '../../world/frontier.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { height } from '../../world/land.js'
-import { WILDS } from '../../world/places.js'
-import { plinths } from '../../world/ranges.js'
+import { beacons, plinths } from '../../world/ranges.js'
 import { meshFade, stoneVisibility } from './ruin-sightlines.js'
 
 // A little astrolabe set in a pronged basalt crown. Each colour matches the
@@ -41,7 +39,7 @@ export function* waystones(scene, surface, glyph, halo, camera) {
   const focus = new T.Vector3()
   const crystal = new T.OctahedronGeometry(0.21).scale(1, 1.58, 1)
   const guides = []
-  for (const [i, { x, z, color }] of [...WILDS, ...reaches].entries()) {
+  for (const [i, { x, z, color }] of beacons.entries()) {
     yield
     const anchor = plinths[i]
     const group = new T.Group()

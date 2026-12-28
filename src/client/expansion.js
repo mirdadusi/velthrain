@@ -28,6 +28,7 @@ import {
   interiorAt,
 } from '../world/places.js'
 import { hueColors, spellColors, gearColors } from '../render/palette.js'
+import { huntingTag, dwarfPrompt } from './hunting-guide.js'
 import { bindings } from './controls.js'
 
 export const esc = (s) =>
@@ -46,6 +47,10 @@ export const trader = (p) => VILLAGES.findIndex((v) => by(p, v) <= 5)
 const localHint = (pair) => pair && [pair[0], message(pair[1])]
 export function interaction(p, w) {
   if (isFighter(w, p)) return null
+  const prompt = locationPrompt(p, w)
+  return dwarfPrompt(p, w, prompt) ?? prompt
+}
+function locationPrompt(p, w) {
   const trip = journeyAt(p) ?? departureAt(p)
   if (trip) return trip.prompt(w,p) ?? null
   const prompt = floorPrompt(w,p)
@@ -301,7 +306,7 @@ export function atlas(p, w) {
               tr('world.highRidgeLv912'),
               tr('world.waterfallElderNeris'),
               tr('world.waterfallElderThane'),
-            ][n] ?? localLabel(v.detail)
+            ][n] ?? (v.minLevel ? huntingTag(v) : localLabel(v.detail))
           return `<button class="route" data-do="${atWaystone(p) ? 'travel' : 'scroll:1'}:${n}"><i data-icon="${['Sparkles', 'Store', 'Store', 'Castle', 'Castle', 'Skull', 'Skull', 'Mountain', 'Trees', 'Mountain', 'Waves', 'Waves'][n] ?? v.icon}"></i><span>${v.name}<small>${esc(tag)}</small></span></button>`
         }).join('')}<small id="travelNote"></small>`
       : journeyAt(p) ? journeyAt(p).routes(w,p) : floorAt(p.x)

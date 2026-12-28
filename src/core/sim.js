@@ -1,5 +1,9 @@
 import notices from '../i18n/en/notices.json' with { type: 'json' }
 import { airborne, tickLeap, sweepContact } from './leap.js'
+import {
+  contributed, extract, hostRate, leadingLevel, marked, recordDamage, restoreDamage,
+  restoreSpoil, saveDamage, snapshotLevel, spoil,
+} from './grouped-loot.js'
 import { expireGroundDrops, placeGroundDrop } from './ground-loot.js'
 import { mageNeighborhood, stationaryTargets } from './battle-grid.js'
 import { arenaZone } from '../world/arena.js'
@@ -24,6 +28,8 @@ import {
 } from '../expeditions/rifts/rifts.js'
 import { setAttunement, weave } from './attunement.js'
 import { upgradeMap } from '../world/geography.js'
+import { huntingGrounds } from '../world/hunting.js'
+import { fallenHunter, tickHordes, validHordes } from './hordes.js'
 import { frontierPosts, reaches } from '../world/frontier.js'
 import { bloodMoon } from '../world/climate.js'
 import { hiddenAt, vigil, defenseRun, finishVigil, cartNear, atTrove, troves } from '../world/vigil.js'
@@ -237,7 +243,7 @@ export const STOCK = [
 // Keep input validation identical for local and networked games. Ownership,
 // proximity, price and combat checks still happen on the authoritative world.
 const actions =
-  /^(pickup|revive|potion|restart|continue|exit|claim|(weapon|armor):[0-7]|quest:[0-3]|talent:[0-2]|enter:[0-3]|buy:[0-3]|rune:[0-4]:[0-2]|hue:[0-4]:[0-5]|style:[0-4]:[0-2]|upgrade:(training:[0-2]|(weapon|armor):[0-7])|stock:[0-2]|rest:[0-2]|scroll:(0|2:[0-2]))$/
+  /^(pickup|spoil|sweep|revive|potion|restart|continue|exit|claim|(weapon|armor):[0-7]|quest:[0-3]|talent:[0-2]|enter:[0-3]|buy:[0-3]|rune:[0-4]:[0-2]|hue:[0-4]:[0-5]|style:[0-4]:[0-2]|upgrade:(training:[0-2]|(weapon|armor):[0-7])|stock:[0-2]|rest:[0-2]|scroll:(0|2:[0-2]))$/
 const doors = new Set(BUILDINGS.map((_, i) => 'door:' + i))
 const passages = new Set(WAYPOINTS.flatMap((_, i) => [`travel:${i}`, `scroll:1:${i}`]))
 export const validAction = (action) =>
@@ -323,9 +329,13 @@ function openSpot(x, z) {
 }
 
 function spawnBase(w, kind, x, z, level, site = -1) {
+  return spawnFixed(w, kind, x, z, level + w.cycle * 4, site)
+}
+
+// Training grounds keep their advertised bands even on later journeys.
+function spawnFixed(w, kind, x, z, level, site = -1) {
   const home = openSpot(x, z)
   const spec = BESTIARY[kind]
-  level += w.cycle * 4
   const guard = site >= 0 && site < 3
   const maxHp = Math.round(spec.health * (1 + 0.15 * (level - 1)) * (guard ? 1.5 : 1))
   w.enemies.push({
@@ -615,6 +625,7 @@ export function createWorld() {
     seals: [false, false, false],
     won: false,
     time: 0,
+    lootRate: 1,
     lootSeed: Math.floor(Math.random() * 4294967296),
     huntDays: hunts.map(() => 0),
     cycle: 0,
@@ -801,6 +812,7 @@ export function join(w, id, name, profile = {}) {
     mastery: restoreMastery(level, profile?.mastery),
     ...mageLook(profile),
     ...schooling(level, profile),
+    ...(profile?.dwarf === true ? { spoil: null, spoilUntil: 0 } : {}),
     signatureCd: 0,
     echo: null,
     clan: null,
@@ -822,6 +834,7 @@ export function join(w, id, name, profile = {}) {
 export function leave(w, id) {
   const p = w.players[id]
   if (p) {
+    snapshotLevel(w, p)
     if (p.duel) endDuel(w, p, [], '')
     releaseLantern(w, p)
     p.weaveUntil = 0
@@ -863,7 +876,10 @@ function drop(w, p, source, slot, tier = 0, unclaimed = w.drops) {
   if (w.publicRealm && (slot === 'potion' || slot === 'scroll')) {
     const cap = slot === 'potion' ? 5 : SCROLL_CAP
     const pending = unclaimed.filter((d) => d.owner === p.id && d.slot === slot && d.tier === tier)
-    if (pending.length >= cap) w.drops.splice(w.drops.indexOf(pending[0]), 1)
+    if (pending.length >= cap) {
+      w.drops.splice(w.drops.indexOf(pending[0]), 1)
+      if (unclaimed !== w.drops) unclaimed.splice(unclaimed.indexOf(pending[0]), 1)
+    }
   }
   if (slot === 'weapon' || slot === 'armor') {
     if (
@@ -879,6 +895,7 @@ function drop(w, p, source, slot, tier = 0, unclaimed = w.drops) {
         ? 'Healing Potion'
         : (slot === 'weapon' ? WEAPONS : ARMORS)[tier].name
   placeGroundDrop(w, { id: 'drop' + ++w.serial, x: source.x, z: source.z, owner: p.id, name, slot, tier })
+  if (unclaimed !== w.drops) unclaimed.push(w.drops.at(-1))
 }
 
 function gainXP(p, amount, events) {
@@ -899,15 +916,36 @@ function gainXP(p, amount, events) {
   }
 }
 
-function awardLoot(w, p, e, events, unclaimed) {
+function creditGold(p, rolled, events) {
+  const value = Math.min(1e9 - p.gold, rolled)
+  p.gold += value
+  events.push(event('gold', p, { value }))
+}
+
+function sweep(w, p, events, notice) {
+  const mark = p.spoil
+  if (mark?.x == null || dist(p, mark) > 4) return notice('notices.sweepRange')
+  // Only unavailable stacks stay on the corpse. Never reroll a full belt.
+  mark.items = mark.items.filter(({ slot, tier }) => {
+    if (slot !== 'gold') return !grant(p, slot, tier, events)
+    creditGold(p, tier, events)
+    return false
+  })
+  if (mark.items.length) return notice('notices.packFull')
+  p.spoil = null
+}
+
+function awardLoot(w, p, e, events, unclaimed, level) {
   if (e.raid && Math.hypot(p.x, p.z) <= 3) return
   p.kills++
   questKill(p, e, events)
   storyKill(p, e, events)
-  const { gold: rolled, drops } = rollLoot(w, p, e, unclaimed)
-  const gold = Math.min(1e9 - p.gold, rolled)
-  p.gold += gold
-  events.push(event('gold', p, { value: gold }))
+  const { gold, drops } = rollLoot(w, p, e, unclaimed, level)
+  creditGold(p, gold, events)
+  if (alive(p) && marked(w, p, e)) {
+    const messageId = extract(w, p, e)
+    events.push(event('notice', p, { messageId, message: notices[messageId] }))
+  }
   gainXP(p, combatXP(p, e), events)
   if (e.kind === 'warden' && e.wing == null && e.dungeon != null) {
     grant(p, 'weapon', 4 + e.dungeon, events)
@@ -928,11 +966,14 @@ const defending = (w, p, run) =>
   run && p.vigilRun === run && alive(p) && !dueling(p) && !sheltered(w, p) && p.x * p.x + p.z * p.z > 9
 
 function defeat(w, e, events) {
+  if (e.hunting) fallenHunter(w, e.hunting)
   const players = mages(w)
   // Rift waves pay on completion only. A rift warden must never advance
   // the main story, summon the Spire guards, or drop the Warden's armor.
   if (e.rift != null) return
-  // Each recipient gets one roll per defeat. Snapshot their outstanding
+  // Resolve the leader once, before any recipient can level up.
+  const level = leadingLevel(w, e)
+  // Each recipient gets personal throws per defeat. Snapshot outstanding
   // items once, before a large party starts adding new drops to the world.
   const pending = w.publicRealm && players.length > 64 ? new Map() : null
   if (pending) {
@@ -943,8 +984,12 @@ function defeat(w, e, events) {
     }
   }
   const award = (world, hero, foe, log) => {
+    // The nearest vanguard can fall inside its waystone's reward radius.
+    // In the public Vale a bystander must participate in this specific kill.
+    if (foe.hunting && world.publicRealm &&
+        (!alive(hero) || !(contributed(hero, foe) || marked(world, hero, foe)))) return
     if (!dueling(hero) && !sheltered(world, hero))
-      awardLoot(world, hero, foe, log, pending ? pending.get(hero.id) ?? [] : world.drops)
+      awardLoot(world, hero, foe, log, pending ? pending.get(hero.id) ?? [] : world.drops, level)
   }
   const expedition = expeditionBoss(e)
   if (expedition) return expedition.defeat(w, e, events, award, gainXP)
@@ -1080,6 +1125,7 @@ function damage(w, a, power, events, source) {
     duel ? siegeDamage(a, power) : Math.max(1, Math.round(power) - (a.defense || 0)),
   )
   if (a.abyss != null && a.kind === 'warden') value = phaseHit(a, value, events)
+  if (a.kind) recordDamage(a, source, value)
   a.hp -= value
   events.push(event('hit', a, { value, source: source?.id }))
   if (a.kind === 'warden' && a.wing == null && alive(a) && !a.summoned && a.hp <= a.maxHp * 0.55) {
@@ -1120,6 +1166,7 @@ function damage(w, a, power, events, source) {
     }
     events.push(event('death', a, { kind: a.kind || 'mage' }))
     if (a.kind) defeat(w, a, events)
+    else if (a.spoil) a.spoil = null
   }
 }
 
@@ -1305,7 +1352,7 @@ function cast(w, p, input, events, byAim, castAt) {
   if (!practice && !isFighter(w, p)) weave(w, p, i, events, { shoot, blast, dir, power, hue, style, range })
 }
 
-const refuges = [...WILDS, ...FALLS, ...reaches]
+const refuges = [...WILDS, ...FALLS, ...reaches, ...huntingGrounds]
 const atRefuge = (p) => refuges.some((v) => (v.x - p.x) ** 2 + (v.z - p.z) ** 2 <= 16)
 const villageAt = (p) => VILLAGES.findIndex((v) => dist(p, v) <= 5)
 
@@ -1381,6 +1428,10 @@ function interact(w, p, action, events) {
   if (dueling(p)) return
   if (action.startsWith('appearance:')) {
     Object.assign(p, appearanceChange(action))
+    if (p.dwarf) {
+      p.spoil ??= null
+      p.spoilUntil ??= 0
+    } else if (p.spoil) p.spoil = null
     return
   }
   // Keep the English message for older clients and expedition callbacks.
@@ -1418,9 +1469,11 @@ function interact(w, p, action, events) {
     w.drops = []
     w.bolts = []
     w.enemies = []
+    delete w.hordeReturns
     for (const player of Object.values(w.players)) {
       if (player.duel) endDuel(w, player, events, 'Challenge ended for a new journey.')
       delete player.arenaReturn
+      if (player.spoil) player.spoil = null
       Object.assign(player, spawnState(w, player))
       player.potions = Math.max(3, player.potions)
     }
@@ -1436,6 +1489,12 @@ function interact(w, p, action, events) {
       Object.assign(p, spawnState(w, p))
       events.push(event('revive', p))
     }
+    return
+  }
+  if (action === 'spoil' || action === 'sweep') {
+    if (!p.dwarf || isFighter(w, p) || sheltered(w, p) || p.frozen > 0) return
+    if (action === 'sweep') return sweep(w, p, events, notice)
+    if (!w.won) return spoil(w, p, notice)
     return
   }
   const [verb, index, option] = action.split(':')
@@ -1603,6 +1662,11 @@ function interact(w, p, action, events) {
 }
 
 function tickPlayer(w, p, input, dt, events, first, byAim) {
+  if (p.spoil) {
+    const check = p.spoil.x == null && Math.floor(w.time) !== Math.floor(w.time - dt)
+    if (p.spoil.until <= w.time || !alive(p) || !p.dwarf ||
+        (check && !w.enemies.some(e => e.id === p.spoil.id && alive(e)))) p.spoil = null
+  }
   if (p.duel || p.markUntil) tickDuel(w, p, events, w.time - dt)
   if (first && input.action && !p.gust) interact(w, p, input.action, events)
   if (endedThisStep(events, p)) return
@@ -1830,7 +1894,7 @@ function tickEnemy(w, e, players, dt, events, nearby) {
   if (tactical && visible) {
     // Vary the flank by post and reverse after a strike. Wraiths bank on
     // approach, archers sidestep only while reloading at comfortable range.
-    const side = (((e.post ?? e.camp) >> 2) + e.attacks) % 2 ? 1 : -1
+    const side = (((e.post ?? e.camp ?? e.hunting) >> 2) + e.attacks) % 2 ? 1 : -1
     if (e.kind === 'wraith' && d > 3 && d < 8.5) {
       dx = stride * (0.8 * dir.x - side * 0.6 * dir.z)
       dz = stride * (0.8 * dir.z + side * 0.6 * dir.x)
@@ -2022,6 +2086,7 @@ export function step(w, inputs = {}, dt = 1 / 60, phase) {
     }
     phase?.('projectilesMs')
     w.enemies = w.enemies.filter(alive)
+    tickHordes(w, players, delta, spawnFixed)
     tickRifts(w, players, events, spawnBase, damage, gainXP)
     tickExpeditions(w, players, delta, events, damage, spawn)
     tickWar(w, delta, events)
@@ -2033,7 +2098,8 @@ export function step(w, inputs = {}, dt = 1 / 60, phase) {
 
 // A checkpoint preserves active projectiles, attack timers and drops so that
 // loading in the middle of a fight resumes the same encounter.
-function saveProjection(world, hostileOnly) {
+function saveProjection(world, hostileOnly, source) {
+  saveDamage(source, world)
   world.bolts = world.bolts.filter(b => b.duel == null && (!hostileOnly || b.hostile))
   return { version: 2, world }
 }
@@ -2043,13 +2109,13 @@ export function saveWorld(w) {
   for (const p of Object.values(w.players)) {
     if (p.duel) world.players[p.id] = structuredClone(persistArena(p))
   }
-  return saveProjection(world, false)
+  return saveProjection(world, false, w)
 }
 
 // For immediate encoding only. A host keeps characters in its roster and
 // drops player shots on departure. Nested encounter data is still live.
 export function roomSaveView(w) {
-  return saveProjection({ ...w, players: {}, drops: w.drops.slice() }, true)
+  return saveProjection({ ...w, players: {}, drops: w.drops.slice() }, true, w)
 }
 
 const position = (a) => Number.isFinite(a?.x) && Number.isFinite(a?.z)
@@ -2096,6 +2162,7 @@ export function resumeHero(w, id, player) {
   }
   if (cave >= 0) populateCave(w, cave)
   hero.hp = clamp(player.hp, 0, hero.maxHp)
+  restoreSpoil(w, hero, player)
   hero.mp = clamp(player.mp, 0, hero.maxMp)
   for (const key of ['yaw', 'safe', 'hurt', 'potionCd', 'combat', 'rescue']) {
     if (Number.isFinite(player[key])) hero[key] = player[key]
@@ -2124,7 +2191,7 @@ export function resumeHero(w, id, player) {
 // Before summons carried their own flag, cave and vault adds alone kept
 // their stock name. Dungeon, hunt and Spire adds used base level five.
 function legacyReinforcement(w, e) {
-  if (e.kind === 'warden' || e.name !== BESTIARY[e.kind].name) return false
+  if (e.hunting || e.kind === 'warden' || e.name !== BESTIARY[e.kind].name) return false
   if (e.vault != null || e.cave != null) return true
   return e.level === 5 + 4 * w.cycle && e.site < 0 && e.camp == null && !e.patrol &&
     e.rift == null && e.abyss == null && e.castle == null && !e.raid
@@ -2178,6 +2245,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
         numbers(e, ['level', 'yaw', 'hp', 'maxHp', 'cd', 'frozen', 'windup', 'tx', 'tz', 'attacks', 'site']),
     ) ||
     !w.bolts.every((b) => position(b) && numbers(b, ['vx', 'vz', 'life', 'power'])) ||
+    !validHordes(w) ||
     !validRifts(w) ||
     !validAbyss(w) ||
     !validExpeditions(w) ||
@@ -2200,6 +2268,8 @@ export function loadWorld(snapshot, { party = false } = {}) {
     return null
 
   const restored = structuredClone(w)
+  restored.lootRate = hostRate(w.lootRate)
+  if (!restoreDamage(restored)) return null
   restored.war ??= null
   restored.broken = restoreBreakables(w)
   restored.rifts ??= rifts.map(() => null)

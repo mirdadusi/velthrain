@@ -1,3 +1,5 @@
+import { groupRoll, lootRate, lootRank, lootTables, penaltyPoints, point } from './grouped-loot.js'
+export { rates } from './grouped-loot.js'
 import { restoreQuests } from './quests.js'
 
 // Personal loot and merchant prices are shared by solo play and the party host.
@@ -96,56 +98,42 @@ export function rewardAction(p, action) {
   return { name: item.name, value }
 }
 
-// Normal, veteran, elite, boss. Each category gets a separate roll.
-export const rates = [
-  { gear: 0.18, potion: 0.28, scroll: 0.1 },
-  { gear: 0.3, potion: 0.4, scroll: 0.18 },
-  { gear: 0.52, potion: 0.6, scroll: 0.32 },
-  { gear: 1, potion: 1, scroll: 0.75 },
-]
-
-// A world carries its own 32-bit random state across saves and disconnects.
-function roll(w) {
-  w.lootSeed = (Math.imul(w.lootSeed, 1664525) + 1013904223) >>> 0
-  return w.lootSeed / 4294967296
-}
-
 export const spireWarden = (e) =>
   e.kind === 'warden' && !e.vessa && !e.sunBoss && !e.northBoss && !e.selkaBoss && !e.dhoramBoss && !e.lethraBoss && !e.avaraBoss && !e.mirethBoss && !e.othrysBoss &&
   e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null && e.abyss == null && e.rift == null
 
-export function rollLoot(w, p, e, unclaimed = w.drops) {
-  const rank = e.rank ?? (e.kind === 'warden' ? 3 : 0)
-  const chance = rates[rank]
-  const base = rank === 3 ? 120 + 5 * e.level : (6 + 2 * e.level) * [1, 1.5, 2.25][rank]
-  let gold = Math.round(base * (0.75 + 0.5 * roll(w)))
+export function rollLoot(w, p, e, unclaimed = w.drops, level = p.level) {
+  const rank = lootRank(e)
+  const rate = lootRate(w, p)
+  const penalty = penaltyPoints(level, e)
   const drops = []
-  // The main Warden also awards Shroud of Stars directly on this kill.
+  if (!penalty || !rate) return { gold: 0, drops }
+  const roll = group => groupRoll(group, rate, penalty, () => point(w))
+  const table = lootTables[rank]
+  const base = rank === 3 ? 120 + 5 * e.level : (6 + 2 * e.level) * [1, 1.5, 2.25][rank]
+  let gold = 0
+  for (const award of roll(table.gold)) gold += Math.round(base * award.tier / 100)
   const shroud = spireWarden(e)
   const missing = (slot, tier) =>
     !(shroud && slot === 'armor' && tier === 3) &&
     !p[slot + 's'].includes(tier) &&
-    !unclaimed.some((d) => d.owner === p.id && d.slot === slot && d.tier === tier)
+    !unclaimed.some(d => d.owner === p.id && d.slot === slot && d.tier === tier) &&
+    !drops.some(d => d.slot === slot && d.tier === tier)
 
-  // Preserve the opening lesson on picking up and equipping a staff.
-  const starter = p.kills === 1 ? 'weapon' : 'armor'
-  if (rank < 3 && (p.kills === 1 || p.kills === 2) && missing(starter, 1)) {
-    drops.push({ slot: starter, tier: 1 })
-    if (p.kills === 1) return { gold, drops }
-  } else if (roll(w) < chance.gear) {
-    const quality = roll(w)
-    const tier =
-      quality < [0.02, 0.08, 0.25, 0.75][rank] ? 3 : quality < [0.2, 0.55, 0.8, 1][rank] ? 2 : 1
-    // An unclaimed drop counts as owned. Try the matching piece, then salvage.
-    const choices = roll(w) < 0.5 ? ['weapon', 'armor'] : ['armor', 'weapon']
-    const slot = choices.find((s) => missing(s, tier))
-    if (slot) drops.push({ slot, tier })
+  for (const { slot, tier } of roll(table.gear)) {
+    // An owned selection converts once to its companion piece or gold.
+    const other = slot === 'weapon' ? 'armor' : 'weapon'
+    if (missing(slot, tier)) drops.push({ slot, tier })
+    else if (missing(other, tier)) drops.push({ slot: other, tier })
     else gold += [0, 8, 20, 45][tier]
   }
-  if (roll(w) < chance.potion) drops.push({ slot: 'potion', tier: 0 })
-  if (roll(w) < chance.scroll) {
-    const kind = roll(w)
-    drops.push({ slot: 'scroll', tier: kind < 0.45 ? 0 : kind < 0.8 ? 1 : 2 })
+  for (const group of [table.potion, table.scroll]) {
+    for (const { slot, tier } of roll(group)) drops.push({ slot, tier })
   }
+  // The tier-one teaching items are a one-time safety net. Never skip
+  // a group, consume an extra draw or bypass a penalty for the lesson.
+  const starter = p.kills === 1 ? 'weapon' : 'armor'
+  if (penalty === 1e6 && rank < 3 && (p.kills === 1 || p.kills === 2) && missing(starter, 1))
+    drops.push({ slot: starter, tier: 1 })
   return { gold, drops }
 }

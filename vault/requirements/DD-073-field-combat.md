@@ -14,6 +14,8 @@ The opening level 1 and 2 encounters may still end in one hit. Keep the three en
 
 In the public Vale a caravan or gate defender joins the fight by landing a hit on any current raider. Only living defenders nearby affect its difficulty and share subsequent kills. The final group payment follows [the progression rules](DD-012-ascent.md). Preserve nearby sharing in private parties and in ordinary encounters.
 
+[Hunting grounds](DD-082-hunting.md) apply field combat to veterans and elites. Keep the 100 fixed level slots on their advertised levels across journeys. Only the opening levels 1 and 2 may fall to the geared single-spell audit.
+
 ## Acceptance criteria
 
 ```gherkin

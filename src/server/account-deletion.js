@@ -3,6 +3,7 @@ import { refreshMarket } from './market.js'
 import { CASTLES } from '../world/places.js'
 import { validWarSave } from '../core/siege.js'
 import { leave } from '../core/sim.js'
+import { copyDamageExcept } from '../core/grouped-loot.js'
 import { copyArenaState } from '../core/arena.js'
 import { checkTrades } from './trade.js'
 
@@ -51,6 +52,7 @@ export function deleteAccount(room, hash, checkpoint) {
   const world = structuredClone(room.world)
   world.players = Object.assign(Object.create(null), world.players)
   copyArenaState(room.world, world)
+  copyDamageExcept(room.world, world, id)
   withdraw(world, world.players[id] || account.hero, account.bench)
   const accounts = new Map(room.accounts)
   accounts.delete(hash)
