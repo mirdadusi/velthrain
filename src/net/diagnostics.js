@@ -68,8 +68,28 @@ const interval = exact({
   loop: value => typeof value === 'number' && value >= 0 && value <= 60000 && Number.isInteger(value * 10),
   draws: int(0, 1000000), triangles: int(0, 1000000000), width: size, height: size, effects,
 })
+const flag = oneOf(true, false)
+const pairedInterval = exact({
+  gapMs: int(250, 86400000), spacingMs: ms, simulationMs: ms, publicationMs: ms, preparationMs: ms,
+  queuedKiB: ms, skipped: flag, decodeMs: ms, framesKeptUp: flag, held: flag, burst: flag,
+})
+const delivery = exact({
+  samples: int(1, 126144000), gaps: count, hostGaps: count, burstGaps: count, heldGaps: count,
+  maxDecodeMs: ms, peak: nullable(pairedInterval),
+})
+function consistentDelivery(d, timing) {
+  if (d.gaps > Math.min(timing.gaps, d.samples) || !!d.gaps !== !!d.peak) return false
+  if (d.burstGaps * 2 + d.gaps > d.samples) return false
+  if (d.peak && (d.peak.gapMs > timing.longestGapMs || d.peak.decodeMs > d.maxDecodeMs)) return false
+  // Subsets may overlap. The peak itself must contribute to every
+  // applicable subset, and cannot be counted in an inapplicable one.
+  const subset = (n, includesPeak) => n >= Number(!!includesPeak) && n <= d.gaps - Number(!!d.peak && !includesPeak)
+  return subset(d.hostGaps, d.peak?.spacingMs >= 250) && subset(d.burstGaps, d.peak?.burst) &&
+    subset(d.heldGaps, d.peak?.held)
+}
 const timing = exact({ startupMs: duration, rendererMs: duration, longestGapMs: duration, gaps: count }, {
   gapDetail: exact({ over300: count, framesKeptUp: count, smallStep: count }),
+  delivery,
 })
 const schema = exact({
   version: oneOf(1), issue: oneOf(...diagnosticIssues),
@@ -87,6 +107,7 @@ export function validReport(data) {
   if (records && (records.length !== Math.min(8, data.session.stalls) ||
       records.some(record => record.ms > data.session.longest))) return false
   const { gaps, gapDetail } = data.timing
+  if (data.timing.delivery && (data.mode !== 'online' || !consistentDelivery(data.timing.delivery, data.timing))) return false
   if (gapDetail && (data.mode !== 'online' || !gaps || Object.values(gapDetail).some(n => n > gaps))) return false
   return data.mode === 'menu'
     ? data.session === null && data.timeline.length === 0

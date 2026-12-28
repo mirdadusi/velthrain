@@ -151,6 +151,8 @@ try {
   assert.ok(data.timeline.length >= 2 && data.timeline.at(-1).triangles > 0)
   assert.ok(data.timing.rendererMs > 0 && data.timing.longestGapMs > 0)
   assert.ok(data.timing.gapDetail.over300 >= 1)
+  assert.ok(data.timing.delivery.peak.gapMs > 300)
+  assert.match(await page.textContent('#diagnosticSummary'), safari ? /Paired intervals/ : /Porovnané intervaly/)
   assert.ok(data.session.seconds >= 2)
   assert.ok(data.session.rendering.freezes.some(f => f.ms >= 300 && f.loopMs !== null && f.renderMs !== null))
   assert.match(await page.innerText('#diagnosticSummary'), safari ? /individual frame timings/ : /podrobnými časy vykreslování/)
@@ -200,6 +202,7 @@ try {
   const party = JSON.parse(await snapshot())
   assert.equal(party.mode, 'online')
   assert.ok(party.timing.gapDetail?.over300 >= 1)
+  assert.ok(party.timing.delivery.peak.gapMs > 300)
   assert.equal(posts.length, 1)
   await page.close()
 

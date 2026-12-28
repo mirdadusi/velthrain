@@ -5,7 +5,7 @@ area: Engineering
 status: active
 ---
 
-# Architecture and stability · 0.37.3
+# Architecture and stability · 0.37.4
 
 ## Follow an automatic quality change
 
@@ -129,9 +129,15 @@ These changes leave wire formats, profile imports and native launchers intact. O
 
 4. **Travel.** The [map input adapter](../../src/client/travel-preview.js) keeps the chosen waystone when a keyboard focus change scrolls another button under the cursor. A waystone preview needs buildings, terrain, trees and sometimes a waterfall. Terrain can yield while a worker prepares its next tile. The [destination scheduler](../../src/render/travel-jobs.js) lets waterfall geometry advance independently under the same time budget. A change of destination closes the remaining generators. A direct unannounced jump can still require synchronous work.
 
+## Following a late state from the host to the display
+
+The [room](../../src/rooms.js) measures work through each broadcast. The [gateway](../design/delivery-timing.md) owns the send interval for each connection. A client sees only its own queue and bounded durations. An older client can ignore the additional field. The [walking predictor](../design/walk-continuity.md) uses confirmed positions and recent direction to budget visual travel. The timing field never controls movement or grants game authority.
+
+The [browser recorder](../../src/client/delivery-report.js) keeps counters, the longest paired gap and at most one pending burst check. Silence can delay walking while the frame loop runs normally. Follow [the decision guide](diagnostic-reports.md#paired-delivery-intervals) and [browser exercise](../../tests/delivery-browser.mjs) to distinguish these observations. The [strict validator](../../src/net/diagnostics.js) accepts the old shape, and a rollback to the older host can reject newer optional reports. Upgrade or revert host and web client together using [the release checks](../design/release-checks.md). No change to saves is required.
+
 ## Architecture review and change discipline
 
-The [source audit](../../tools/code-atlas.mjs) found 467 source entries in this revision. The browser reaches 432 and the host reaches 127, including 96 shared by both. The simulation reaches 91. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
+The [source audit](../../tools/code-atlas.mjs) found 468 source entries in this revision. The browser reaches 433 and the host reaches 127, including 96 shared by both. The simulation reaches 91. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
 
 Run `node tools/code-atlas.mjs --audit` and then `node tools/code-atlas.mjs src/server/progress-commit.js` to find consumers before editing. The [boundary examples](../../tests/dhoram-steps.js) check that browser modules cannot import server code, rules cannot import a rendering adapter and server rooms cannot pull in the browser. The [Vaultbench workflow](../workflow.md) links an observable requirement, failing example, design decision, code and regression. Update this guide and the owning table whenever a resource, trust boundary, schema or lifetime changes.
 

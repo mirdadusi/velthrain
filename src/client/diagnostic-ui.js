@@ -65,6 +65,10 @@ function preview(container, report) {
   line('span', t('diagnostic.load', timing))
   if (report.mode === 'online') line('span', t('diagnostic.gap', timing))
   if (timing.gapDetail) line('small', t('diagnostic.gapDetail', timing.gapDetail))
+  if (timing.delivery) {
+    line('small', t('diagnostic.delivery', timing.delivery))
+    if (timing.delivery.peak) line('small', t('diagnostic.deliveryPeak', timing.delivery.peak))
+  }
   const rendering = session?.rendering
   if (rendering) {
     if (rendering.freezes.length) line('small', t('diagnostic.freezes', { count: rendering.freezes.length }))

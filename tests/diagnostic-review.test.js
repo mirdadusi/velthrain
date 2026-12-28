@@ -74,6 +74,20 @@ test('operator review groups identical settings and calculates FPS from the dura
   assert.doesNotMatch(review(), /NaN|Infinity|2 reports/)
 })
 
+test('operator can compare the same long interval at the host and the game', t => {
+  const { review, store } = fixture(t)
+  const report = exampleReport()
+  Object.assign(report.timing, { gaps: 1, longestGapMs: 1104, delivery: {
+    samples: 8, gaps: 1, hostGaps: 0, burstGaps: 1, heldGaps: 1, maxDecodeMs: 5,
+    peak: { gapMs: 1104, spacingMs: 50, simulationMs: 2, preparationMs: 1, publicationMs: 0,
+      queuedKiB: 0, skipped: false, decodeMs: 1, framesKeptUp: true, held: true, burst: true },
+  } })
+  store(first, report)
+  const detail = review('show', first)
+  assert.match(detail, /8 paired intervals.*1 paired gaps.*0 with late sends.*1 followed by a burst.*1 at the walking limit/)
+  assert.match(detail, /Longest paired gap 1104 ms.*send interval 50 ms.*simulation 2 ms.*publication wait 0 ms.*burst true/)
+})
+
 test('operator sees distinct shader submission, readiness and preceding work on recent freezes', t => {
   const { review, store } = fixture(t)
   const report = exampleReport()

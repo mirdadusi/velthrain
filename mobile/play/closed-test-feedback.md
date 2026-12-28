@@ -1,5 +1,13 @@
 # Velthrain Android closed test
 
+## 28 December 2026 · Online walking in 0.37.4
+
+Testing exposed delayed movement updates even while the game was drawing smoothly. We adjusted how the mage slows down and catches up. The [comparison](../../vault/evidence/delivery-0374.md) covers an isolated delay, a burst and a longer interruption. The latest game runs in the existing launcher.
+
+**What to try.** Close the app or browser tab and reopen online. Check **Game 0.37.4** and **CAfkr7K0** in Settings. Keep your usual graphics settings. Walk along a straight road, turn near a wall, let go, then move again. Enter a city and fight a monster. Switch apps briefly and return. Check for a backward camera jump, a stop while the scenery still moves, sliding after release or a repeated spell. On a capable tablet, repeat on High or Ultra and restore your settings afterwards. If you see a pause, open **Settings → Game diagnostics** before leaving the game. Choose **Connection** for a movement delay. Review the report and send it only if you wish.
+
+**Česky.** Zavřete aplikaci nebo kartu prohlížeče a otevřete ji znovu s připojením k internetu. V nastavení ověřte **Hra 0.37.4** a **CAfkr7K0**. Ponechte obvyklé nastavení grafiky. Jděte rovně po cestě, u zdi zatočte, pusťte ovladač a znovu se rozběhněte. Vejděte do města a bojujte s příšerou. Na chvíli přepněte do jiné aplikace a vraťte se. Sledujte, jestli kamera necukne zpět, postava se nezastaví uprostřed pohybu, nedojíždí po uvolnění ovladače nebo nezopakuje kouzlo. Na výkonném tabletu zkuste stejnou trasu s vyšší kvalitou grafiky a poté vraťte původní nastavení. Pokud se pohyb zasekne, ještě před odchodem ze hry otevřete **Nastavení → Diagnostika hry**. Při zpoždění pohybu zvolte **Připojení**. Hlášení si prohlédněte. Odeslání je dobrovolné.
+
 ## 28 December 2026 · Adaptive graphics in 0.37.3
 
 A tester reported a freeze and unexpected detail changes on an iPad Pro while playing online. An independent WebKit comparison on a Mac reproduced a pause at the automatic change. The [graphics update](../../vault/evidence/graphics-0373.md) keeps the lighting programs ready and needs more evidence of sustained load before it reduces detail. Physical tablets still need checking.

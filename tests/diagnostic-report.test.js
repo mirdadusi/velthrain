@@ -79,6 +79,64 @@ test('update gap details require online play, survive sparse snapshots and exclu
   assert.equal(timing.snapshot().gapDetail, undefined)
 })
 
+test('paired delivery timing distinguishes a slow host, a delayed burst and a busy browser', () => {
+  const timing = diagnosticTiming()
+  const state = [50, 1, 0, 2, 0, 0]
+  timing.received(0, 0)
+  timing.received(300, .3, [300, 11, 235, 8, 2, 1], 3.8)
+  const before = timing.snapshot()
+  assert.deepEqual(before.delivery.peak, {
+    gapMs: 300, spacingMs: 300, simulationMs: 11, publicationMs: 235, preparationMs: 8,
+    queuedKiB: 2, skipped: true, decodeMs: 4, framesKeptUp: false, burst: false, held: false,
+  })
+  timing.received(301, .35, state)
+  timing.received(350, .4, state)
+  assert.equal(before.delivery.peak.burst, false)
+  assert.equal(timing.snapshot().delivery.peak.burst, true)
+  timing.received(600, .45, state)
+  timing.received(602, .5, state)
+  timing.received(651, .55, state)
+  timing.received(901, .6, state)
+  timing.received(902, .65, [1, 0, 0, 0, 0, 0])
+  timing.received(903, .7, state)
+  const data = timing.snapshot()
+  assert.equal(data.delivery.gaps, 3)
+  assert.equal(data.delivery.hostGaps, 1)
+  assert.equal(data.delivery.burstGaps, 1)
+  assert.equal(data.delivery.heldGaps, 0)
+  assert.equal(data.delivery.maxDecodeMs, 4)
+  const report = { ...exampleReport(), timing: data }
+  assert.ok(validReport(report))
+  assert.equal(validReport({ ...report, mode: 'solo' }), false)
+  for (const change of [{ samples: 1 }, { gaps: 4 }, { hostGaps: 0 }, { heldGaps: 4 },
+    { burstGaps: 0 }, { peak: null }, { peak: { ...data.delivery.peak, at: 'private' } },
+    { peak: { ...data.delivery.peak, gapMs: 301 } }, { maxDecodeMs: 3 }]) {
+    assert.equal(validReport({ ...report, timing: { ...data, delivery: { ...data.delivery, ...change } } }), false)
+  }
+  timing.reset()
+  assert.equal(timing.snapshot().delivery, undefined)
+})
+
+test('a pause, a missing sample or an invalid field breaks burst correlation', () => {
+  const state = [50, 1, 0, 0, 0, 0]
+  for (const bad of [null, [], [...state, 5], ['private', 0, 0, 0, 0, 0],
+    [1, -1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 2], [60001, 0, 0, 0, 0, 0]]) {
+    const timing = diagnosticTiming()
+    timing.received(0, 0)
+    timing.received(1, .05, bad)
+    assert.equal(timing.snapshot().delivery, undefined)
+    timing.received(253, .10, state)
+    timing.received(254, .15, bad)
+    timing.received(255, .20, state)
+    timing.received(511, .25, state)
+    timing.received(512, .30, state)
+    timing.pause()
+    timing.received(513, .35, state)
+    assert.equal(timing.snapshot().delivery.burstGaps, 0)
+    assert.equal(timing.snapshot().delivery.samples, 4)
+  }
+})
+
 test('a packet does not split a slow render into two apparently quick intervals', () => {
   const timing = diagnosticTiming()
   timing.received(0, 0)
@@ -186,7 +244,11 @@ test('Nested extra fields, invalid counters and arbitrary text are refused', () 
       readyMs: 60000, from: .75, to: 1.25, changeMs: 60000, changePhase: 'firstDraw' }),
   } })
   full.timing = { startupMs: 86400000, rendererMs: 86400000, longestGapMs: 86400000, gaps: 126144000,
-    gapDetail: { over300: 126144000, framesKeptUp: 126144000, smallStep: 126144000 } }
+    gapDetail: { over300: 126144000, framesKeptUp: 126144000, smallStep: 126144000 },
+    delivery: { samples: 126144000, gaps: 126144000, hostGaps: 126144000, burstGaps: 0,
+      heldGaps: 126144000, maxDecodeMs: 60000, peak: { gapMs: 86400000, spacingMs: 60000, simulationMs: 60000,
+        preparationMs: 60000, publicationMs: 60000, decodeMs: 60000, queuedKiB: 60000,
+        skipped: false, held: true, framesKeptUp: true, burst: false } } }
   assert.ok(validReport(full))
   assert.ok(Buffer.byteLength(JSON.stringify(full, null, 2)) <= 24 * 1024)
 })

@@ -98,6 +98,10 @@ sequenceDiagram
 4. [Continuity](../../src/net/continuity.js) checks the previous broadcast token and viewer identity. A missed projection requires a full baseline. The [delivery gateway](../../src/server/delivery-gateway.js) stops state delivery at 256 KiB queued, resumes at 64 KiB or less and terminates a still-blocked connection after five seconds. A single state or welcome above 1 MiB closes the connection. Draining restores current state without replaying missed effects.
 5. The client decodes [packed effects](../../src/net/packed.js), then [reconstructs the view](../../src/net/stream.js). Apply removals before replacements. Preserve the previous state long enough for menu and HUD comparisons. Try [three deliveries in memory](network.md#reconstruct-three-deliveries-without-starting-a-server) to see a reset without using a host.
 
+### Where a state update waited
+
+Compare the client receipt interval with [the host timing record](../design/delivery-timing.md) attached to that same state. The interval between sends belongs to one socket. Simulation and publication counters belong to the room. Preparation includes earlier projections in the same broadcast. A skipped reader can have a long interval even when room work was brief. After reconnect, start timing afresh. Neither absolute timestamps nor a previous socket's queue counters belong in a welcome.
+
 ## What survives a restart?
 
 | Path | Commit boundary | Failure behavior |

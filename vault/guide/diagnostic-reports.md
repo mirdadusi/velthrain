@@ -38,11 +38,30 @@ With an active online session, the [client](../../src/main.js) pairs the local r
 
 | Counter | What it measures |
 | --- | --- |
-| `over300` | Gaps longer than the 300 ms local prediction window. Walking may pause. |
+| `over300` | Gaps longer than the 300 ms movement lease. From 0.37.4, a confirmed walk may still be easing forward. |
 | `framesKeptUp` | No observed frame submission interval or tail through receipt exceeded 100 ms. This can include 10 fps and says nothing about display or GPU completion. |
 | `smallStep` | The reconstructed world advanced by 0 to 100 ms across the gap. A delayed packet followed by a burst can produce this pattern. |
 
 Compare these counts with the frame timeline and host metrics. They cannot identify where a delay originated or show that the player was moving. Earlier reports may lack the entire group. The [validator](../../src/net/diagnostics.js) accepts the older shape and bounds each new count by the total gaps. Only aggregate world update measurements enter the preview and a consented submission. The local profiler, raw timestamps, player positions and commands stay out. Verify both streams with [the browser test](../../tests/diagnostics-browser.mjs).
+
+## Paired delivery intervals
+
+The [gateway](../design/delivery-timing.md) supplies bounded durations on modern state messages. The [browser](../../src/client/delivery-report.js) compares each interval with elapsed time between WebSocket handler entries. No synchronized clock is required. The report includes `timing.delivery` only after a valid pair in continuous visible online play. Loading, opening a panel or hiding the game breaks the comparison. A new play session clears the counters. An older host can still supply the original gap counts.
+
+| Field | How to read it |
+| --- | --- |
+| `samples`, `gaps` | Count paired intervals, then those lasting at least 250 ms on the device. Some client intervals can lack a server sample. |
+| `hostGaps` | Of those gaps, how many also had at least 250 ms between attempts to send the two states to this player. Check the publication wait, simulation, preparation and queue first. |
+| `burstGaps` | Two more states reached the handler within 50 ms of that gap ending, spanning at least 75 ms of server sends. A lone quick follow-up does not qualify. A missing sample or pause cancels the comparison. |
+| `heldGaps` | A submitted frame during the gap reached the [local walking limit](../design/walk-continuity.md) with a live direction. A player standing still can see identical delivery delays with no walking hold. A hold can overlap a burst or a host gap. |
+| `maxDecodeMs` | Longest handler time through reconstructing a measured state, including JSON parsing. Excludes later input reconciliation and drawing. |
+| `peak` | First longest measured client gap, or null until one reaches 250 ms. Its individual fields describe this gap only. |
+
+For the peak, compare `gapMs` with `spacingMs`. The latter ends before the host hands the state to the socket. A large difference with `burst` and `framesKeptUp` suggests queued delivery. This can happen in the transport, proxy or browser. It does not measure round-trip time or identify a provider. Compare `held` with the active frame measurements before adjusting graphics.
+
+When both intervals are long, compare `simulationMs`, `publicationMs`, `preparationMs`, `queuedKiB`, `skipped` and `decodeMs`. Check [host alerts](../design/realm-ops.md#alert-policy) during the same test. Simulation and publication can overlap. A zero queue is a sample before sending and cannot exclude downstream buffering. Rounded zero can mean less than half a millisecond. Durations except the client gap saturate at 60 seconds. A preview is a detached copy. A burst that finishes after opening the panel will not change the report on screen.
+
+Verify [the two clocks](../../tests/diagnostic-report.test.js), [private review output](../../tests/diagnostic-review.test.js) and [browser test](../../tests/delivery-browser.mjs) with disposable data. Keep the 24 KiB allowlist, one-time consent and 14-day expiry. Never attach a raw submission to a public issue or Vaultbench note.
 
 ## Investigating slow menus
 

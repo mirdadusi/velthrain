@@ -1,7 +1,23 @@
 import { advanceWalking } from '../core/sim.js'
 import { isFighter } from '../core/siege.js'
+import { expeditionSpeed } from '../expeditions/expedition-state.js'
 import { controlChannel } from '../net/control-channel.js'
 import { walkable } from '../world/land.js'
+
+// Public updates round both coordinates to millimetres. Allow two
+// millimetres for the combined rounding of the two ends of a step.
+const precision = .002
+function straightSpeed(previous, current, input) {
+  if (!previous || !input) return 0
+  const dt = current.stamp - previous.stamp
+  const x = current.x - previous.x, z = current.z - previous.z
+  // Only consecutive ordinary walking steps qualify. Transfers, hard
+  // corrections, stops and sideways movement retain the usual handling.
+  if (dt <= 0 || dt > .100001 || x * input.x + z * input.z <= 0 ||
+      Math.abs(x * input.z - z * input.x) > precision) return 0
+  const speed = expeditionSpeed(previous, previous.stamp)
+  return x * x + z * z <= (speed * dt + precision) ** 2 ? speed : 0
+}
 
 // A late packet can place the walker ahead of the new projection. Removing
 // that lead in a fixed 85 ms can reverse the camera. Spend at most half the
@@ -40,11 +56,13 @@ function blendPosition(pose, correction, elapsed) {
 // the unacknowledged stick history. Times on this side are monotonic ms.
 export function motionPrediction() {
   let seq = 0, ack = 0, lead = 0, confirmed, base, correction, disabled = false
+  let held = false
   const queue = []
   const pose = {}
   function clear() {
     queue.length = 0
     base = correction = confirmed = undefined
+    held = false
     lead = 0
   }
   function sent(input, now) {
@@ -56,21 +74,35 @@ export function motionPrediction() {
     return id
   }
   function position(now) {
+    held = false
     if (!base || disabled || (!confirmed && !queue.length)) return
     // Freeze the bounded projected position on a stalled link. Falling
     // back to the last received coordinates here would visibly rewind.
-    now = Math.max(base.received, Math.min(now, base.received + 300))
     const {x,z,yaw,stamp,received} = base
-    // Display the acknowledged jump on this same bounded local timeline.
-    Object.assign(pose, {x,z,yaw,time:stamp+Math.max(0, now-received+lead)/1000})
+    const last = queue.at(-1) ?? confirmed
+    const age = Math.max(0, now - received)
+    const first = Math.min(received - lead, queue[0]?.at ?? Infinity)
+    const ease = base.speed > 0 && received - first <= 120
+    const horizon = ease ? 600 : 300
+    // Slow only horizontal replay. Preserve jump timing and the original
+    // 300 ms lease of each stick sample on the unmodified local clock.
+    const elapsed = Math.min(300, age)
+    Object.assign(pose, {x,z,yaw,time:stamp+(elapsed+lead)/1000})
+    // Keep the first 150 ms of replay immediate, including outstanding
+    // lead. Spend the remaining 150 ms of travel slowing to a stop.
+    function clock(at) {
+      if (!ease || at <= first + 150) return at
+      const left = Math.max(0, received + 600 - at) / (received + 450 - first)
+      return first + 300 - 150 * left * left
+    }
     // Once the last input expires, stop sliding the replay window. Moving
     // only its start would undo already displayed steps on a stalled link.
-    const replayEnd = Math.min(now, (queue.at(-1) ?? confirmed).at + 300)
-    let cursor = Math.max(replayEnd - 300, Math.min(received - lead, queue[0]?.at ?? Infinity))
+    const replayEnd = clock(Math.min(received + Math.min(age, horizon), last.at + 300))
+    let cursor = Math.max(replayEnd - 300, first)
     const start = cursor
     function apply(input, until) {
       if (input && (input.x || input.z)) {
-        const end = Math.min(input.at + 300, until)
+        const end = Math.min(clock(input.at + 300), until)
         // Same collision projection and 25 ms substeps used at 20 Hz.
         while (cursor < end) {
           const next = Math.min(cursor + 25, end)
@@ -82,11 +114,12 @@ export function motionPrediction() {
     }
     let previous = confirmed
     for (const command of queue) {
-      apply(previous, Math.min(command.at, now))
+      apply(previous, Math.min(clock(command.at), replayEnd))
       previous = command
     }
     apply(previous, replayEnd)
-    if (correction) blendPosition(pose, correction, now - received)
+    held = age >= horizon && now - last.at <= 300 && !!(last.x || last.z) && (pose.x !== x || pose.z !== z)
+    if (correction) blendPosition(pose, correction, elapsed)
     return pose
   }
   function snapshot(world, id, applied, now) {
@@ -115,23 +148,31 @@ export function motionPrediction() {
         lead += (estimate - lead) * .35
       }
     }
-    const previous = base
+    const previous = base, burst = correction?.burst
     correction = undefined
     base = {id,x,z,yaw,stamp,received:now}
+    base.speed = straightSpeed(previous, base, confirmed)
     if (prior) {
       const next = position(now)
       if (!next) return
       const dx = oldX - next.x, dz = oldZ - next.z
+      const input = queue.at(-1) ?? confirmed
       if (dx * dx + dz * dz < 1) {
-        const duration = settleTime(previous, base, queue.at(-1) ?? confirmed, dx, dz)
+        const duration = settleTime(previous, base, input, dx, dz)
         correction = { x: dx, z: dz, duration }
+      } else if (base.speed && previous.speed && (burst || now - previous.received < 40) &&
+          input.x * dx + input.z * dz < 0 && Math.abs(input.x * dz - input.z * dx) <= precision) {
+        // A queue draining several straight steps in one frame can add up
+        // to more than a metre. Carry only a bounded trailing offset.
+        const scale = Math.min(1, base.speed * .3 / Math.hypot(dx, dz))
+        correction = { x: dx * scale, z: dz * scale, duration: 200, burst: true }
       }
     }
     // Return to the ordinary track once stopped and settled.
     if (!queue.length && confirmed && !confirmed.x && !confirmed.z &&
         (!correction || Math.abs(correction.x)+Math.abs(correction.z)<.001)) confirmed = undefined
   }
-  return {sent, snapshot, position, clear}
+  return { sent, snapshot, position, clear, get held() { return held } }
 }
 
 // Only the opening gesture is speculative. Hold it before release until
@@ -167,6 +208,7 @@ export function onlineInput() {
   let transmit = controlChannel(), paused = false, displayed
   return {
     get paused() { return paused },
+    get held() { return !paused && motion.held },
     notice(message) {
       if (message.savePaused !== true) return false
       paused = true

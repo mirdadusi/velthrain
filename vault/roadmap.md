@@ -103,3 +103,9 @@ The earlier local 200-player run on `30b10a3` passed two hours. The operator sto
 The [save recovery candidate](evidence/save-recovery.md) covers the lone online mage, the 300 ms pause boundary, held input and crowded-room scheduling. Inspect the new per-window timings and qualify one unchanged revision from rehearsal through the two-hour stage and the full day. Never join two parts of an interrupted test.
 
 The [walking and visibility checks](evidence/walking-and-loot.md) cover delayed public and invitation updates, terrain work, ground item deadlines and slower weather. Verify on a physical tablet and MacBook, including a walk with just one connected player. Compare consenting reports on a matching route. Preserve the partial evidence and qualify the new revision separately before release.
+
+### 0.37.4 · Walking and delayed updates
+
+The [next closed-test build](evidence/delivery-0374.md) compares server sends and client arrivals on the same connection. It paces the end of a confirmed walk when updates arrive late. Run the [same test route](../mobile/play/closed-test-feedback.md#28-december-2026--online-walking-in-0374) first on the usual preset. Follow up on physical iPad Pro, Redmi Pad SE and MacBook hardware, including High and Ultra where practical. Compare the number of holds and bursts per active minute, the largest correction a player sees and the preceding frame times. Keep submitted reports private.
+
+Prioritize publication waits or queue pressure when the corresponding host send was late. When regularly sent updates arrive together, compare the same device on two networks and look for browser dispatch delays. Investigate long frame intervals separately. Recheck the 200-player ceiling only after the independent capacity and endurance checks. No change to store rollout or paid resources is planned for this test.

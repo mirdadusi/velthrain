@@ -11,7 +11,7 @@ import { test } from 'node:test'
 import { WebSocket } from 'ws'
 import { attachRooms } from '../src/rooms.js'
 import { admitCitizens, indexCitizens } from '../src/server/citizens.js'
-import { commitProgress, PROGRESS_PAUSE_MS, waitForAdmission } from '../src/server/progress-commit.js'
+import { commitProgress, PROGRESS_PAUSE_MS, SAVE_MS, waitForAdmission } from '../src/server/progress-commit.js'
 import { enterParty, partyStore } from '../src/server/party-store.js'
 
 // Hold one real file during its flush. No sleeps, patched game clock or
@@ -124,7 +124,7 @@ async function fixture(t, publicRealm = false, rosters = false, holdBoth = true)
       if (m.type !== 'state') return
       const potions = m.hero ? m.hero.potions : m.world.players[party.id]?.potions
       const uses = m.events.filter(e => e.id === party.id && e.type === 'potion').length
-      frames.push({ potions, uses, at: performance.now() })
+      frames.push({ potions, uses, at: performance.now(), dt: m.dt })
       if (potions === 2 || uses) changed.resolve('published')
     })
     return {
@@ -258,6 +258,25 @@ test('Registration on one socket survives a short public save without a second r
   await owner.changed
   assert.equal(first.read().potions, 2)
   assert.equal(owner.frames.reduce((total, f) => total + f.uses, 0), 1)
+})
+
+test('the first published public reward measures the actual hold exactly once', { timeout: 10000 }, async t => {
+  const { owner, release } = await fixture(t, true)
+  await owner.paused
+  release(true)
+  await owner.changed
+  await owner.nextTick()
+  assert.ok(owner.frames.find(f => f.uses).dt[2] >= PROGRESS_PAUSE_MS)
+  assert.equal(owner.frames.at(-1).dt[2], 0)
+})
+
+test('a successful retry includes the entire interrupted publication in its timing', { timeout: 10000 }, async t => {
+  const { owner, release } = await fixture(t, true)
+  release(false)
+  await owner.warning
+  await owner.changed
+  // Scheduling the retry uses Date.now while the reported timer is monotonic.
+  assert.ok(owner.frames.find(f => f.uses).dt[2] >= SAVE_MS - 100)
 })
 
 test('A closed roster cannot take a waiting character away from its replacement', { timeout: 10000 }, async t => {

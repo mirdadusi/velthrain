@@ -14,6 +14,8 @@ On a compact connection, a reward or equipment change should carry only the chan
 
 Isolate a slow reader in public and invitation games. Stop sending state at 256 KiB queued. If the queue drains to 64 KiB or less, send a fresh view with the latest processed movement acknowledgement. Never replay skipped attacks or send another player's private rewards. If the queue stays above the recovery threshold for five seconds, disconnect only that reader. Cap each welcome and state at 1 MiB including any acknowledgement. Entry requires a complete welcome on a writable connection.
 
+When a modern public or invitation client receives a delayed update, let it compare the observed gap with the time between its own host sends. Distinguish room simulation, progress publication, preparation and queue pressure. Do not send a timestamp or another player's queue information. Preserve plain legacy messages and drop optional timings before they could exceed the envelope limit.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -36,11 +38,16 @@ Scenario: One slow reader drains while another remains blocked
   Given three compact readers watching the same fight
   When two readers fall behind and one drains after a pickup
   Then one stays current, one gets a private reset and only the stalled reader disconnects
+
+Scenario: A compact reader distinguishes a missed send from a delayed arrival
+  Given a compact socket with a baseline sent at zero
+  When only that socket drains after a delayed publication
+  Then its next state identifies the skipped send and separates room work from queue pressure
 ```
 
 ## Decisions
 
-[Wire format](../design/ADR-003-delivery.md) · [Slow readers](../design/delivery-gateway.md) · [Owner visibility](DD-002-frames.md)
+[Wire format](../design/ADR-003-delivery.md) · [Slow readers](../design/delivery-gateway.md) · [State timing](../design/delivery-timing.md) · [Owner visibility](DD-002-frames.md)
 
 ## Implementation
 

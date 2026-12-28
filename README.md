@@ -4,13 +4,19 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Smoother online walking · 0.37.4
+
+When world updates arrive late, a mage already walking in a steady direction slows gradually. A long interruption can still stop the mage or cause a visible correction. The server decides movement, damage and rewards. The [walking guide](vault/design/walk-continuity.md) explains the distance limit.
+
+[Play the hosted game](https://relax.inspaired.tech/velthrain/). Fully close the app or tab and reopen online. Look for **Game 0.37.4** and revision `CAfkr7K0` in Settings. Keep the existing installation and local data. The [English and Czech test route](mobile/play/closed-test-feedback.md#28-december-2026--online-walking-in-0374) covers walking, stopping and reconnecting. Optional diagnostics now compare the intervals between updates on the server and your device.
+
 ## Steadier graphics on tablets · 0.37.3
 
 Automatic graphics keep your lighting when a short slowdown interrupts a walk. During a longer slowdown the game can reduce weather effects, scene detail and resolution, then work back toward your selected preset. To keep the same detail throughout a fight, turn off **Adaptive resolution** in **Settings**. Use **Low** with adaptive resolution on for a slower tablet.
 
 Unclaimed equipment, potions and scrolls expire after two minutes of world time. Forecasts last longer and roads are clearer. A save delay clears one-time actions and resumes the direction you still hold. See the [walkthrough](vault/evidence/walking-and-loot.md), [save checks](vault/evidence/save-recovery.md) and [graphics comparison](vault/evidence/graphics-0373.md).
 
-[Play the hosted update](https://relax.inspaired.tech/velthrain/). Android closed testers can fully close Velthrain and reopen it online. Keep the existing installation and local data. In Settings, look for **Game 0.37.3** and revision `Cp6X1vMj`. See [the tester walkthrough](mobile/play/closed-test-feedback.md#28-december-2026--adaptive-graphics-in-0373).
+See the [earlier graphics comparison](vault/evidence/graphics-0373.md).
 
 ## Upgrade and accessibility checks · 0.37.2
 

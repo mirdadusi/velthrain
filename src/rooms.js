@@ -123,7 +123,7 @@ function checkDuel(room, peer, input) {
 }
 
 function tick(room, now, steps, ops) {
-  const start = ops?.simulation ? performance.now() : 0
+  const start = performance.now()
   const trace = ops?.trace
   trace?.beginRoom(start)
   const inputs = Object.create(null)
@@ -144,7 +144,9 @@ function tick(room, now, steps, ops) {
     trace?.phase('eventsMs')
   }
   // Keep the reward checkpoint out of both room timings.
-  ops?.simulation?.(performance.now() - start)
+  const elapsed = performance.now() - start
+  room.simulationMs = (room.simulationMs ?? 0) + elapsed
+  ops?.simulation?.(elapsed)
   return events
 }
 
@@ -212,6 +214,9 @@ function broadcast(room, events, ops) {
     }
     if (peer.friendsPending) retryFriends(peer)
   }
+  // Crowded rooms can combine several ticks into one publication. Only
+  // reset here, once every recipient had a chance to see the same totals.
+  room.simulationMs = room.publicationMs = 0
   ops?.broadcast?.(performance.now() - start)
 }
 
@@ -294,6 +299,9 @@ export function attachRooms(
     const settled = (committed, error, pending) => {
       room.nextSave = Date.now() + SAVE_MS
       if (!committed) {
+        // A retry is still the same unpublished reward. Keep the start of
+        // the first attempt so the next state also accounts for the wait.
+        if (room.members.size) room.publicationBlockedAt ??= pending.started
         saveFailed(room, error ?? Error('Gameplay write superseded'))
         announcePause(room, pending)
         return
@@ -313,7 +321,10 @@ export function attachRooms(
         room.nextSave = Date.now() + 150
       }
       if (!room.members.size) return
-      if (room === realm) ops?.publication?.(performance.now() - pending.started)
+      const released = performance.now()
+      room.publicationMs = (room.publicationMs ?? 0) + (released - (room.publicationBlockedAt ?? pending.started))
+      room.publicationBlockedAt = undefined
+      if (room === realm) ops?.publication?.(released - pending.started)
       if (!pending.paused) room.debt = Math.min(4, (room.debt || 0) + pending.steps)
       if (!steps || pending.paused || pending.advanced) {
         checkTrades(room)
@@ -713,6 +724,8 @@ export function attachRooms(
       if (!room.members.size) {
         room.pending = null
         room.pendingSteps = 0
+        room.simulationMs = room.publicationMs = 0
+        room.publicationBlockedAt = undefined
         room.lastBroadcastAt = undefined
       }
       if (progressPending(room)) {

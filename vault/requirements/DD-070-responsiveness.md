@@ -10,6 +10,10 @@ status: active
 
 A player should see an immediate response to movement and casting. The host still decides which actions succeed. The device must respond to sustained or recurring frame stalls.
 
+Ease a confirmed, continuously held walk when updates arrive late. Limit the distance shown without confirmation. Stop predicting on release, collision, expiry or an explicit save pause. Reconcile a burst in order. Never extend the host input lease, anticipate damage or collect an item from a projected pose.
+
+Compare gaps between server sends with gaps at the browser. Count long gaps where the walk reached its limit separately from slow frames. Keep one bounded breakdown of the longest paired gap, even if a later burst finishes after the preview opens. Do not retain coordinates, clocks, input history or packet contents. Accept reports and state messages from the prior version.
+
 When a player reviews a freeze, show which measured work preceded the gap. Limit the optional report to eight recent freezes and bounded graphics timings. Keep it independent of the local profiling session. Preserve consent, existing reports, the 24 KiB upload limit and the exclusion of device identity, game content and absolute timestamps.
 
 On an explicit save pause, hold the last displayed position and stop sending gameplay input. Drop pending movement history, spell gestures and unsent actions. Accept direction changes and releases while waiting. The next authoritative state resumes held movement immediately with a new sequence number. Keep old taps, jumps, auto-casts and purchases cancelled. Other notices and delayed packets alone must leave input active.
@@ -39,6 +43,11 @@ Scenario: Distinguish delayed updates from an interrupted game loop
   When the game submits frames throughout only the first gap
   Then the optional report distinguishes the gaps without recording player input
 
+Scenario: Separate host pacing from a burst of delayed states
+  Given a walking mage waiting for a normally paced server
+  When three states arrive together after the walk reaches its limit
+  Then the longest paired gap shows the hold and burst without a server send stall
+
 Scenario: Locate a graphics change around a freeze
   Given a graphics change and a shader submission during active play
   When the next frame arrives after a long pause and draws quickly
@@ -67,6 +76,8 @@ Scenario: Two ice spikes overlap the mage near Veilfall
 
 ## Decisions
 
+[Pacing a walk](../design/walk-continuity.md), [server timings](../design/delivery-timing.md) and [reading the paired intervals](../guide/diagnostic-reports.md#paired-delivery-intervals) describe the two clocks, player-visible limits and exceptions.
+
 [Frame attribution](../design/sustained-play.md#measuring-a-freeze) and the [operator guide](../guide/diagnostic-reports.md#reading-a-freeze) describe the difference between submission time, shader readiness and a frame gap. The [buffer tests](../../tests/diagnostic-buffer.test.js) check the timing boundary and the [payload tests](../../tests/diagnostic-report.test.js) check privacy and size.
 
 [Resuming after a save](../design/sustained-play.md#resuming-after-a-save) explains why an explicit pause and a delayed update require different treatment. [DD-075](DD-075-progress.md) covers the host's decision to withhold progress.
@@ -81,11 +92,15 @@ Scenario: Two ice spikes overlap the mage near Veilfall
 
 ## Implementation
 
+[State handler](../../src/main.js) · [Paired updates](../../src/client/delivery-report.js) · [Diagnostic allowlist](../../src/net/diagnostics.js)
+
 [Signature batching](../../src/render/spells/ritual-fx.js) · [Storm](../../src/render/spells/sorcery.js) · [Particle motion](../../src/render/spells/spray.js)
 
 [Controls](../../src/client/controls.js) · [Local prediction](../../src/client/prediction.js) · [Server input](../../src/server/realm-input.js) · [Frame controller](../../src/client/mobile-runtime.js)
 
 ## Verification
+
+[Browser jitter and interruption test](../../tests/delivery-browser.mjs) · [Gap assertions](../../tests/response-steps.js) · [Release measurements](../evidence/delivery-0374.md)
 
 [Keyboard, stick, goal and spell cancellation](../../tests/controls-input.test.js) · [Prediction and sequence recovery](../../tests/responsiveness.test.js)
 

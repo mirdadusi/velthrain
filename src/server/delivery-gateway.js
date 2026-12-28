@@ -18,7 +18,7 @@ function forgetView(peer) {
   peer.riding = false
 }
 
-// One monotonic timestamp per broadcast. Check before projecting this peer.
+// One monotonic timestamp per broadcast for the admission check.
 // Hysteresis prevents a train of large reset packets on a congested link.
 export function canDeliver(peer, now, ops) {
   const { ws } = peer
@@ -27,6 +27,7 @@ export function canDeliver(peer, now, ops) {
     if (peer.blockedSince === undefined) {
       if (bytes < MAX_BUFFER) return true
       peer.blockedSince = now
+      peer.skippedState = true
       forgetView(peer)
     } else if (bytes <= RESUME_BUFFER) {
       peer.blockedSince = undefined
@@ -43,10 +44,10 @@ export function canDeliver(peer, now, ops) {
 
 // UTF-8 needs at most three bytes per UTF-16 code unit. Only exceptionally
 // large frames need an exact byte count in addition to the transport's own.
-function sendEnvelope(peer, text, options, ops) {
+function sendEnvelope(peer, text, options, ops, queued) {
   const { ws } = peer
   const oversized = text.length * 3 > MAX_ENVELOPE && Buffer.byteLength(text) > MAX_ENVELOPE
-  ops?.delivery(ws.bufferedAmount, oversized)
+  ops?.delivery(queued, oversized)
   if (oversized) {
     forgetView(peer)
     ws.close(1009, 'State exceeds delivery limit')
@@ -56,9 +57,34 @@ function sendEnvelope(peer, text, options, ops) {
   return true
 }
 
+const millis = n => Math.min(60000, Math.max(0, Math.round(n)))
+
+// Only durations leave the host. Include time spent preparing earlier peers,
+// never their private queues. The interval ends just before this send.
+function stateTiming(peer, now, queued) {
+  const room = peer.room
+  const spacing = millis(now - (peer.lastStateAt ?? now))
+  const simulation = millis(room.simulationMs ?? 0)
+  const publication = millis(room.publicationMs ?? 0)
+  const preparation = millis(now - room.lastBroadcastAt)
+  return '"dt":[' + spacing + ',' + simulation + ',' + publication + ',' + preparation + ',' +
+    Math.min(60000, Math.ceil(queued / 1024)) + ',' + (peer.skippedState ? 1 : 0) + '],'
+}
+
 // Call synchronously after admission. The gateway holds no retry queue.
-export function sendState(peer, packet, ops) {
-  return sendEnvelope(peer, withAck(peer, packet), peer.stream === 2 ? uncompressed : undefined, ops)
+export function sendState(peer, packet, ops, now = performance.now()) {
+  const queued = peer.ws.bufferedAmount
+  const modern = peer.stream === 2 || peer.partyStream === 3
+  // Keep the 1 MiB boundary for the payload itself. The 64-byte reserve
+  // covers both the optional header and the largest safe acknowledgement.
+  const timing = modern && peer.room?.lastBroadcastAt != null && packet.length * 3 + 64 <= MAX_ENVELOPE
+    ? stateTiming(peer, now, queued) : ''
+  const sent = sendEnvelope(peer, withAck(peer, packet, timing), peer.stream === 2 ? uncompressed : undefined, ops, queued)
+  if (sent && modern) {
+    peer.lastStateAt = now
+    peer.skippedState = false
+  }
+  return sent
 }
 
 // A welcome carries the client's identity. No subsequent state can replace it.

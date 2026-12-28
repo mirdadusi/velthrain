@@ -11,7 +11,7 @@ status: active
 
 The [room host](../../src/rooms.js) previously resumed delivery as soon as the queue fell one byte below 256 KiB. Sending a fresh view at that point could immediately block the connection again. A client that never drained could keep its place indefinitely while answering heartbeats.
 
-The [gateway](../../src/server/delivery-gateway.js) checks each socket before constructing its view. The host samples the monotonic clock once per broadcast. It continues serving writable peers in the same pass. No timer, retry list or unsent frame belongs to the gateway.
+The [gateway](../../src/server/delivery-gateway.js) checks each socket before constructing its view. The host samples the same monotonic time for every admission check within a broadcast. It continues serving writable peers in the same pass. It samples the clock again just before each [timed state](delivery-timing.md) goes to the socket. No timer, retry list or unsent frame belongs to the gateway.
 
 | Reader | Decision |
 | --- | --- |

@@ -114,6 +114,22 @@ function show(row) {
     gapDetail.over300 + ' gaps >300 ms', gapDetail.framesKeptUp + ' with frame intervals ≤100 ms',
     gapDetail.smallStep + ' with world advance ≤100 ms',
   ].join(' · '))
+  const d = row.report.timing.delivery
+  if (d) {
+    console.log([
+      d.samples + ' paired intervals', d.gaps + ' paired gaps ≥250 ms', d.hostGaps + ' with late sends',
+      d.burstGaps + ' followed by a burst', d.heldGaps + ' at the walking limit',
+      'peak decode ' + d.maxDecodeMs + ' ms',
+    ].join(' · '))
+    const p = d.peak
+    if (p) console.log([
+      'Longest paired gap ' + p.gapMs + ' ms', 'send interval ' + p.spacingMs + ' ms',
+      'simulation ' + p.simulationMs + ' ms', 'publication wait ' + p.publicationMs + ' ms',
+      'preparation ' + p.preparationMs + ' ms', 'queue ' + p.queuedKiB + ' KiB', 'skipped ' + p.skipped,
+      'decode ' + p.decodeMs + ' ms', 'frames kept up ' + p.framesKeptUp,
+      'walk held ' + p.held, 'burst ' + p.burst,
+    ].join(' · '))
+  }
   const graphics = row.report.session?.rendering
   if (graphics) {
     console.log([

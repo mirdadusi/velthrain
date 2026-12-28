@@ -1442,6 +1442,7 @@ function listen(ws, url, citizen, deadline) {
   let ticket
   ws.onmessage = (e) => {
     if (socket !== ws) return
+    const dispatched = performance.now()
     const m = JSON.parse(e.data)
     if (m.type === 'market') return market.receive(m)
     if (m.type === 'accountDeleted') return deleted(state.accountName || self()?.name)
@@ -1489,7 +1490,7 @@ function listen(ws, url, citizen, deadline) {
       play(m.world, m.id, m.code)
     }
     if (m.type === 'state') {
-      const received = state.loading || document.hidden || state.panel ? undefined : performance.now()
+      const received = state.loading || document.hidden || state.panel ? undefined : dispatched
       const prev = self(),
         before = state.world
       decodeEffects(m)
@@ -1498,7 +1499,7 @@ function listen(ws, url, citizen, deadline) {
       // public realm and invitation parties, including sparse field updates.
       if (received === undefined) timing.pause()
       else {
-        timing.received(received, m.world.time)
+        timing.received(received, m.world.time, m.dt, performance.now() - received)
         if (profile.running) profile.received(received)
       }
       state.world = m.world
@@ -2324,7 +2325,7 @@ function frame(now) {
   }
   if (!state.panel) {
     const finished = performance.now()
-    if (online()) timing.rendered(finished)
+    if (online()) timing.rendered(finished, sessionInput.held)
     sample?.finish(finished)
     performanceReport.submitted(finished - began, state.view.renderInfo,
       drawingBuffer.width, drawingBuffer.height, weatherQuality(graphics), renderMs)

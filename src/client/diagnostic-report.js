@@ -1,5 +1,6 @@
 import { clientBuild } from './mobile-runtime.js'
 import { weatherQuality } from '../render/frame-budget.js'
+import { deliveryReport } from './delivery-report.js'
 
 const duration = value => Math.min(86400000, Math.max(0, Math.round(value)))
 const percentile = value => value === '≥1023' ? 1023 : value
@@ -7,25 +8,33 @@ const percentile = value => value === '≥1023' ? 1023 : value
 // Aggregate receipt times only. The game loop can delay dispatch, so these
 // gaps describe what the client saw and are never presented as network RTT.
 export function diagnosticTiming() {
+  const delivery = deliveryReport()
   let startupMs = 0, rendererMs = 0, last, longestGapMs = 0, gaps = 0
   let world, lastFrame, slowFrame, gapDetail
   return {
     ready(ms) { startupMs = duration(ms) },
     prepared(ms) { rendererMs = duration(ms) },
-    pause() { last = lastFrame = undefined },
+    pause() {
+      last = lastFrame = undefined
+      delivery.pause()
+    },
     reset() {
       last = lastFrame = undefined
       gapDetail = undefined
+      delivery.reset()
       longestGapMs = gaps = 0
     },
-    rendered(now) {
+    rendered(now, atLimit) {
       if (last === undefined) return
+      delivery.rendered(atLimit)
       if (now - lastFrame > 100) slowFrame = true
       lastFrame = now
     },
-    received(now, stamp) {
+    received(now, stamp, dt, decodeMs) {
       if (last !== undefined) {
         const gap = now - last
+        const keptUp = !slowFrame && now - lastFrame <= 100
+        delivery.receive(now, gap, dt, decodeMs, keptUp)
         longestGapMs = Math.max(longestGapMs, duration(gap))
         if (gap >= 250) {
           gaps++
@@ -33,7 +42,7 @@ export function diagnosticTiming() {
           if (Number.isFinite(stamp) && Number.isFinite(world)) {
             gapDetail ??= { over300: 0, framesKeptUp: 0, smallStep: 0 }
             if (gap > 300) gapDetail.over300++
-            if (!slowFrame && now - lastFrame <= 100) gapDetail.framesKeptUp++
+            if (keptUp) gapDetail.framesKeptUp++
             if (stamp >= world && stamp - world <= .100001) gapDetail.smallStep++
           }
         }
@@ -46,6 +55,8 @@ export function diagnosticTiming() {
     snapshot() {
       const result = { startupMs, rendererMs, longestGapMs, gaps }
       if (gapDetail) result.gapDetail = { ...gapDetail }
+      const paired = delivery.snapshot()
+      if (paired) result.delivery = paired
       return result
     },
   }

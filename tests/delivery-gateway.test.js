@@ -7,6 +7,45 @@ import { partyBroadcast } from '../src/net/party-stream.js'
 import { canDeliver, sendState, sendWelcome } from '../src/server/delivery-gateway.js'
 import { receiver } from './gateway-steps.js'
 
+test('only modern streams carry bounded state timings, with no change to legacy or full envelopes', () => {
+  const state = '{"type":"state","events":[]}'
+  for (const format of [{ stream: 1 }, { stream: 2 }, { partyStream: 3 }, {}]) {
+    const room = { lastBroadcastAt: 0, publicationMs: 61000, simulationMs: 62000 }
+    const peer = { ...receiver('timed'), ...format, room }
+    sendState(peer, state, undefined, 0)
+    sendState(peer, state, undefined, 62000)
+    const { dt, ...unchanged } = peer.ws.messages.at(-1)
+    if (peer.stream === 2 || peer.partyStream === 3)
+      assert.deepEqual(dt, [60000, 60000, 60000, 60000, 0, 0])
+    else assert.equal(dt, undefined)
+    assert.deepEqual(unchanged, JSON.parse(state))
+  }
+  const peer = { ...receiver('heavy'), stream: 2, room: { lastBroadcastAt: 0 } }
+  const large = '{"v":"' + 'ř'.repeat((1024 * 1024 - 8) / 2) + '"}'
+  assert.ok(sendState(peer, large, undefined, 123))
+  assert.equal(peer.ws.messages[0].dt, undefined)
+  sendState(peer, state, undefined, 173)
+  assert.equal(peer.ws.messages[1].dt[0], 50)
+})
+
+test('a normal timing field costs 20 bytes, even with an acknowledgement', () => {
+  const peer = { ...receiver('owner'), stream: 2, ack: Number.MAX_SAFE_INTEGER, room: { lastBroadcastAt: 0 } }
+  const state = '{"type":"state","events":[]}'
+  const legacy = '{"ack":' + peer.ack + ',' + state.slice(1)
+  let packet
+  peer.ws.send = text => { packet = text }
+  sendState(peer, state, undefined, 0)
+  peer.room.lastBroadcastAt = 50
+  sendState(peer, state, undefined, 50)
+  assert.equal(Buffer.byteLength(packet) - Buffer.byteLength(legacy), 20)
+  const { dt, ...rest } = JSON.parse(packet)
+  assert.deepEqual(dt, [50, 0, 0, 0, 0, 0])
+  assert.deepEqual(rest, JSON.parse(legacy))
+  peer.room.simulationMs = peer.room.publicationMs = peer.ws.bufferedAmount = 1e9
+  sendState(peer, state, undefined, 1e9)
+  assert.ok(Buffer.byteLength(packet) - Buffer.byteLength(state) <= 64)
+})
+
 test('pressure clears private caches and follows two thresholds on a monotonic clock', () => {
   const peer = receiver('watcher')
   Object.assign(peer, {

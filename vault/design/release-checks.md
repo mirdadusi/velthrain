@@ -53,9 +53,9 @@ A check compares both digests, the version, entry and Node runtime. Repeat after
 
 ## Rehearse switching versions
 
-The [recovery drill](../../tests/recovery-drill.test.js) needs the pinned Git objects for 0.35.0, 0.36.0, 0.37.1 and 0.37.2. A shallow checkout can still run the normal current-version crash test. Treat unavailable baselines as missing coverage.
+The [recovery drill](../../tests/recovery-drill.test.js) needs the pinned Git objects for 0.35.0, 0.36.0, 0.37.1, 0.37.2 and 0.37.3. A shallow checkout can still run the normal current-version crash test. Treat unavailable baselines as missing coverage.
 
-For the [browser rehearsal](../../tests/release-browser.mjs), use the exact trusted source recorded in the [0.37.2 rollout](../evidence/qualification-0372.md#hosted-update-for-closed-testers) or the [0.36.0 rollout](../evidence/reliability-0360.md#live-rollout). The script executes that checkout's game and host. Never supply an untrusted build. This example reuses the installed modules and removes only its private temporary tree.
+For the [browser rehearsal](../../tests/release-browser.mjs), use the exact trusted source recorded in the [0.37.3 rollout](../evidence/graphics-0373.md#hosted-update), the [0.37.2 rollout](../evidence/qualification-0372.md#hosted-update-for-closed-testers) or the [0.36.0 rollout](../evidence/reliability-0360.md#live-rollout). The script executes that checkout's game and host. Never supply an untrusted build. This example reuses the installed modules and removes only its private temporary tree.
 
 ```sh
 (
@@ -63,7 +63,7 @@ For the [browser rehearsal](../../tests/release-browser.mjs), use the exact trus
   umask 077
   old=$(mktemp -d)
   trap 'rm -rf "$old"' EXIT
-  git archive e51c361227c164b1a25e3e325b62332983b64db0 | tar -xf - -C "$old"
+  git archive 164cd0efcf50856da69ccf7076564e67fe25e057 | tar -xf - -C "$old"
   ln -s "$PWD/node_modules" "$old/node_modules"
   (cd "$old" && npm run build)
   node tests/release-browser.mjs "$old"

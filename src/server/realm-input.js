@@ -42,7 +42,9 @@ export function inputForStep(peer, now) {
   return input
 }
 
-// Keep acknowledgements out of shared world rows and other players' packets.
-export function withAck(peer, packet) {
-  return peer.ack === undefined ? packet : '{"ack":' + peer.ack + ',' + packet.slice(1)
+// Prefix both per-recipient fields in one pass over the shared packet.
+export function withAck(peer, packet, timing = '') {
+  if (peer.ack === undefined && !timing) return packet
+  const ack = peer.ack === undefined ? '' : '"ack":' + peer.ack + ','
+  return '{' + ack + timing + packet.slice(1)
 }

@@ -16,6 +16,34 @@ export function receiver(id) {
 }
 
 export const gatewaySteps = {
+  'a compact socket with a baseline sent at zero'(c) {
+    c.room = { lastBroadcastAt: 0 }
+    c.state = '{"type":"state","events":[]}'
+    c.peer = { ...receiver('owner'), stream: 2, room: c.room }
+    c.other = { ...receiver('friend'), stream: 2, room: c.room }
+    for (const peer of [c.peer, c.other]) sendState(peer, c.state, undefined, 0)
+  },
+  'only that socket drains after a delayed publication'(c) {
+    c.peer.ws.bufferedAmount = 256 * 1024
+    c.room.lastBroadcastAt = 50
+    assert.equal(canDeliver(c.peer, 50), false)
+    sendState(c.other, c.state, undefined, 50)
+    c.peer.ws.bufferedAmount = 1025
+    c.peer.ack = 8
+    Object.assign(c.room, { lastBroadcastAt: 450, simulationMs: 3.2, publicationMs: 350.8 })
+    for (const peer of [c.peer, c.other]) {
+      assert.equal(canDeliver(peer, 450), true)
+      sendState(peer, c.state, undefined, 456)
+    }
+  },
+  'its next state identifies the skipped send and separates room work from queue pressure'(c) {
+    const [baseline, resumed] = c.peer.ws.messages
+    assert.deepEqual(baseline.dt, [0, 0, 0, 0, 0, 0])
+    assert.deepEqual(resumed, { type: 'state', events: [], ack: 8, dt: [456, 3, 351, 6, 2, 1] })
+    assert.deepEqual(c.other.ws.messages.at(-1), { type: 'state', events: [], dt: [406, 3, 351, 6, 0, 0] })
+    sendState(c.peer, c.state, undefined, 458)
+    assert.equal(c.peer.ws.messages.at(-1).dt[5], 0)
+  },
   'three compact readers watching the same fight'(c) {
     const world = createWorld()
     world.publicRealm = true

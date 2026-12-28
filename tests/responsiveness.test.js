@@ -132,13 +132,13 @@ test('a released stick stays idle after a prolonged save and a new connection st
 
 // One walker, filtered 30 Hz inputs, 20 Hz host, 10 or 20 Hz snapshots. Delay
 // a packet, then deliver the following packets in order.
-function delayedWalk(gap, stick, origin = { x: 0, z: 0 }, delayed = 4, interval = 100) {
+function delayedWalk(gap, stick, origin = { x: 0, z: 0 }, delayed = 4, interval = 100, spacing = 25) {
   const motion = motionPrediction(), send = controlChannel()
   const peer = { input: {}, actions: [] }, player = { ...origin }
   const pending = [], frames = []
   let delivery = 0
   motion.snapshot(scene(0, player.x, { z: player.z }), 'me', 0, 0)
-  for (let ms = 0; ms <= 750; ms++) {
+  for (let ms = 0; ms <= 900 + 2 * gap; ms++) {
     if (ms % 33 === 0) {
       const input = { ...stick, cast: -1 }
       if (send(input, ms)) acceptInput(peer, { ...input, seq: motion.sent(input, ms) }, ms)
@@ -148,11 +148,11 @@ function delayedWalk(gap, stick, origin = { x: 0, z: 0 }, delayed = 4, interval 
       advanceWalking(player, input, .025, (ms - 25) / 1000)
       advanceWalking(player, input, .025, ms / 1000)
       if (ms % interval === 0) {
-        delivery = ms === delayed * interval ? delivery + gap : Math.max(ms, delivery + 25)
+        delivery = ms === delayed * interval ? delivery + gap : Math.max(ms, delivery + spacing)
         pending.push({ at: delivery, world: scene(ms / 1000, player.x, { z: player.z }), ack: peer.ack })
       }
     }
-    if (pending[0]?.at === ms) {
+    while (pending[0]?.at === ms) {
       const { world, ack } = pending.shift()
       motion.snapshot(world, 'me', ack, ms)
     }
@@ -174,23 +174,82 @@ test('one walking mage keeps moving forward across delayed snapshots and ordered
   }
 })
 
-test('a 330 ms delivery gap holds the last bounded projection until the host resumes', () => {
-  const frames = delayedWalk(330, { x: 1, z: 0 })
-  assert.ok(frames[60].x > frames[55].x)
-  assert.deepEqual(frames[61], frames[60])
-  assert.deepEqual(frames[62], frames[60])
-  assert.ok(frames[70].x > frames[60].x)
+test('a confirmed walk spends the same travel over longer gaps and absorbs ordered bursts', () => {
+  for (const interval of [50, 100]) for (const spacing of [0, 5, 25]) {
+    for (const gap of [330, 450, 600, 1104]) {
+      const origin = { x: -5, z: 6 }
+      const frames = delayedWalk(gap, { x: 1, z: 0 }, origin, 300 / interval + 1, interval, spacing)
+      const steps = frames.slice(1).map((p, i) => p.x - frames[i].x)
+      const where = `gap ${gap} ms, spacing ${spacing} ms, interval ${interval} ms`
+      assert.ok(steps.every(dx => dx >= -1e-8), where)
+      assert.ok(steps.slice(30, Math.min(90, 30 + Math.floor(gap / 10) - 1)).every(dx => dx > 0), where)
+      // The first 300 ms of travel were confirmed. Speculate at most 300 ms more.
+      assert.ok(frames[30 + Math.ceil(gap / 10) - 1].x <= origin.x + .6 * 5.8 + 1e-8, where)
+      if (gap === 1104) assert.deepEqual(frames[90], frames[140])
+      // An entire 1.1 second backlog can arrive synchronously. Accept
+      // the outstanding distance beyond the bounded correction.
+      assert.ok(Math.max(...steps) < (gap <= 450 ? .25 : gap === 600 ? .35 : 3.5), where)
+    }
+  }
+})
+
+test('a gap hold requires live direction at the limit and ends on receipt, release or save pause', () => {
+  for (const end of ['receipt', 'release', 'pause', 'expire']) {
+    const s = onlineInput(), east = { x: 1, z: 0, cast: -1 }
+    s.snapshot(scene(), 'me', 0, [], 0)
+    const { seq } = s.packet(east, 0)
+    s.snapshot(scene(.05, .29), 'me', seq, [], 50)
+    for (let t = 165; t < 650; t += 165) s.packet(east, t)
+    s.position(640)
+    assert.equal(s.held, false)
+    const edge = s.position(650).x
+    assert.ok(Math.abs(edge - 5.8 * .35) < 1e-6)
+    assert.equal(s.held, true)
+    if (end === 'receipt') s.snapshot(scene(.1, .58), 'me', seq, [], 700)
+    if (end === 'release') s.packet({ ...east, x: 0 }, 670)
+    if (end === 'pause') s.notice({ savePaused: true })
+    s.position(end === 'expire' ? 805 : 701)
+    assert.equal(s.held, false)
+  }
+})
+
+test('during a gap a fresh release stops travel, a turn reverses and jump time stays bounded', () => {
+  for (const x of [0, -1]) {
+    const m = motionPrediction()
+    m.snapshot(scene(), 'me', 0, 0)
+    const seq = m.sent({ x: 1 }, 0)
+    m.snapshot(scene(.05, .29, { leap: 0 }), 'me', seq, 50)
+    for (const t of [165, 330]) m.sent({ x: 1 }, t)
+    const before = m.position(385).x
+    m.sent({ x }, 385)
+    const after = m.position(500).x
+    if (x === 0) assert.equal(after, before)
+    else assert.ok(after < before)
+    assert.equal(m.position(1000).time, .35)
+  }
+})
+
+test('millimetre-quantized diagonal updates still confirm the walk', () => {
+  const m = motionPrediction(), stick = { x: .6, z: .8 }
+  m.snapshot(scene(), 'me', 0, 0)
+  const seq = m.sent(stick, 0)
+  m.snapshot(scene(.05, .174, { z: .233 }), 'me', seq, 50)
+  for (const t of [165, 330, 495]) m.sent(stick, t)
+  const before = m.position(385).x
+  assert.ok(m.position(500).x > before)
 })
 
 test('a late walking correction cannot push the displayed mage into a Rookhaven wall', () => {
   const wall = contactRoute().find(item => item.type === 'house')
   const limit = wall.z - wall.r - actorRadius
-  const frames = delayedWalk(250, { x: 0, z: 1 }, { x: wall.x, z: limit - 3.2 })
-  for (const pose of frames) {
-    assert.ok(walkable(pose.x, pose.z))
-    assert.ok(pose.z <= limit)
+  for (const gap of [250, 450, 1104]) {
+    const frames = delayedWalk(gap, { x: 0, z: 1 }, { x: wall.x, z: limit - 3.2 })
+    for (const pose of frames) {
+      assert.ok(walkable(pose.x, pose.z))
+      assert.ok(pose.z <= limit)
+    }
+    assert.ok(Math.abs(frames.at(-1).z - limit) < .001)
   }
-  assert.ok(Math.abs(frames.at(-1).z - limit) < .001)
 })
 
 test('after a delayed acknowledgement a turn or release settles and a stale link stays bounded', () => {

@@ -6,6 +6,25 @@ import { frameReport } from '../src/client/frame-report.js'
 import { acceptInput, inputForStep } from '../src/server/realm-input.js'
 
 export const responseSteps = {
+  'a walking mage waiting for a normally paced server'(c) {
+    c.clock = diagnosticTiming()
+    c.clock.received(0, 0)
+    for (let t = 16; t < 1104; t += 16) c.clock.rendered(t, t >= 600)
+  },
+  'three states arrive together after the walk reaches its limit'(c) {
+    for (const i of [1, 2, 3]) c.clock.received(1103 + i, .05 * i, [50, 2, 0, 1, 0, 0], 1)
+  },
+  'the longest paired gap shows the hold and burst without a server send stall'(c) {
+    const d = c.clock.snapshot().delivery
+    assert.equal(d.samples, 3)
+    assert.equal(d.gaps, 1)
+    assert.equal(d.hostGaps, 0)
+    assert.equal(d.heldGaps, 1)
+    assert.equal(d.burstGaps, 1)
+    assert.equal(d.peak.gapMs, 1104)
+    assert.equal(d.peak.spacingMs, 50)
+    assert.ok(d.peak.held && d.peak.burst && d.peak.framesKeptUp)
+  },
   'a graphics change and a shader submission during active play'(c) {
     c.frames = frameReport()
     c.frames.sample(200, true)
