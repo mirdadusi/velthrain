@@ -1,4 +1,5 @@
 import { validAction } from '../core/sim.js'
+import { rivalId } from '../core/open-combat.js'
 
 const finite = (n) => (Number.isFinite(n) ? n : 0)
 
@@ -15,6 +16,11 @@ export function acceptInput(peer, data, now = Date.now()) {
   // Keep the aim from the actual press. A neutral packet can arrive between
   // a quick tap at 30 Hz and the next simulation update at 20 Hz.
   if (Number.isInteger(data.cast) && data.cast >= 0 && data.cast < 5) {
+    // Keep an explicit player target paired with this press only. Never
+    // convert malformed hostile input into a normal auto-aimed spell.
+    if (data.rival == null) delete peer.input.rival
+    else if (rivalId(data.rival)) peer.input.rival = data.rival
+    else return
     peer.pendingCast = data.cast
     peer.input.auto = data.auto === true || !Number.isFinite(data.ax) || !Number.isFinite(data.az)
     peer.input.ax = finite(data.ax)
@@ -37,6 +43,7 @@ export function inputForStep(peer, now) {
   else if (input.jump) delete input.jump
   peer.pendingJump = false
   input.cast = peer.pendingCast ?? -1
+  if (input.cast < 0 && input.rival) delete input.rival
   peer.pendingCast = undefined
   input.action = actions.length ? actions.shift() : undefined
   return input

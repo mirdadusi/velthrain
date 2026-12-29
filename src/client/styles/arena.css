@@ -1,3 +1,11 @@
+#panel .rivalChoice {
+  border-color: #b57968;
+  color: #ffceb7;
+  min-height: 44px;
+}
+#quest[data-do="clearRival"] #questTitle {
+  color: #ffb096;
+}
 #leap {
   position: absolute;
   right: var(--edge);

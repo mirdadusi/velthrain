@@ -1,3 +1,5 @@
+import { marchAt } from './marches.js'
+import { districts, districtAtX } from './boroughs.js'
 import { othrysZone, starfallAt } from '../expeditions/othrys/othrys-plan.js'
 import { mirethZone } from '../expeditions/mireth/mireth-plan.js'
 import { mirethAir } from '../expeditions/mireth/mireth-air.js'
@@ -58,7 +60,40 @@ function snowLine(p) {
   return u * u * (3 - 2 * u)
 }
 
+// Interpolate the four neighbouring skies over the final 80 metres of
+// each province. Renormalise at a headland with one or more missing cells.
+// Sampling the ward, rather than a second road position, ends the lookup.
+function borderWeather(w, room, dx, dz) {
+  const east = ease(Math.max(0,(Math.abs(dx)-room.halfWidth+80)/160))
+  const south = ease(Math.max(0,(Math.abs(dz)-room.halfDepth+80)/160))
+  let total = 0, dominant = 0, primary
+  const mix = {}, sky = { intensity:0, flash:0, eclipse:0, spores:0 }
+  for (let i=0;i<4;i++) {
+    const share = (i&1 ? east : 1-east)*(i&2 ? south : 1-south)
+    if (!share) continue
+    const here = marchAt(room.cx+(i&1 ? Math.sign(dx)*room.halfWidth*2 : 0),room.cz+(i&2 ? Math.sign(dz)*room.halfDepth*2 : 0))
+    if (!here || here.island) continue
+    const air = climate(w,districts[here.index*4])
+    if (share > dominant) { dominant = share; primary = air }
+    for (const key in sky) sky[key] += (air[key] ?? 0)*share
+    for (const k in skyNames) mix[k] = (mix[k] ?? 0) + weatherAmount(air,k)*share
+    total += share
+  }
+  if (dominant === total) return primary
+  for (const key in sky) sky[key] /= total
+  for (const k in mix) mix[k] /= total
+  return { ...primary, ...sky, mix }
+}
+
 export function climate(w, p) {
+  // A market uses its home town's sky. Rendering owns the indoor override.
+  const road = p && marchAt(p.x, p.z)
+  if (road && !road.island) {
+    const dx = p.x - road.cx, dz = p.z - road.cz
+    if (Math.abs(dx) > road.halfWidth-80 || Math.abs(dz) > road.halfDepth-80) return borderWeather(w,road,dx,dz)
+  }
+  const ward = road ? districts[road.index * 4] : p && districtAtX(p.x)
+  if (ward && !ward.crypt) p = ward
   const h = solarHour(w)
   const k = fronts.findLastIndex(([hour]) => h >= hour)
   const from = fronts[k][0]

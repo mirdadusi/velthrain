@@ -1,4 +1,4 @@
-import { interiorAt } from '../world/places.js'
+import { areaId } from '../world/places.js'
 import { pathTo } from '../world/paths.js'
 import { cage } from '../expeditions/dhoram/dhoram-plan.js'
 import { skiff } from '../expeditions/lethra/lethra-plan.js'
@@ -20,7 +20,7 @@ export function planWalk(state, goal, onBlocked, prepare = prepareOnDevice) {
   const hero = () => state.world?.players[state.me]
   const current = () => state.guide === guide
   const guide = {
-    goal, range: goal.range, name: goal.name, room: interiorAt(hero().x),
+    goal, range: goal.range, name: goal.name, room: areaId(hero().x, hero().z),
     steer: true, steps: [], plan,
   }
   state.guide = guide
@@ -33,7 +33,7 @@ export function planWalk(state, goal, onBlocked, prepare = prepareOnDevice) {
     function complete(steps) {
       if (!current()) return
       const now = hero()
-      if (!now || now.hp <= 0 || now.combat > 0 || interiorAt(now.x) !== guide.room ||
+      if (!now || now.hp <= 0 || now.combat > 0 || areaId(now.x, now.z) !== guide.room ||
           Math.hypot(now.x - job.start.x, now.z - job.start.z) > 1) {
         state.guide = null
         return

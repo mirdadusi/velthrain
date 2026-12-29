@@ -1,3 +1,5 @@
+import { marches, marchAt } from './marches.js'
+import { districts, districtAtX, wardExit } from './boroughs.js'
 import { expeditionAt, expeditions } from '../expeditions/regions.js'
 import { LIMIT, roomShift } from './geography.js'
 import { floors } from '../expeditions/abyss/abyss-plan.js'
@@ -47,7 +49,11 @@ export const ROOMS = [
   ...floors.map((f) => ({ ...DUNGEONS[Number(f.fire)], ...f })),
   ...expeditions,
   ring,
+  ...districts,
+  ...marches,
 ]
+const firstMarch = ROOMS.length - marches.length
+const firstDistrict = firstMarch - districts.length
 export const buildingAt = (x) => BUILDINGS.findIndex((b) => Math.abs(x - b.cx) < 39)
 export const doorAt = (p) => BUILDINGS.findIndex((b) => Math.hypot(p.x - b.x, p.z - b.z) <= 2.65)
 // The first seven travel IDs are persisted in existing campaigns.
@@ -76,8 +82,19 @@ export const WAYPOINTS = [
 ]
 // Every interior is stored east of the outdoor map. The vast majority
 // of collision checks can reject the entire room list immediately.
-export const interiorAt = (x) => x <= LIMIT ? -1 : ROOMS.findIndex((s) => Math.abs(x - s.cx) < (s.halfWidth ?? 39))
-export const entrance = (i) => ({ x: ROOMS[i].cx, z: ROOMS[i].entryZ ?? (i < 2 ? 10 : 24) })
+export function interiorAt(x, z = 0) {
+  if (x <= LIMIT) return -1
+  if (x > ring.cx + ring.halfWidth) {
+    const march = marchAt(x, z)
+    if (march) return firstMarch + march.index
+    const district = districtAtX(x)
+    return district ? firstDistrict + district.id : -1
+  }
+  for (let i = 0; i < firstDistrict; i++)
+    if (Math.abs(x - ROOMS[i].cx) < (ROOMS[i].halfWidth ?? 39)) return i
+  return -1
+}
+export const entrance = (i) => ({ x: ROOMS[i].cx - (ROOMS[i].march ? 680 : 0), z: ROOMS[i].entryZ ?? (i < 2 ? 10 : 24) })
 export const throne = (i) => ({ x: CASTLES[i].cx, z: -7 })
 export const bossPoint = (i) => ({ x: DUNGEONS[i].cx, z: -62 })
 export const wingPoint = (i, wing) => ({ x: DUNGEONS[i].cx + (wing ? 26 : -26), z: -17 })
@@ -88,10 +105,19 @@ export function atExit(w, p, hall) {
   const near = (a) => Math.hypot(p.x - a.x, p.z - a.z) <= 4
   if (arenaZone(p.x) || expeditionAt(p.x)) return false // Expeditions use their own gates.
   const floor = ROOMS[hall]
+  if (floor?.march) return false
+  if (floor?.settlement) return wardExit(p, floor)
   if (floor?.points)
     return near(floor.points[4]) || (floor.depth === 2 && w.abyss[floor.i]?.done && near(floor.points[3]))
   if (ROOMS[hall]?.entryZ != null)
     return Math.abs(p.x - ROOMS[hall].cx) <= 2.35 && p.z >= ROOMS[hall].entryZ - 2.65
   const d = hall - CASTLES.length
   return hall >= 0 && (near(entrance(hall)) || (w.dungeons[d] === true && near(bossPoint(d))))
+}
+
+// Use the physical landmass for combat, network interest and walking. The
+// named province is still available via interiorAt for the map and climate.
+export function areaId(x, z) {
+  const i = interiorAt(x,z)
+  return i >= firstMarch && !ROOMS[i].island ? firstMarch : i
 }

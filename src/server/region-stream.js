@@ -27,7 +27,7 @@ export function regionState(world, region) {
 // A reset replaces the previous world, a delta must clear the old clock.
 export function publicScope(world, region) {
   const view = { ...world }
-  delete view.hordeReturns // Host-only deadlines for all five hunting grounds.
+  delete view.hordeReturns // Host-only deadlines for every pack in the Vale and the districts.
   for (const key of regionKeys) if (key !== region?.key) delete view[key]
   if (region) view[region.key] = regionState(world, region)
   return view

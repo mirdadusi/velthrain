@@ -7,6 +7,14 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**[Mainland scale · 0.41.0](../requirements/DD-090-scale.md)** connects [the area calculation, village circuits and save migration](../design/mainland-scale.md), [regional measurements](../design/marches.md#regional-survey) and [local verification](../evidence/mainland-0410.md).
+
+**[The Living Continents · 0.40.0](../requirements/DD-089-continents.md)** links the [route table and authority rules](../design/living-continents.md), [atlas](../design/world-atlas.md), [multiplayer guide](../guide/network.md#cross-a-mainland-border), [save migration](../../tests/march-migration.test.js) and [local verification](../evidence/living-0400.md).
+
+**[Overland travel · 0.39.0](../requirements/DD-088-marches.md)** connects [the regional survey](../design/marches.md#regional-survey), [DD-007](../requirements/DD-007-atlas.md) and [the world atlas](../design/world-atlas.md) to the [developer walkthrough](../guide/stability.md#trace-a-long-road), [walking test](../../tests/march-walk.test.js) and [local verification](../evidence/districts-0390.md).
+
+**[Towns, tombs and open combat · 0.39.0](../evidence/districts-0390.md)** links [DD-084](../requirements/DD-084-open-combat.md) and [player targeting](../design/open-combat.md), [DD-085](../requirements/DD-085-raid-parties.md) and the [raid calendar](../design/raid-parties.md), [DD-086](../requirements/DD-086-districts.md) and the [settlement catalogue](../design/districts.md), [DD-087](../requirements/DD-087-disposition.md) and [peaceful creatures](../design/districts.md#disposition). Start with [a town gate](../guide/stability.md#trace-a-town-gate) and follow [the route underground](../design/necropolis.md).
+
 **[Hunting grounds · 0.38.0](../evidence/hunting-0380.md)** links [DD-082](../requirements/DD-082-hunting.md), [shared packs and terrain](../design/hunting-grounds.md), [DD-083](../requirements/DD-083-grouped-loot.md), [drop tables and Dwarf salvage](../design/grouped-loot.md) and the [architecture walkthrough](../guide/stability.md#trace-a-training-fight).
 
 **[Rendering · 0.37.5](../evidence/rendering-0375.md)** connects [visible arrivals](../requirements/DD-050-displays.md), [frame timing](../requirements/DD-070-responsiveness.md), [renderer scheduling](../design/renderer-pacing.md) and [the diagnostic guide](../guide/diagnostic-reports.md#reading-a-freeze).

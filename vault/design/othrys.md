@@ -46,7 +46,7 @@ The chapters pay **2,280 gold and up to 2,813,420 XP** in addition to combat dro
 
 ## Working the mechanisms
 
-Try the harmless controls on the entrance landing. Bring both players into the arena before waking the warden. Start at the western instrument. When playing together, a second mage answers from the east. When alone, use the western control again at the **solo lever** prompt. Anyone eligible can attack during the opening.
+Try the harmless controls on the entrance landing. Bring both operators into the arena before waking the warden. Include a [third attacker](raid-parties.md) on the public realm. Start at the western instrument. When playing together, a second mage answers from the east. When alone, use the western control again at the **solo lever** prompt. Anyone eligible can attack during the opening.
 
 | Encounter | Sequence and seconds allowed | Protection |
 | --- | --- | --- |

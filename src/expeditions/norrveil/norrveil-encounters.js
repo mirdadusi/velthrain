@@ -1,3 +1,4 @@
+import { bossReturn } from '../../core/raid-party.js'
 import { northCenters, northZone } from './norrveil-plan.js'
 
 // Timers use simulation seconds. The scene renders the same decisions as the
@@ -73,7 +74,7 @@ export function awakenNorth(w, zone, events, spawn) {
 export function finishNorth(w, boss, victory) {
   const s = encounter(w, boss.northBoss)
   Object.assign(s, emptyFight(s.run))
-  if (victory) s.until = w.time + (boss.northBoss === 1 ? 60 : 90)
+  if (victory) s.until = bossReturn(w, boss.northBoss === 1 ? 60 : 90)
   for (const b of w.bolts) if (b.owner === boss.id) b.life = 0
 }
 

@@ -1,4 +1,5 @@
 // Elevation and clearings must be computable before a forest sector is populated.
+import { marchAt, marchHeight } from './marches.js'
 import { othrysZone } from '../expeditions/othrys/othrys-plan.js'
 import { othrysHeight } from '../expeditions/othrys/othrys-terrain.js'
 import { mirethZone } from '../expeditions/mireth/mireth-plan.js'
@@ -264,6 +265,8 @@ export function river(z) {
 }
 export function height(x, z, road) {
   if (x > INTERIORS[0].cx - 39) {
+    const march = marchAt(x, z)
+    if (march) return marchHeight(march, x - march.cx, z - march.cz)
     if (onEirn(x)) return shoreHeight(x, z)
     if (othrysZone(x) >= 0) return othrysHeight(x, z)
     if (mirethZone(x) >= 0) return mirethHeight(x, z)
@@ -274,7 +277,7 @@ export function height(x, z, road) {
     if (northZone(x) === 0) return fjordHeight(x, z)
     if (orsavaZone(x) === 0) return desertHeight(x, z)
     if (floorAt(x)) return abyssHeight(z)
-    const i = interiorAt(x)
+    const i = interiorAt(x, z)
     if ((i >= 0 && i < 2) || i === INTERIORS.length) {
       if (z <= -40) return palaceHeight(z)
       if (i === INTERIORS.length) return 0.1

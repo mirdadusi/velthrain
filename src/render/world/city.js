@@ -476,7 +476,8 @@ export function cityZones(region) {
 }
 
 export { walks } from '../../world/streets.js'
-import { streetPeople, streetPosition } from '../../world/streets.js'
+import { districtAtX } from '../../world/boroughs.js'
+import { streetPeople, streetPosition, wardWalker } from '../../world/streets.js'
 
 // Add occupation-specific actions over the shared walk and face rigs. The
 // underlying animation writes each joint anew, so motions never accumulate.
@@ -597,7 +598,8 @@ export function streetLife(scene, settings) {
     time = Math.abs(delta) > 0.42 ? world.time : time + dt + delta * Math.min(1, dt * 4)
     // Outdoor streets and the two evening meeting places are the only
     // populated zones. Skip schedule evaluation during dungeon fights.
-    const outdoors = z > -49 && z < 83 && x > -99 && x < 139
+    const ward = districtAtX(x)
+    const outdoors = !!ward?.market || z > -49 && z < 83 && x > -99 && x < 139
     if (!outdoors && Math.abs(x - BUILDINGS[2].cx) > 23 && Math.abs(x - BUILDINGS[4].cx) > 23) {
       residents.visible = false
       abandon()
@@ -619,7 +621,15 @@ export function streetLife(scene, settings) {
         impacts.push({ ...prop, age })
     }
     for (const i of streetPeople.keys()) {
-      const p = streetPosition(i, time)
+      const p = ward ? wardWalker(ward, i, time) : streetPosition(i, time)
+      if (!p) {
+        if (actors[i]) {
+          actors[i].root.visible = false
+          actors[i].root.removeFromParent()
+        }
+        if (pending?.i === i) abandon()
+        continue
+      }
       const velocity = p.velocity
       const distance2 = (x - p.x) ** 2 + (z - p.z) ** 2
       // Keep schedules, nearby interactions and offscreen rig staging live.
@@ -710,8 +720,10 @@ export function streetLife(scene, settings) {
   // visibility and shares the same job if the player arrives early.
   function* prime(x, z, startup = false) {
     let candidate, nearest = horizon()
+    const ward = districtAtX(x)
     for (const i of streetPeople.keys()) {
-      const p = streetPosition(i, time)
+      const p = ward ? wardWalker(ward, i, time) : streetPosition(i, time)
+      if (!p) continue
       const distance = (x - p.x) ** 2 + (z - p.z) ** 2
       if (p.resting || distance >= nearest) continue
       candidate = i

@@ -14,20 +14,20 @@ import { atRidge, nearBeacon, northLord, ridge, starSafe } from '../src/expediti
 import { enter } from './realm-client.js'
 
 test(
-  'Two public mages relay the light, restart mid-dive and earn separate mantle rewards',
+  'Three public mages relay the light, restart mid-dive and earn separate mantle rewards',
   { timeout: 50000 },
   async (t) => {
     const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-norrveil-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
-    let halt, a, b
+    let assist, halt, a, b
     t.after(() => {
       halt?.()
       rmSync(dataDir, { recursive: true, force: true })
     })
 
-    // Checkpoints only equip the two mages and move them between landmarks.
-    // Every quest, ability, encounter timer, kill and reward is server-owned.
+    // Rune and Reed earn their quest stages. Vera returns as a veteran
+    // and casts alongside them. All three join through real sockets.
     async function boot(left, right = left, equip = false) {
       const action = halt ? 'login' : 'register'
       halt?.()
@@ -41,6 +41,7 @@ test(
             Object.assign(hero, {
               level: 55,
               talents: [22, 16, 16],
+              ...(hero.name === 'Vera' ? { northQuest: 6 } : {}),
               weapon: 5,
               weapons: [0, 5],
               armor: 5,
@@ -59,9 +60,10 @@ test(
       }
       http.listen(0, '127.0.0.1')
       await once(http, 'listening')
-      ;[a, b] = await Promise.all([
+      ;[a, b, assist] = await Promise.all([
         enter(http, 'Rune', password, action, 1),
         enter(http, 'Reed', password, action, 0),
+        enter(http, 'Vera', password, action, 1),
       ])
     }
     const both = (predicate) => Promise.all([a.until(predicate), b.until(predicate)])
@@ -120,10 +122,10 @@ test(
     await boot(9)
     const kills = [a.hero().kills, b.hero().kills]
     use(9)
-    await both((w) => northLord(w, 1))
+    await Promise.all([a, b, assist].map(client => client.until(w => northLord(w, 1))))
     assert.equal(northLord(a.world(), 1).id, northLord(b.world(), 1).id)
     const clear = (_, p) => p.northQuest === 4
-    await Promise.all([strike(a, clear), strike(b, clear)])
+    await Promise.all([strike(a, clear), strike(b, clear), strike(assist, w => !northLord(w, 1))])
     assert.equal(a.world().players[b.id].northQuest, undefined)
     assert.ok(a.world().norrveil.abbey.until > a.world().time)
 
@@ -142,7 +144,7 @@ test(
     await both((w) => w.norrveil.lantern.stand === 2 && !w.norrveil.lantern.carrier)
     await boot(15)
     a.act('north:15')
-    await both((w) => northLord(w, 2))
+    await Promise.all([a, b, assist].map(client => client.until(w => northLord(w, 2))))
     await both((w) => w.norrveil.meridian.phase === 'wake')
     a.send({ cast: 0, auto: true })
     await both((w) => w.norrveil.meridian.phase === 'dive')
@@ -161,7 +163,7 @@ test(
       assert.equal(northLord(c.world(), 2).id, boss.id)
     }
     const finish = (_, p) => p.northQuest === 5
-    await Promise.all([strike(a, finish), strike(b, finish)])
+    await Promise.all([strike(a, finish), strike(b, finish), strike(assist, w => !northLord(w, 2))])
     for (const [i, c] of [a, b].entries()) {
       assert.equal(c.hero().kills, kills[i] + 2)
       assert.ok(!c.world().completed && !c.world().won)

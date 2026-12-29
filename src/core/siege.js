@@ -28,8 +28,8 @@ export function opponent(w, p, q) {
     isFighter(w, p) &&
     isFighter(w, q) &&
     p.clan !== q.clan &&
-    interiorAt(p.x) === w.war.castle &&
-    interiorAt(q.x) === w.war.castle
+    interiorAt(p.x, p.z) === w.war.castle &&
+    interiorAt(q.x, q.z) === w.war.castle
   )
 }
 
@@ -107,7 +107,7 @@ function deploy(w, p, events) {
 // still down when the battle ended offline comes back alive in the quiet hall.
 export function resumeSiege(w, hero, player) {
   if (isFighter(w, hero)) {
-    if (interiorAt(hero.x) !== w.war.castle) {
+    if (interiorAt(hero.x, hero.z) !== w.war.castle) {
       hero.clan = player.clan
       spawn(w, hero)
     }
@@ -178,11 +178,11 @@ export function warAction(w, p, action, events, notice) {
   if (!canDeploy(caller)) return notice('The challenger must be online and outside combat.')
   const i = war.castle
   if (crowns[i] && crowns[i].clan !== war.defend) return cancel(w, events, 'Another clan claimed the castle.')
-  if (Object.values(players).some((q) => q !== p && q !== caller && interiorAt(q.x) === i))
+  if (Object.values(players).some((q) => q !== p && q !== caller && interiorAt(q.x, q.z) === i))
     return notice('Wait for the other visitors to leave the castle.')
   // Defenders replace the garrison. No XP or PvE loot for the dismissed guards.
   w.enemies = w.enemies.filter((e) => e.castle !== i)
-  w.bolts = w.bolts.filter((b) => interiorAt(b.x) !== i)
+  w.bolts = w.bolts.filter((b) => interiorAt(b.x, b.z) !== i)
   w.entered[i] = true
   war.phase = 'siege'
   war.remaining = defense

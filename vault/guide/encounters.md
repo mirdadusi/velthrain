@@ -77,10 +77,10 @@ To check a range calculation, place the mage at `(5496, −30)`. Its distance fr
 
 A *state machine* records the current phase and specifies which inputs or deadlines change it. [dhoram-encounters.js](../../src/expeditions/dhoram/dhoram-encounters.js) supplies the phases and durations. [Selka](../../src/expeditions/selka/selka-encounters.js) shares the timing code with its own phases and hazards. A room's values live on the world instance, so separate parties can use the same functions independently.
 
-| Room | First control | Partner response | Final control | Attack window | Earliest replay after victory |
+| Room | First control | Partner response | Final control | Attack window | Earliest replay in campaign / public realm |
 |---|---|---|---|---|---|
-| Hanging Choir | Low west, 5 s | High east, 3 s | Low west, 3 s | 4 s | 60 s |
-| Black Crucible | Vent east, 5 s | Quench west, 4 s | Vent east, 3 s | 5 s | 90 s |
+| Hanging Choir | Low west, 5 s | High east, 3 s | Low west, 3 s | 4 s | 60 s / 4 min |
+| Black Crucible | Vent east, 5 s | Quench west, 4 s | Vent east, 3 s | 5 s | 90 s / 6 min |
 
 A player qualifies inside the arena if alive and at stage 2 or later for the Choir, stage 5 or later for the Crucible. The arena covers local X from −24 to 24 and Z from −64 to −20, including the edges. At the start of each sequence, `begin` counts up to two eligible players.
 
@@ -110,7 +110,9 @@ Both bosses use an existing `warden`. The Cantor fires five projectiles in a 1.4
 
 [expedition-combat.js](../../src/expeditions/expedition-combat.js) selects the appropriate combat functions by boss tag. Using a control or landing an accepted hit records the current run on the hero. A positive run means Choir and a negative run means Crucible. This lets two rooms each have run 3 without sharing credit. On reconnect, `restoreDhoramRun` checks the room, current run and hero eligibility. A traveller cannot carry credit to a different world through a profile.
 
-For damage to a boss, `damage` in [sim.js](../../src/core/sim.js) divides power by `1 + 0.52 × max(0, contributors − 1)` and rounds before defense. An attack of power 152 from a solo contributor stays at 152. Two contributors bring it to `152 / 1.52 = 100`. Three bring it to `round(152 / 2.04) = 75`. A spectator who never helped leaves this count unchanged.
+For a [public boss](../design/raid-parties.md), distinguish puzzle credit from a strike. A bell ringer can earn quest credit by helping with the puzzle. Three nearby mages must hit the boss within twelve seconds to damage the last 40% of health. The same mage can perform both roles. Count at most six recent attackers for damage scaling and limit each hit to 3% of full health. No timing data crosses the network apart from the usual fight state and a private notice when the ward blocks a strike.
+
+For damage before the final ward and per-hit limit, `damage` in [sim.js](../../src/core/sim.js) divides power by `1 + 0.52 × max(0, contributors − 1)` and rounds before defense. An attack of power 152 from a solo contributor stays at 152. Two contributors bring it to `152 / 1.52 = 100`. Three bring it to `round(152 / 2.04) = 75`. A spectator who never helped leaves this count unchanged.
 
 `dhoramDefeat` grants ordinary kill rewards to living contributors present in the arena. The chapter reward additionally requires the corresponding unfinished stage. [The shared journey](../../src/expeditions/ward-journey.js) takes 2%, 5%, 3% and 8% of the [costs for levels 32, 33, 35 and 37](../design/level-100.md). It rounds each result separately.
 
@@ -139,6 +141,6 @@ node --test tests/dhoram-network.test.js
 npm run test:bdd
 ```
 
-[Rule tests](../../tests/dhoram.test.js) check timing, distance, recovery, contributions, old snapshots and the complete solo walk. [Art tests](../../tests/dhoram-art.test.js) check movement clearance and visual danger boundaries. [Socket tests](../../tests/dhoram-network.test.js) use real accounts in a disposable local store, move them between stops for speed and restart the host during the second note. They leave the deadlines, bosses, quest stages and rewards under game control. The [executable scenarios](../../tests/dhoram-steps.js) connect the Vaultbench requirements to the implementation.
+[Rule tests](../../tests/dhoram.test.js) check timing, distance, recovery, contributions, old snapshots and the complete solo walk. [Art tests](../../tests/dhoram-art.test.js) check movement clearance and visual danger boundaries. [Socket tests](../../tests/dhoram-network.test.js) use real accounts in a disposable local store, move them between stops for speed and restart the host during the second note. Two players earn quest progression. A third veteran joins the attacks. Deadlines, bosses and rewards stay under game control. The [executable scenarios](../../tests/dhoram-steps.js) connect the Vaultbench requirements to the implementation.
 
 If a prompt disappears, inspect the station radius, quest stage, phase and `first`. If a click appears to do nothing, compare the command's final number with `nonce`. If the prompt works solo but disappears online, inspect the room projected by `region-stream.js` and the client's reconstructed world. The [network guide](network.md) follows that path.

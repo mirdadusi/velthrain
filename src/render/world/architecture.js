@@ -1,6 +1,12 @@
+import { marchArt } from './marches.js'
+import { marches, marchAt } from '../../world/marches.js'
+import { roadSign } from '../../world/march-gates.js'
+import { districts, districtAtX } from '../../world/boroughs.js'
+import { wardArt } from './boroughs.js'
+import { cryptArt } from './necropolis.js'
 import { BUILDINGS } from '../../world/houses.js'
 import { furnishSteps } from './interiors.js'
-import { VILLAGES, INTERIORS, DUNGEONS, interiorAt, bossPoint, wingPoint } from '../../world/places.js'
+import { VILLAGES, INTERIORS, DUNGEONS, ROOMS, interiorAt, bossPoint, wingPoint } from '../../world/places.js'
 import { floors, abyssHeight } from '../../expeditions/abyss/abyss-plan.js'
 import { buildAbyssSteps } from '../../expeditions/abyss/abyss-art.js'
 import { courtStandards, gatePiers, gateFires, blueprint, depthFloors, depthEdges } from '../../world/plan.js'
@@ -967,13 +973,22 @@ function* buildInside(b, i, glyph) {
   return data
 }
 
-export function createArchitecture(scene, surface, halo, glyph, camera, warm, settings) {
+export function createArchitecture(scene, surface, halo, glyph, camera, warm, settings, sky) {
   const compact = settings ? new WeakMap() : null
   const { focus, region, sightline, opacities, inHouse, cover } = masonryKit(surface, halo, compact)
   const pedestrians = streetLife(scene, settings)
   const view = sceneryFrustum(camera, settings)
   const structures = buildingFrustum(camera, settings)
   const zones = [
+    ...marches.map(room => ({
+      x: room.cx, z: room.cz, march: room, inside: true, hall: true, crown: interiorAt(room.cx, room.cz),
+      build: (make, origin) => marchArt(make, room, surface, sky, origin),
+    })),
+    ...districts.map(room => ({
+      x: room.cx, z: 0, inside: true, hall: true, market: !!room.market, crown: interiorAt(room.cx), approach: room,
+      build: make => room.crypt ? cryptArt(make(room.cx, 0, true), room.index, room.tint)
+        : wardArt(make(room.cx, 0, true), room),
+    })),
     ...floors.map((f) => ({
       x: f.cx,
       z: 0,
@@ -1004,32 +1019,61 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       build: (make) => buildInside(make(p.cx, 0, i < 2 && palaceHeight), i, glyph),
     })),
   ]
-  // Keep the current large hall and one adjacent floor. City exteriors own
-  // stable footprint IDs; those and the six story rooms are built only once.
+  // Normally retain two halls. A mainland corner can expose four marches
+  // together. Start warming at 350 m, mount before the 235 m far plane
+  // plus camera offset, and shrink the cache when leaving a junction.
+  const portalZones = zones.filter(p => p.march || p.market)
+  const attachDistance = 265, prefetchDistance = 350
+  const gap = (p, x, z) => Math.max(0, Math.abs(x-p.x)-p.march.halfWidth, Math.abs(z-p.z)-p.march.halfDepth)
+  let capacity = 2
   const halls = new Set()
   // The first crypt has a large cold cost. Use one vacant hall slot only
   // after town facades finish, never evict a visited room for this shortcut.
   const firstCrypt = zones.find((p) => p.inside && p.x === DUNGEONS[0].cx)
+  function trim(added) {
+    while (halls.size > capacity) {
+      // A speculative arrival must never retire a visible or imminent scene.
+      const oldest = [...halls].find(h => h !== added && !h.near && !h.data.group.parent)
+      if (!oldest) return
+      halls.delete(oldest)
+      const retired = oldest.data
+      oldest.data = null
+      retired.dispose()
+    }
+  }
   function retain(p) {
     if (!p.hall) return
     halls.delete(p)
     halls.add(p)
-    if (halls.size <= 2) return
-    // A speculative arrival must never retire the hall on screen.
-    const oldest = [...halls].find((hall) => hall !== p && !hall.data.group.parent)
-    if (!oldest) return
-    halls.delete(oldest)
-    const retired = oldest.data
-    oldest.data = null
-    retired.dispose()
+    trim(p)
+  }
+  function arrange(zone, x, z) {
+    const room = ROOMS[zone]
+    const gate = (room?.march || room?.market) && roadSign({x,z}, 18)
+    // Stage the actual gate landing, which can be kilometres from
+    // the centre. Islands only load with an explicit voyage preview.
+    const dest = gate && !gate.sea && gate.to
+    const arrival = dest && interiorAt(dest.x, dest.z)
+    let count = 0
+    for (const p of portalZones) {
+      p.landing = dest && visibleAt(p, arrival, dest.x, dest.z) && dest
+      p.near = p.landing || (p.march ? room?.march && gap(p, x, z) < prefetchDistance : p.crown === zone)
+      if (p.near) count++
+    }
+    capacity = Math.max(2, count)
+    // Detach before mounting, independent of catalogue traversal order.
+    for (const p of halls) {
+      if (p.data.group.parent === scene && !visibleAt(p, zone, x, z)) {
+        scene.remove(p.data.group)
+        // A visited room takes precedence over a speculative detour.
+        halls.delete(p)
+        halls.add(p)
+      }
+    }
+    trim()
   }
   function mount(p) {
-    // Startup can change rooms before the normal visibility walk runs.
-    if (p.hall) {
-      retain(p)
-      for (const other of halls)
-        if (other !== p && other.data.group.parent === scene) scene.remove(other.data.group)
-    }
+    retain(p)
     scene.add(p.data.group)
   }
   function* batches(data) {
@@ -1045,16 +1089,16 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
   // An unfinished hall has one staging slot. A canceled hover cannot evict
   // a complete room, and a crossing can drain its own job in this frame.
   let partial, preview, approach, startup, generation = 0
-  function* buildZone(p) {
+  function* buildZone(p, x, z) {
     try {
-      return yield* stageMasonry(region, p.build, settings && batches)
+      return yield* stageMasonry(region, make => p.build(make, {x,z}), settings && batches)
     } finally {
       if (partial === p) partial = null
       p.work = null
     }
   }
-  function prepare(p, immediate) {
-    p.work ??= buildZone(p)
+  function prepare(p, immediate, x, z) {
+    p.work ??= buildZone(p, x, z)
     if (immediate) {
       p.data = finishNow(p.work)
       return
@@ -1080,6 +1124,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
   }
   const radiusOf = (p) => p.crown < 2 || p.skyline ? 86 : 51
   function visibleAt(p, zone, x, z) {
+    if (p.march) return ROOMS[zone]?.march && gap(p, x, z) <= attachDistance
     return p.inside
       ? p.crown === zone
       : zone === -1 && (p.x - x) ** 2 + (p.z - z) ** 2 < radiusOf(p) ** 2
@@ -1090,8 +1135,10 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
     let upcoming, distance = 18, arrived = false
     const lamps = []
     focus.value.set(x, groundY + 1.08, z)
-    const zone = interiorAt(x)
-    inHouse.value = Number(zone >= INTERIORS.length || (zone >= 0 && zone < 2))
+    const zone = interiorAt(x, z)
+    arrange(zone, x, z)
+    const ward = districtAtX(x) ?? marchAt(x, z)
+    inHouse.value = Number(ward ? !!ward.crypt : zone >= INTERIORS.length || (zone >= 0 && zone < 2))
     const frustum = view()
     const buildings = structures(shadowFrustum)
     const reduced = lightScenery(settings)
@@ -1108,7 +1155,9 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
           continue
         }
         const a = p.approach || p
-        const remaining = Math.hypot(a.x - x, a.z - z) - (p.inside ? 0 : radiusOf(p))
+        const remaining = p.landing ? -1 : p.march && ROOMS[zone]?.march
+          ? gap(p, x, z) - prefetchDistance + 18
+          : Math.hypot(a.x - x, a.z - z) - (p.inside ? 0 : radiusOf(p))
         if (remaining < distance) {
           upcoming = p
           distance = remaining
@@ -1122,7 +1171,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       }
       // Teleports can bypass staging. Finish the same job before showing
       // the zone so collisions, scenery and light positions agree on arrival.
-      if (!p.data) prepare(p, true)
+      if (!p.data) prepare(p, true, x, z)
       if (!p.data.group.parent) {
         mount(p)
         arrived = true
@@ -1162,7 +1211,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       }
       const busy = partial && preview?.(partial)
       if (upcoming && !preview?.(upcoming) && !(upcoming.hall && busy))
-        prepare(upcoming, false)
+        prepare(upcoming, false, upcoming.landing?.x ?? x, upcoming.landing?.z ?? z)
     }
     sightline(camera.position)
     if (camera.isPerspectiveCamera) cover.update(camera, !inHouse.value && zone === -1, shadowFrustum)
@@ -1180,13 +1229,14 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
   }
   update.cover = cover
   update.prepare = function* (x, z, attach = false) {
-    const zone = interiorAt(x)
+    const zone = interiorAt(x, z)
+    if (!started) arrange(zone, x, z)
     for (const p of zones) {
       if (!visibleAt(p, zone, x, z)) continue
       startup = p
       try {
         while (!started && !p.data) {
-          prepare(p, false)
+          prepare(p, false, x, z)
           yield
         }
       } finally {
@@ -1211,7 +1261,7 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
   update.prime = (x, z) => prime(x, z, ++generation)
   function* prime(x, z, owner) {
     if (owner !== generation) return
-    const zone = interiorAt(x)
+    const zone = interiorAt(x, z)
     function requested(p) {
       // Dungeon and castle waystones land just outside the door. A player
       // can cross it on the next input, before a normal approach has run.
@@ -1224,8 +1274,9 @@ export function createArchitecture(scene, surface, halo, glyph, camera, warm, se
       for (const p of zones) {
         if (p.data || !requested(p)) continue
         if (p.hall && startup?.hall && startup !== p) return
+        if (p.hall && halls.size >= 4 && [...halls].every(h => h.near || h.data.group.parent)) return
         do {
-          prepare(p, false)
+          prepare(p, false, x, z)
           yield
           if (preview !== requested) return
         } while (p.work)

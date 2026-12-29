@@ -119,23 +119,27 @@ export function huntLanding(i) {
 const activeHunt = (w, i) => w.enemies.some((e) => e.hunt === i && e.hp > 0)
 
 // Day 1 starts at 06:45. A midnight before the world was created is never due.
-function latestDay(time, hunt) {
-  const day = 1 + Math.floor((time - hunt.hour * HOUR) / DAY)
-  return day === 1 && hunt.hour * HOUR < START ? 0 : day
+function latestDay(w, hunt) {
+  const first = hunt.hour * HOUR < START ? 2 : 1
+  const period = w.publicRealm ? 3 : 1
+  const day = 1 + Math.floor((elapsed(w) - hunt.hour * HOUR) / DAY)
+  return day < first ? 0 : day - ((day - first) % period)
 }
 
 // A legacy save or a fresh journey starts at its current time without
 // replaying any hunts from earlier that day.
 export function restoreHunts(w) {
-  w.huntDays = hunts.map((hunt) => latestDay(elapsed(w), hunt))
+  w.huntDays = hunts.map((hunt) => latestDay(w, hunt))
   return w.huntDays
 }
 
 // Rest uses the exact interval. Only the displayed countdown rounds up.
 export function untilHunt(w, i) {
-  const slot = hunts[i].hour * HOUR
-  const next = Math.floor((elapsed(w) - slot) / DAY) + 1
-  return next * DAY + slot - START - w.time
+  const hunt = hunts[i]
+  const slot = hunt.hour * HOUR
+  const last = latestDay(w, hunt)
+  const next = last ? last + (w.publicRealm ? 3 : 1) : slot < START ? 2 : 1
+  return (next - 1) * DAY + slot - START - w.time
 }
 
 export function schedule(w, i) {
@@ -145,10 +149,9 @@ export function schedule(w, i) {
 
 export function advanceHunts(w, spawn, events) {
   if (w.won) return
-  const time = elapsed(w)
   for (let i = 0; i < hunts.length; i++) {
     const h = hunts[i]
-    const day = latestDay(time, h)
+    const day = latestDay(w, h)
     if (day <= w.huntDays[i]) continue
     // A boss that survives into the next day's slot consumes that slot.
     // Killing it a moment later must not immediately spawn a replacement.

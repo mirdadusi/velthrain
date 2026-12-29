@@ -17,7 +17,8 @@ import {
   dhoramFight,
   dhoramCommand,
 } from '../src/expeditions/dhoram/dhoram.js'
-import { enter } from './realm-client.js'
+import { cueLabel } from '../src/expeditions/dhoram/dhoram-encounters.js'
+import { enter, finishRaid } from './realm-client.js'
 
 async function czechAdapter() {
   const saved = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
@@ -34,21 +35,21 @@ async function czechAdapter() {
 }
 
 test(
-  'Two sockets split both Dhoram wards, restart during a high note and return the clapper together',
+  'Three sockets split both Dhoram wards, restart during a high note and return the clapper together',
   { timeout: 60000 },
   async (t) => {
     const cs = await czechAdapter()
     const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-dhoram-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
-    let halt, a, b
+    let assist, halt, a, b
     t.after(() => {
       halt?.()
       rmSync(dataDir, { recursive: true, force: true })
     })
 
-    // Position and dress these two test characters between boots. Never
-    // patch a quest, contribution, deadline, boss or inventory reward.
+    // Rune and Reed earn their quest stages. Vera returns as a veteran
+    // and casts alongside them. All three join through real sockets.
     async function boot(left, right = left) {
       const action = halt ? 'login' : 'register'
       halt?.()
@@ -62,6 +63,7 @@ test(
             Object.assign(hero, {
               level: 81,
               talents: [27, 26, 27],
+              ...(hero.name === 'Vera' ? { dhoramQuest: 6 } : {}),
               weapon: 5,
               weapons: [0, 5],
               armor: 5,
@@ -80,9 +82,10 @@ test(
       }
       server.listen(0, '127.0.0.1')
       await once(server, 'listening')
-      ;[a, b] = await Promise.all([
+      ;[a, b, assist] = await Promise.all([
         enter(server, 'Rune', password, action, 1),
         enter(server, 'Reed', password, action, 0),
+        enter(server, 'Vera', password, action, 1),
       ])
     }
     const both = (fn) => Promise.all([a.until(fn), b.until(fn)])
@@ -145,16 +148,10 @@ test(
       await phase('strike')
       assert.equal(dhoramLord(a.world(), zone).hp, maxHp)
       const before = [a, b].map((c) => ({ ...c.hero() }))
-      await Promise.all(
-        [a, b].map((client) =>
-          client.until((w, p) => {
-            if (p.dhoramQuest === goal) return true
-            const cast = [4, 1, 0].find((i) => p.cd[i] <= 0.01 && p.mp >= [0, 19, 0, 14, 42][i])
-            if (cast != null) client.send({ cast, auto: true })
-            return false
-          }),
-        ),
-      )
+      await finishRaid([a, b, assist], {
+        zone, stations: [opener, partner], fight: dhoramFight, cueLabel, use,
+      })
+      await quest(goal)
       for (const [k, c] of [a, b].entries()) {
         assert.equal(c.hero().kills, before[k].kills + 1)
         assert.ok(c.hero().gold > before[k].gold)

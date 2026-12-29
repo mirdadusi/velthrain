@@ -15,6 +15,7 @@ export function sentries({ key, centers, zoneAt, packs, kinds }) {
       for (const side of [-1, 1]) {
         if (w.enemies.some((e) => e[field] === zone && e.bank === z && e.side === side)) continue
         const e = spawn(w, kind(side), centers[zone] + side * 4, z, level)
+        if (side === -1) e.peaceful = true
         Object.assign(e, { [field]: zone, bank: z, side })
       }
     w[key].renew[zone] = w.time + 180

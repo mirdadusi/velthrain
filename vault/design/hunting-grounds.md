@@ -9,6 +9,8 @@ status: active
 
 [DD-082](../requirements/DD-082-hunting.md) adds repeatable, outdoor fights for every character level. Players can hunt alone, pull a few enemies at a time or fight a whole pack together. These grounds use the existing wraiths, knights and archers. Each ground is part of the continuous Vale and has one population per world.
 
+The [atlas](../requirements/DD-007-atlas.md) also leads to [districts](districts.md) and [regional roads](../requirements/DD-088-marches.md) in all ten lands. Their camps reuse the same population rules. Use the [village and hunting table](marches.md#villages-and-hunting-bands) to choose a level band along the road. The five Vale waystones remain the direct route to practice at any level.
+
 ## Choosing a fight
 
 Use the World Map from a waystone or use a Scroll of Passage outdoors, subject to normal combat restrictions. A player can also follow the roads on foot. Each stone marks four lanes. Negative Z is north. Walk six metres from the stone along a lane to bring its pack into range. The lowest-level wraith stands at the front. Pull it towards the stone to practise a single fight, or approach the rear ranks to take on several enemies.
@@ -37,9 +39,19 @@ The square outdoor boundary grows from ±344 to ±432 metres. Its footprint grow
 
 1. For each living visitor near a ground, check four lane centres 24 m from the stone. The nearest visitor determines whether a pack is within 18 m. A visitor can be close enough to obstruct slots in at most one lane.
 2. Keep living enemies while someone remains within 48 m of the lane centre. Returning before then preserves their wounds and pursuit. Beyond that distance the simulation releases the abandoned survivors without awarding a kill or rolling loot. The next visit creates fresh survivors. Clearing an unoccupied pack does not reset a defeated slot’s timer.
-3. For each approached lane fill missing slots only when their world-time deadlines have passed and all living players are more than nine metres from that home. The fixed formation limits each lane to five enemies, each field to 20 and the world to 100. These are shared limits across all visitors.
-4. A death sets the slot deadline to the current world time plus 35 seconds. The next eligible check can be up to a quarter second later. A new monster receives a fresh combat ID. The slot number equals its fixed level, from 1 through 100. Existing [combat](field-combat.md), [experience](level-100.md) and [grouped rewards](../requirements/DD-083-grouped-loot.md) apply. A spawn or release consumes no loot roll.
-5. The checkpoint stores the existing live enemy records with their slot and an optional map of up to 100 deadlines. Validate unique slots, kinds, homes and deadlines on restore. Reject simultaneous living and pending copies of a slot. An earlier save starts without deadlines. A new journey clears them. The [public projection](../../src/server/region-stream.js) omits this map while invitation parties retain their full-world protocol.
+3. Fill missing slots only when their world-time deadlines have passed and all living players are more than nine metres from that home. For a visitor in a district or march, check only the camps in that room. Each formation has five slots shared across all visitors.
+4. A death sets the slot deadline to the current world time plus 35 seconds. The next eligible check can be up to a quarter second later. A new monster receives a fresh combat ID. The Vale waystone slots equal the monster's fixed level from 1 through 100. Other slots use the level band assigned to their camp. Existing [combat](field-combat.md), [experience](level-100.md) and [grouped rewards](../requirements/DD-083-grouped-loot.md) apply. A spawn or release consumes no loot roll.
+5. The checkpoint stores live enemies with their slots and an optional map of return deadlines. A slot may be occupied, waiting or unused. Validate unique slots, levels, kinds, homes and deadlines on restore. Reject simultaneous living and pending copies of a slot. An earlier save starts without deadlines. A new journey clears them. The [public projection](../../src/server/region-stream.js) omits this map while invitation parties retain their full-world protocol.
+
+| Population | Areas | Packs per area | Possible slots | Slot assignment |
+| --- | ---: | ---: | ---: | --- |
+| Vale grounds | 5 | 4 | 100 | 1–100 |
+| [Wards](districts.md#encounters-and-saves) | 20 | 2 | 200 | First 10 of each even district's block |
+| [Crypts](necropolis.md) | 20 | 4 | 400 | All 20 of each odd district's block |
+| [Marches](marches.md) | 10 | 8 | 400 | 2001–2400 |
+| [Outer roads](mainland-scale.md) | 8 | 24 | 960 | 3001 + 120 × region index through 3120 + 120 × region index, skipping islands |
+
+These are 412 packs with 2,060 possible homes worldwide. At most 2,060 distinct deadlines can exist when every slot is empty. The ranges have gaps. Resolve each stored ID to a real home before accepting it. The [march checks](../../tests/march-play.test.js) exercise all 400 central slots and reject slot 2401. The [outer roads test](../../tests/mainland-scale.test.js) covers the other 960 slots. A 96 m cell lists overlapping 48 m pursuit circles to limit nearby checks. The number of homes gives no estimate of concurrent player capacity.
 
 ## Local verification and limitations
 

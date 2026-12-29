@@ -44,4 +44,4 @@ Scenario: Hold an anchor through a checkpoint
 
 ## Verification
 
-[Scenario steps](../../tests/sun-steps.js) · [Full solo journey and edge cases](../../tests/orsava.test.js) · [Two online clients](../../tests/orsava-network.test.js) · [Release evidence](../evidence/second-sun.md)
+[Scenario steps](../../tests/sun-steps.js) · [Full solo journey and edge cases](../../tests/orsava.test.js) · [Three online clients](../../tests/orsava-network.test.js) · [Release evidence](../evidence/second-sun.md)

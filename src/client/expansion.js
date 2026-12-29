@@ -1,3 +1,8 @@
+import { marchAt } from '../world/marches.js'
+import { roadSign, marchVillage, marchShop } from '../world/march-gates.js'
+import { marchRoutes } from './marches.js'
+import { districtAtX, localShop, gateAtPoint, wardExit } from '../world/boroughs.js'
+import { gateRoutes, wardRoutes } from './boroughs.js'
 import { t as tr, plural, message, label as localLabel } from '../i18n/index.js'
 import { journeyAt, departureAt, voyageCards } from '../expeditions/expedition-ui.js'
 import { rifts, riftAt } from '../expeditions/rifts/rifts.js'
@@ -42,7 +47,7 @@ export const itemTile = (slot, i) =>
       ? `<span class="tile relic" style="background-position:${i === 4 ? 0 : 100}% ${slot === 'weapon' ? 0 : 100}%"></span>`
       : tile(slot === 'potion' ? 5 : (slot === 'weapon' ? 8 : 12) + i)
 const by = (p, point) => Math.hypot(p.x - point.x, p.z - point.z)
-export const trader = (p) => VILLAGES.findIndex((v) => by(p, v) <= 5)
+export const trader = (p) => marchAt(p.x, p.z) ? marchShop(p) : districtAtX(p.x) ? localShop(p) : VILLAGES.findIndex((v) => by(p, v) <= 5)
 // Preserve action IDs and quest titles. Only the displayed hint goes through the catalog.
 const localHint = (pair) => pair && [pair[0], message(pair[1])]
 export function interaction(p, w) {
@@ -51,6 +56,12 @@ export function interaction(p, w) {
   return dwarfPrompt(p, w, prompt) ?? prompt
 }
 function locationPrompt(p, w) {
+  const sign = roadSign(p)
+  if (sign) return [sign.action, tr(sign.sea ? 'map.sail' : 'world.enter') + ' ' + sign.name]
+  const gate = gateAtPoint(p)
+  if (gate) return ['cross:' + gate.id, tr('world.enter') + ' ' + gate.name]
+  const district = districtAtX(p.x)
+  if (district && wardExit(p, district)) return ['exit', tr('world.leave') + ' · ' + district.back]
   const trip = journeyAt(p) ?? departureAt(p)
   if (trip) return trip.prompt(w,p) ?? null
   const prompt = floorPrompt(w,p)
@@ -74,7 +85,7 @@ function locationPrompt(p, w) {
   if (v >= 0) return ['shop', `${tr('world.tradeWith')} ` + VILLAGES[v].trader]
   const n = INTERIORS.findIndex((g) => by(p, g) <= 4)
   if (n >= 0) return ['enter:' + n, `${tr('world.enter')} ` + INTERIORS[n].name]
-  const r = interiorAt(p.x)
+  const r = interiorAt(p.x, p.z)
   if (r < 0) {
     const i = passerby(p, w.time)
     return i >= 0 ? ['street', `${tr('world.talkTo')} ` + streetPeople[i].name] : null
@@ -93,11 +104,18 @@ function locationPrompt(p, w) {
   return null
 }
 export function objective(w, p) {
+  const march = marchAt(p.x, p.z)
+  if (march) {
+    const v = marchVillage(p.x, p.z, 42)
+    return v ? [v.name, tr('world.villageMarket')] : [march.name, tr('map.roadGate')]
+  }
+  const district = districtAtX(p.x)
+  if (district) return [district.settlement, tr(district.crypt ? 'world.cryptTask' : 'world.wardTask')]
   const trip = journeyAt(p)
   if (trip) return trip.objective(w,p)
   const port = departureAt(p)
   if (port) return port.intro
-  const i = interiorAt(p.x)
+  const i = interiorAt(p.x, p.z)
   const f = floorAt(p.x)
   if (f) return [f.group + ' · ' + (f.depth + 1) + '/3', message(floorTask(w, p)?.text)]
   if (gateAt(p) >= 0) return [tr('world.lowerFloors'), tr('world.openMapDescendTheStair')]
@@ -195,7 +213,7 @@ export function equipment(p) {
     <small>${tr('world.upgradeEquippedGearAtVillageForges')}</small>`
 }
 export function market(p, i) {
-  return `<small>${VILLAGES[i].name} &nbsp; · &nbsp; <b>${p.gold} ${tr('labels.gear.gold')}</b> &nbsp; · &nbsp; ${p.potions} ${tr('world.5Potions')}</small><div class="market">${STOCK[
+  return `<small>${marchVillage(p.x,p.z,5)?.name ?? districtAtX(p.x)?.settlement ?? VILLAGES[i].name} &nbsp; · &nbsp; <b>${p.gold} ${tr('labels.gear.gold')}</b> &nbsp; · &nbsp; ${p.potions} ${tr('world.5Potions')}</small><div class="market">${STOCK[
     i
   ]
     .map((s, n) => {
@@ -287,11 +305,13 @@ function expeditionGuide(w, i) {
   return `<p>${north}</p>${tasks.join('')}<small>${w.publicRealm ? tr('world.stayWithin25StepsForRewards') : tr('world.theSouthernGateAlwaysLeadsBack')}</small>`
 }
 
-export function atlas(p, w) {
-  const i = interiorAt(p.x)
-  const routes =
+export function atlas(p, w, province = false) {
+  const i = interiorAt(p.x, p.z)
+  const district = districtAtX(p.x)
+  const march = marchAt(p.x, p.z)
+  const routes = march ? marchRoutes(p, march, province) : district ? wardRoutes(p, district) :
     i === -1
-      ? `${stairChoices(w, p)}<div class="voyages">${voyageCards(p, atWaystone(p))}</div><h3>${atWaystone(p) ? tr('world.waystones') : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
+      ? `${gateRoutes(p)}${stairChoices(w, p)}<div class="voyages">${voyageCards(p, atWaystone(p))}</div><h3>${atWaystone(p) ? tr('world.waystones') : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
           const tag =
             [
               tr('world.safeHaven'),
@@ -309,7 +329,7 @@ export function atlas(p, w) {
             ][n] ?? (v.minLevel ? huntingTag(v) : localLabel(v.detail))
           return `<button class="route" data-do="${atWaystone(p) ? 'travel' : 'scroll:1'}:${n}"><i data-icon="${['Sparkles', 'Store', 'Store', 'Castle', 'Castle', 'Skull', 'Skull', 'Mountain', 'Trees', 'Mountain', 'Waves', 'Waves'][n] ?? v.icon}"></i><span>${v.name}<small>${esc(tag)}</small></span></button>`
         }).join('')}<small id="travelNote"></small>`
-      : journeyAt(p) ? journeyAt(p).routes(w,p) : floorAt(p.x)
+      : journeyAt(p) ? journeyAt(p).routes(w,p) + gateRoutes(p) : floorAt(p.x)
         ? floorRoutes(w, p)
       : isFighter(w, p)
         ? `<h3>${INTERIORS[i].name}</h3><p>${objective(w, p).join(' · ')}</p><small>${tr('world.theGoldCircleIsTheActive')}</small>`

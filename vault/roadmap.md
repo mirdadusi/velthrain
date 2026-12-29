@@ -117,3 +117,19 @@ Measure [the same approach](evidence/rendering-0375.md) before increasing popula
 ### 0.38.0 · Open hunting grounds
 
 Test [twenty shared packs](design/hunting-grounds.md) with the [independent group rolls](design/grouped-loot.md) after measuring the separate rendering checkpoint. Keep the existing level curve and roster. Check that spectators cannot farm from the waystone, high-level carries affect standard loot, qualifying Spoil remains independent and repeated Sweep cannot duplicate a reward. Review [the evidence](evidence/hunting-0380.md) before comparing a longer session, drop availability, gold growth and actual tablet usability. Maintain the hosted 200-player limit and the zero additional cost policy.
+
+### 0.39.0 · Towns, tombs and open combat
+
+The [local milestone](evidence/districts-0390.md) added twenty wards and tombs, open-country roads in all ten regions, new hunts, public raid requirements, monster dispositions and deliberate player targeting. Preserve existing campaign stops, character inventories and encounter progress when joining the roads.
+
+### 0.40.0 · The Living Continents
+
+[DD-089](requirements/DD-089-continents.md) connects the mainland at nine borders and the offshore regions by three ferries. The [travel table](design/living-continents.md#travel-table) defines the connections. The [verification record](evidence/living-0400.md) separates local results from hosted coverage. The atlas reports the route across actual roads alongside story crossings. Confirm that a saved character and a nearby friend stay together across a border and that a forged ferry request cannot move either character.
+
+Before rollout, compare an ordinary walk and a four-region junction on a physical tablet with identical settings. Record freezes, peak renderer resource counts and the return to the ordinary cache after leaving. Retain the matching data snapshot for rollback and update client and host together. Keep the public cap and pricing policy unchanged.
+
+### 0.41.0 · Mainland scale
+
+[DD-090](requirements/DD-090-scale.md) sets the mainland footprint at 237.12 km². The [design](design/mainland-scale.md) preserves the central roads, adds 64 trading villages and 192 hunting grounds and keeps terrain work close to the camera. The [local results](evidence/mainland-0410.md) include a 20.215 km coast-to-coast walk and save recovery.
+
+Before rollout, compare an extended circuit, a four-region junction and a ferry arrival on a Redmi Pad SE and an iPad. Check frame times and memory at the start and again after returning along the same route. Keep the existing public player cap.

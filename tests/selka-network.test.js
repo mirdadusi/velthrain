@@ -10,23 +10,24 @@ import { attachRooms } from '../src/rooms.js'
 import { partyStore } from '../src/server/party-store.js'
 import { cutter, reeds } from '../src/expeditions/selka/selka-plan.js'
 import { atGullwatch, nearReed, selkaFight, selkaLord, selkaCommand } from '../src/expeditions/selka/selka.js'
-import { enter } from './realm-client.js'
+import { cueLabel } from '../src/expeditions/selka/selka-encounters.js'
+import { enter, finishRaid } from './realm-client.js'
 
 test(
-  'Two sockets take both handoffs, reconnect at the drain, defeat both full-strength bosses and keep their quest progress',
+  'Three sockets take both handoffs, reconnect at the drain, defeat both full-strength bosses and keep their quest progress',
   { timeout: 50000 },
   async (t) => {
     const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-selka-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
-    let halt, a, b
+    let assist, halt, a, b
     t.after(() => {
       halt?.()
       rmSync(dataDir, { recursive: true, force: true })
     })
 
-    // Stage equipment and locations only. Every control, crossing, quest,
-    // spell, kill and reward is computed by the running server.
+    // Rune and Reed earn their quest stages. Vera returns as a veteran
+    // and casts alongside them. All three join through real sockets.
     async function boot(left, right = left) {
       const action = halt ? 'login' : 'register'
       halt?.()
@@ -40,6 +41,7 @@ test(
             Object.assign(hero, {
               level: 65,
               talents: [24, 20, 20],
+              ...(hero.name === 'Vera' ? { selkaQuest: 6 } : {}),
               weapon: 5,
               weapons: [0, 5],
               armor: 5,
@@ -58,9 +60,10 @@ test(
       }
       server.listen(0, '127.0.0.1')
       await once(server, 'listening')
-      ;[a, b] = await Promise.all([
+      ;[a, b, assist] = await Promise.all([
         enter(server, 'Rune', password, action, 1),
         enter(server, 'Reed', password, action, 0),
+        enter(server, 'Vera', password, action, 1),
       ])
     }
     const both = (fn) => Promise.all([a.until(fn), b.until(fn)])
@@ -119,16 +122,10 @@ test(
       await phase(zone, 'strike')
       assert.equal(selkaLord(a.world(), zone).hp, maxHp)
       const kills = [a.hero().kills, b.hero().kills]
-      await Promise.all(
-        [a, b].map((client) =>
-          client.until((w, p) => {
-            if (p.selkaQuest === stage) return true
-            const cast = [4, 1, 0].find((i) => p.cd[i] <= 0.01 && p.mp >= [0, 19, 0, 14, 42][i])
-            if (cast != null) client.send({ cast, auto: true })
-            return false
-          }),
-        ),
-      )
+      await finishRaid([a, b, assist], {
+        zone, stations: [i + 1, i + 2], fight: selkaFight, cueLabel, use,
+      })
+      await quest(stage)
       for (const [k, c] of [a, b].entries()) {
         assert.equal(c.hero().kills, kills[k] + 1)
         assert.ok(!c.world().completed && !c.world().won)

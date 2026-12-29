@@ -42,7 +42,7 @@ Leave the harmless practice controls behind at the entrance. Meet on the arena d
 | Varro · 13,800 HP | West cage 6 → east brake 4 → strike 5 | Clear the central four metres. Either winch shelters you. |
 | Vesper · 15,600 HP | Starboard 5 → port 4 → starboard 4 → port 3 → strike 5 | Move onto the raised four-metre keel. The outer deck takes damage. |
 
-A missed cue gives two seconds to find shelter and three to regroup. A missed partner reply permits a solo recovery. An empty arena resets after 45 seconds. Both encounters use [the same state machine](../../src/expeditions/timed-ward.js) as the Far Shores. The response includes the cue number to prevent an old click from operating the second identical handle. Returning wardens use their existing Abyss rigs. Their original floors, loot and progress remain separate.
+In a [public fight](raid-parties.md) bring three mages to attack during each five-second opening. A missed cue gives two seconds to find shelter and three to regroup. A missed partner reply permits a solo recovery. An empty arena resets after 45 seconds. Both encounters use [the same state machine](../../src/expeditions/timed-ward.js) as the Far Shores. The response includes the cue number to prevent an old click from operating the second identical handle. Returning wardens use their existing Abyss rigs. Their original floors, loot and progress remain separate.
 
 ## Follow the implementation
 

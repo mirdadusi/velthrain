@@ -69,10 +69,10 @@ for (const [d, dungeon] of DUNGEONS.entries()) {
 
   test(
     dungeon.name +
-      ' two mages clear both wings and the lord using movement and spells, then the realm renews',
+      ' three mages clear both wings and the lord using movement and spells, then the realm renews',
     () => {
       const w = realm()
-      const players = [descend(w, d, 'one'), descend(w, d, 'two')]
+      const players = [descend(w, d, 'one'), descend(w, d, 'two'), descend(w, d, 'ally')]
       const visitor = descend(w, d, 'third')
       const cx = dungeon.cx
       const events = []
@@ -111,15 +111,15 @@ for (const [d, dungeon] of DUNGEONS.entries()) {
         assert.ok(players.every((p) => !p.weapons.includes(4 + d) && !p.armors.includes(4 + d)))
       }
       travel(cx, -17)
-      assert.equal(events.filter((e) => e.type === 'wing' && e.gold === 60).length, 4)
+      assert.equal(events.filter((e) => e.type === 'wing' && e.gold === 60).length, 6)
       assert.equal(events.filter((e) => e.type === 'wing' && e.id === visitor.id).length, 0)
       travel(cx, -62, () => w.dungeons[d])
-      assert.equal(events.filter((e) => e.type === 'dungeon').length, 2)
+      assert.equal(events.filter((e) => e.type === 'dungeon').length, 3)
       assert.ok(players.every((p) => p.weapons.includes(4 + d) && p.armors.includes(4 + d)))
       assert.ok(!visitor.weapons.includes(4 + d))
       assert.equal(w.won, false)
       const due = w.renewal.dungeons[d]
-      assert.ok(due - w.time > 119)
+      assert.ok(due - w.time > 479)
       travel(cx, -62)
       for (const p of players) {
         assert.equal(atExit(w, p, 2 + d), true)
@@ -174,7 +174,8 @@ test('ward effects and cooldown survive restart, damaged old lords migrate exact
 test('the public Warden never pauses a battle, rewards the local party and renews all seals offline', () => {
   const w = realm()
   const p = join(w, 'p', 'Pal', hero)
-  const aid = join(w, 'ally', 'Ally')
+  const aid = join(w, 'ally', 'Ally', hero)
+  const third = join(w, 'third', 'Third', hero)
   const spectator = join(w, 'spectator', 'Spectator')
   for (let i = 0; i < 3; i++) {
     for (const e of w.enemies.filter((e) => e.site === i)) e.hp = 1
@@ -186,11 +187,12 @@ test('the public Warden never pauses a battle, rewards the local party and renew
   assert.equal(spectator.weapon, 0)
   const boss = w.enemies.find((e) => e.site === 3)
   boss.hp = 1
-  p.x = aid.x = boss.x
-  p.z = aid.z = boss.z + 2
+  p.x = aid.x = third.x = boss.x
+  p.z = aid.z = third.z = boss.z + 2
   p.cd[2] = 0
   p.mp = p.maxMp
-  const log = step(w, { p: { cast: 2, auto: true } }, 0.1)
+  const nova = { cast: 2, auto: true }
+  const log = step(w, { p: nova, ally: nova, third: nova }, 0.1)
   assert.ok(log.some((e) => e.type === 'spire'))
   assert.ok(!log.some((e) => e.type === 'win'))
   assert.ok(w.completed && !w.won)

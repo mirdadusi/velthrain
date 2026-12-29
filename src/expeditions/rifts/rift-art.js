@@ -412,7 +412,7 @@ function createGate(scene, i, focus) {
   function update(time, camera, state, t, dt, dist, detailed) {
     const fight = state?.phase === 'opening' || state?.phase === 'wave'
     const sealed = state?.phase === 'cooldown'
-    const age = sealed ? RIFT_COOLDOWN + time - state.until : 0
+    const age = sealed ? time - (state.sealedAt ?? state.until - RIFT_COOLDOWN) : 0
     // Fold the vortex onto its seal and sink the entire arch before the first
     // enemies spawn. This uses the realm clock, so a late arrival in wave 3
     // sees the same open battlefield, with no masonry obscuring ranged attacks.

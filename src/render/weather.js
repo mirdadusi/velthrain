@@ -1,3 +1,5 @@
+import { marchAt } from '../world/marches.js'
+import { districts, districtAtX } from '../world/boroughs.js'
 import { othrysZone } from '../expeditions/othrys/othrys-plan.js'
 import { mirethZone } from '../expeditions/mireth/mireth-plan.js'
 import { avaraZone } from '../expeditions/avara/avara-plan.js'
@@ -120,7 +122,9 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
     const steppe = avaraZone(x)
     const ridge = othrysZone(x)
     const grove = mirethZone(x)
-    const room = ridge === 0 || grove === 0 || steppe === 0 || plateau === 0 || gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x)
+    const march = marchAt(x, z)
+    const district = march ? districts[march.index * 4] : districtAtX(x)
+    const room = (district && !district.crypt) || ridge === 0 || grove === 0 || steppe === 0 || plateau === 0 || gorge === 0 || riverZone === 0 || north === 0 || onEirn(x) || desert === 0 ? -1 : interiorAt(x, z)
     const effects = weatherEffects(settings)
     const lightning = air.flash * effects.flash
     particles(x, z, t, ground, room < 0 ? air : indoors, quality, effects)
@@ -146,7 +150,7 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
       scene.background.setHex(building === 1 ? 0x091427 : 0x080a10)
       const deep = floorAt(x)
       const arena = arenaZone(x)
-      const hue = arena ? 0xffd9ab :
+      const hue = district ? district.tint : arena ? 0xffd9ab :
         ridge === 1 ? 0xffc898 : ridge === 2 ? 0xffe6bc :
         grove === 1 ? 0x9eeacf : grove === 2 ? 0xffcc88 :
         steppe === 1 ? 0xffc98d : steppe === 2 ? 0xffe6b8 :
@@ -159,7 +163,7 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
             ? [0xffdea6, 0xb8deff, 0xffcb95, 0xffe6c1, 0xc0ebe4, 0xffbe86][building]
             : [0xbba3ed, 0xffddb5, 0x82e0d1, 0xff7755][room]
       scene.fog.color.setHex(
-        arena ? 0x412432 : ridge === 1 ? 0x431d21 : ridge === 2 ? 0x13182c :
+        district ? 0x212030 : arena ? 0x412432 : ridge === 1 ? 0x431d21 : ridge === 2 ? 0x13182c :
         grove === 1 ? 0x102e30 : grove === 2 ? 0x0e2839 :
         steppe === 1 ? 0x152832 : steppe === 2 ? 0x342739 :
         plateau === 1 ? 0x062938 : plateau === 2 ? 0x28213b :
@@ -227,7 +231,7 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
       .lerp(daylight, day)
       .lerp(blue, 0.58 * pass)
       .lerp(soot, 0.25 * cinder)
-    const zone = biome(x, z)
+    const zone = district ? biome(district.x, district.z) : biome(x, z)
     scene.fog.color
       .lerp(amberMist, zone.warmth * 0.54)
       .lerp(emberMist, zone.rust * 0.59)
@@ -254,7 +258,7 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
       .lerp(snowBounce, snowfield)
       .lerp(bloodHaze, 0.29 * dusk)
     scene.environmentIntensity = 0.21 + day * 0.13 + snowfield * 0.066 - cloud * 0.045 + lightning * 0.15
-    if (north === 0) {
+    if (north === 0 || district?.land === 'Norrveil') {
       scene.fog.color.copy(nightMist).lerp(ice, 0.17 + day * 0.53).lerp(horizon, 0.08 * twilight)
       sky.groundColor.copy(snowBounce).lerp(nightMist, 0.68 - day * 0.36)
       sky.color.copy(ambient).lerp(frost, day * 0.77)

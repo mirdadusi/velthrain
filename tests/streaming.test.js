@@ -16,6 +16,9 @@ import { floors } from '../src/expeditions/abyss/abyss-plan.js'
 import { BUILDINGS } from '../src/world/houses.js'
 import { DUNGEONS } from '../src/world/places.js'
 import { CAVES } from '../src/world/caverns.js'
+import { marches } from '../src/world/marches.js'
+import { marchPoints } from '../src/client/marches.js'
+import { districts } from '../src/world/boroughs.js'
 import { ring } from '../src/world/arena.js'
 
 const halo = () => new T.Sprite()
@@ -59,6 +62,81 @@ test('A direct map draw during startup completes the same atlas exactly once', a
   drawMap(canvas, world, 'me', true)
   assert.equal(plates, 1)
   assert.equal(draws, 2)
+})
+
+test('A road minimap keeps crisp nearby footprints and reuses them across a full map visit', t => {
+  const renders = [], views = []
+  const canvas = canvasStub(t, {
+    putImageData: data => renders.push(data.data.length),
+    drawImage: (map,x,z,width) => {
+      if (map.width >= 512) views.push([map, map.width/width])
+    },
+    measureText: text => ({width:text.length*5}),
+  })
+  const w = createWorld()
+  const p = join(w, 'me', 'Moss')
+  const room = marches[3]
+  Object.assign(p,{ x:room.cx-650,z:room.cz })
+  drawMap(canvas,w,'me')
+  const [tile,ratio] = views.at(-1)
+  assert.ok(ratio >= 0.6, 'minimap has enough texture samples for the local road')
+  drawMap(canvas,w,'me',true)
+  assert.notEqual(views.at(-1)[0],tile)
+  p.x += 20
+  drawMap(canvas,w,'me')
+  assert.equal(views.at(-1)[0],tile)
+  assert.equal(renders.length,2)
+  p.x += 70
+  drawMap(canvas,w,'me')
+  assert.equal(renders.length,3)
+})
+
+test('All thirteen road captions have separate space in each of the ten regions', t => {
+  const labels = new Map()
+  const canvas = canvasStub(t, {
+    measureText: name => ({ width: name.length * 5.6 }),
+    fillText: (name, x, y, width) => labels.set(name, { x, y, width }),
+  })
+  const w = createWorld()
+  const p = join(w, 'me', 'Moss')
+  for (const room of marches) {
+    labels.clear()
+    Object.assign(p, { x: room.cx - 680, z: room.cz })
+    drawMap(canvas, w, 'me', true)
+    const points = marchPoints(room)
+    for (const [i,a] of points.entries()) {
+      const first = labels.get(a.name)
+      assert.ok(first && first.x > first.width/2 && first.x < canvas.width-first.width/2)
+      for (const b of points.slice(i+1)) {
+        const other = labels.get(b.name)
+        assert.ok(Math.abs(first.x - other.x) > (first.width + other.width)/2 + 5 ||
+          Math.abs(first.y - other.y) > 13, a.name + ' overlaps ' + b.name)
+      }
+    }
+  }
+})
+
+test('Expedition gate captions stay inside all nine charts and clear the central quest markers', t => {
+  const labels = new Map()
+  const canvas = canvasStub(t, {
+    measureText: name => ({ width: name.length * 5 }),
+    fillText: (name, x, y, width) => labels.set(name, { x, y, width }),
+  })
+  const w = createWorld()
+  const p = join(w, 'me', 'Moss')
+  const gates = districts.filter(d => !d.crypt && d.land !== 'Vale')
+  assert.equal(gates.length, 18)
+  for (const d of gates) {
+    labels.clear()
+    Object.assign(p, { x: d.x, z: d.z })
+    drawMap(canvas, w, 'me', true)
+    for (const gate of gates.filter(g => g.land === d.land)) {
+      const { x, y, width } = labels.get(gate.name)
+      assert.ok(y > 10 && y < canvas.width - 10, gate.name)
+      assert.ok(x > width / 2 && x < canvas.width - width / 2, gate.name)
+      assert.ok(Math.abs(x - canvas.width / 2) > 0.24 * canvas.width, gate.name)
+    }
+  }
 })
 
 test('The arena minimap follows the mage and the atlas centers the fighting circle', (t) => {

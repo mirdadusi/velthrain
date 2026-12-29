@@ -41,10 +41,12 @@ A fast bolt can pass a mage between two samples. Intersect the whole segment wit
 
 ## Consent, combat and recovery
 
+The **F2** panel and **Menu → PvP** distinguish three choices. **Target** selects an opponent for [open combat](../design/open-combat.md) with real damage across the world. **Challenge** sends an invitation in the Vale or the ring. **Enter the Cinder Ring** moves the mage to a practice area. An opponent in that area must accept before any player spell can hurt them.
+
 [DD-058](../requirements/DD-058-duels.md) separates [the server rules](../../src/core/arena.js), [the interaction panel](../../src/client/arena-ui.js) and [the arena artwork](../../src/render/cinder-ring.js). The ring has a 17 m walkable radius. Its repeated bays share geometry, and the camera can hide obstructing foreground sections. The renderer turns to the opponent once at the starting cut, preserving free rotation afterwards.
 
 Two available mages within 15 m must share the same mode. A challenge ID binds the response to the intended pair. Invitations follow privacy and block rules and expire after 30 seconds. Acceptance gives a three-second countdown, then up to 90 seconds to fight. Only the opponent can take duel damage. The server tags bolts with the match serial and discards them at the end. Connected spectators and monsters cannot collect training rewards. A field fight also ends if players separate by over 26 m or a monster interrupts it.
 
-Preserve each real health, mana, cooldown and position snapshot through a match and project it into saves. A match can end on victory, timeout, yield, disconnect or interruption. Only a field finishing blow sets the winning account’s temporary mark. Its damage multiplier is 0.75 for 120 seconds of realm time, except in training and castle sieges. Test on a disposable two-player realm with `node tests/ring-browser.mjs`. For the privacy, block and bystander cases run `node --test tests/arena*.test.js`.
+Preserve each real health, mana, cooldown and position snapshot through a match and project it into saves. A match can end on victory, timeout, yield, disconnect or interruption. Finishing blows in field duels and open combat set the winning account’s temporary mark. Its damage multiplier is 0.75 for 120 seconds of realm time, except in training and castle sieges. Test on a disposable two-player realm with `node tests/ring-browser.mjs`. For the privacy, block and bystander cases run `node --test tests/arena*.test.js`.
 
 See the [verification report](../evidence/cinder-ring.md) for reproduction commands and remaining costs.

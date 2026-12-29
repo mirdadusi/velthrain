@@ -8,7 +8,7 @@ status: active
 
 # Add expeditions without coupling the server to the screen
 
-A crossing uses one existing world. Preserve the coordinates and indices in saved games. The public server selects scenes by room and sends encounter clocks by continent. The simulation runs without a browser or rendering library.
+A crossing uses one existing world. Preserve the coordinates and indices in saved games. The public server selects scenes by room and sends encounter clocks by continent. The simulation runs without a browser or rendering library. Every expedition checks [the public boss ward](DD-085-raid-parties.md) after applying its own vulnerability rules. Solo puzzles and two-person handoffs keep their existing controls.
 
 ## Acceptance criteria
 

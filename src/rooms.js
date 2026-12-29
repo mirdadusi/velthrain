@@ -5,7 +5,7 @@ import {
   retryProgress, SAVE_MS, writeCheckpoint, waitForAdmission,
 } from './server/progress-commit.js'
 import { deliveryDue, realmClock, STEP_MS } from './server/realm-clock.js'
-import { encounter, sceneZone } from './server/world-zones.js'
+import { encounter, streamZone } from './server/world-zones.js'
 import { MageOwners } from './server/realm-ownership.js'
 import { publicScope } from './server/region-stream.js'
 import { streamFrame } from './net/stream.js'
@@ -67,13 +67,14 @@ function announcePause(room, pending) {
 
 // Encode the large battlefield once per tick. Clients merge their own
 // inventory and drops into the map. Only equipped gear is public.
-const outdoors = (a) => !sceneZone(a.x)
+const outdoors = (a) => !streamZone(a.x, a.z)
 function battlefield(world, id) {
   const players = Object.create(null)
   const me = world.players[id]
-  const zone = me ? sceneZone(me.x) : null
+  const zone = me ? streamZone(me.x, me.z) : null
   const region = encounter(zone)
-  const local = zone ? (a) => sceneZone(a.x) === zone : outdoors
+  const local = zone ? a => streamZone(a.x, a.z) === zone &&
+    (!zone.march || (a.x-me.x) ** 2 + (a.z-me.z) ** 2 <= 48 ** 2) : outdoors
   const all = Object.values(world.players)
   let count = 0
   for (const p of all) {
@@ -131,6 +132,14 @@ function tick(room, now, steps, ops) {
   for (let i = 0; i < steps; i++) {
     for (const peer of room.members) {
       const input = inputForStep(peer, now)
+      // Blocking is bilateral. Invitation preferences apply only to duels.
+      if (input.rival && room.world.publicRealm && hiddenFrom(room, peer.id, input.rival)) {
+        input.cast = -1
+        if (!(peer.unavailableUntil > now)) {
+          peer.unavailableUntil = now + 2000
+          notice(peer.ws, 'Mage unavailable.')
+        }
+      }
       if (room.world.players[peer.id]?.duel || input.action?.startsWith('duel:')) checkDuel(room, peer, input)
       if (input.action && crossing(input.action) && trading(room, peer.id)) {
         input.action = undefined
@@ -187,7 +196,7 @@ function broadcast(room, events, ops) {
     }
     modern ??= realmBroadcast(room, visible)
     if (peer.stream === 2) sendState(peer, modern(peer), ops)
-    else if (room.members.size > 64 || (separated ??= Object.values(room.world.players).some(p => sceneZone(p.x)))) {
+    else if (room.members.size > 64 || (separated ??= Object.values(room.world.players).some(p => streamZone(p.x, p.z)))) {
       peer.synced = false
       sendState(peer, modern(peer, true), ops)
     } else {
@@ -691,6 +700,10 @@ export function attachRooms(
           return sendPeer(peer, { type: 'socialError', message: 'Wait before changing friends again.' })
         const target = friendship(peer, data, checkpoint)
         if (typeof target !== 'string') return
+        if (data.action === 'block') {
+          peer.room.world.bolts = peer.room.world.bolts.filter(b =>
+            !(b.owner === peer.id && b.rival === target || b.owner === target && b.rival === peer.id))
+        }
         checkTrades(peer.room)
         if (data.action === 'block' || data.action === 'unblock') refreshMarket(peer.room, [peer.id, target])
       } else if ((data?.type === 'privacy' || data?.type === 'report') && peer.room?.world.publicRealm) {

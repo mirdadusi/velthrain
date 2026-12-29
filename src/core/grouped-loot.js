@@ -95,9 +95,16 @@ export function lootRate(w, p) {
 const ledgers = new WeakMap()
 const identity = p => p.id + ':' + p.name
 export const contributed = (p, e) => ledgers.get(e)?.has(identity(p)) === true
+// Contribution survives a retreat. Only members of the current fight
+// can draw a peaceful creature's attention or receive its area damage.
+export const provoked = (p, e) => ledgers.get(e)?.get(identity(p))?.provoked === true
+export function endPursuit(e) {
+  const ledger = ledgers.get(e)
+  if (ledger) for (const row of ledger.values()) delete row.provoked
+}
 export const marked = (w, p, e) =>
   p.dwarf && p.spoil?.id === e.id && p.spoil.x == null && p.spoil.until > w.time
-export function recordDamage(e, p, value) {
+export function recordDamage(e, p, value, retaliate = true) {
   if (!p || !(value > 0) || e.rift != null) return
   let ledger = ledgers.get(e)
   if (!ledger) ledgers.set(e, ledger = new Map())
@@ -107,6 +114,7 @@ export function recordDamage(e, p, value) {
     row = { id: p.id, name: p.name, level: p.level, damage: 0 }
     ledger.set(key, row)
   }
+  if (e.peaceful && retaliate) row.provoked = true
   row.damage += value
   row.level = p.level
 }
@@ -149,7 +157,7 @@ export function copyDamageExcept(source, clone, id) {
   for (let i = 0; i < source.enemies.length; i++) {
     const rows = ledgers.get(source.enemies[i])
     if (rows) for (const row of rows.values())
-      if (row.id !== id) recordDamage(clone.enemies[i], row, row.damage)
+      if (row.id !== id) recordDamage(clone.enemies[i], row, row.damage, row.provoked === true)
   }
 }
 
@@ -169,7 +177,7 @@ export function restoreDamage(w) {
       if (typeof row?.id !== 'string' || typeof row.name !== 'string' ||
           !Number.isInteger(row.level) || row.level < 1 || row.level > MAX_LEVEL ||
           !Number.isFinite(row.damage) || row.damage <= 0 || contributed(row, enemy)) return false
-      recordDamage(enemy, row, row.damage)
+      recordDamage(enemy, row, row.damage, row.provoked === true)
     }
   }
   return true

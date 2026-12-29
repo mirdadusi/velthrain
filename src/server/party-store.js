@@ -1,6 +1,6 @@
 import { mageLook } from '../core/lineage.js'
 import { placeGroundDrop } from '../core/ground-loot.js'
-import { migrateHero } from '../world/geography.js'
+import { migrateHero, migrateMarchHero, migrateMarchPosition } from '../world/geography.js'
 import { INTERIORS } from '../world/places.js'
 // Only the host opens these files. Each party has one atomic checkpoint of its
 // empty map and its private hero records. Never attach a record to world.
@@ -160,6 +160,7 @@ function restore(code, file) {
     check(DIGEST.test(hash) && !accounts.has(hash) && PLAYER.test(hero.id) && !heroes.has(hero.id))
     check(cleanName(hero.name, 16) && Number.isSafeInteger(cycle) && cycle >= 0 && cycle <= world.cycle)
     if (!snapshot.world.expanse) migrateHero(hero, INTERIORS)
+    else migrateMarchHero(hero)
     const drops = byOwner.get(hero.id) || []
     const entry = { hero, cycle, drops, profile }
     if (code === PUBLIC_CODE) {
@@ -170,7 +171,15 @@ function restore(code, file) {
       }
       check(validCharacters(entry, names, world.cycle))
       dormantDrops(drops, sources?.get(hero.id))
-      for (const other of bench ?? []) dormantDrops(other.drops)
+      for (const other of bench ?? []) {
+        migrateMarchHero(other.hero)
+        let moved = false
+        for (const drop of other.drops) if (migrateMarchPosition(drop)) moved = true
+        // A decoded bench page is cached by array identity. Discard its
+        // old encoded bytes if any of the restored positions have changed.
+        if (moved) other.drops = other.drops.slice()
+        dormantDrops(other.drops)
+      }
     } else check(slot === undefined && bench === undefined)
     accounts.set(hash, entry)
     heroes.set(hero.id, hero)

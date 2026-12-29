@@ -45,7 +45,7 @@ Both mages should enter the gallery before starting a cycle. One mage stays east
 
 The opening mage cannot answer their own cue in a paired exchange. **Solo** players can stay east and press the extra lever for each west cue. A missed input gives two seconds to reach shelter before the flare, followed by three seconds to regroup. If a partner misses an answer, the next cycle allows the solo lever.
 
-Watch for two fans of shadow bolts from the Many-Faced One. There is a gap between them. Azra rotates a six-ray burst. Both patterns grow denser below half health. The boss can only be damaged while **Strike** is visible. Operate a control or land damage in the current fight and stay alive in the gallery for credit. After victory the Vault rests for 60 seconds and the Crown for 90. If everyone leaves a fight for 45 seconds it resets.
+Watch for two fans of shadow bolts from the Many-Faced One. There is a gap between them. Azra rotates a six-ray burst. Both patterns grow denser below half health. The boss can only be damaged while **Strike** is visible. Operate a control or land damage in the current fight and stay alive in the gallery for credit. After a [public group victory](raid-parties.md) the Vault rests for four minutes and the Crown for six. Solo and invitation campaigns use 60 and 90 seconds respectively. If everyone leaves a fight for 45 seconds it resets.
 
 ## What changes on screen
 

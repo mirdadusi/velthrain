@@ -10,7 +10,7 @@ status: active
 
 Veteran camps, elite patrols, garrisons, dungeon packs, expedition sentries and rift waves should have time to respond to a geared mage. Protect the entry fights and leave summoned reinforcements on their lighter budgets. Spell upgrades should still deliver their full damage, and a player who reads the enemy's warning should be able to evade.
 
-The opening level 1 and 2 encounters may still end in one hit. Keep the three entry rifts playable with starting equipment. Beyond the first journey's Lantern Scar, a living contributor still in the ring recovers health and mana between waves. Spectators receive no refill.
+The opening level 1 and 2 encounters may still end in one hit. Keep the three entry rifts playable with starting equipment. [Public boss rules](DD-085-raid-parties.md) require a party for the final wave, including Lantern Scar. Beyond the first journey's Lantern Scar, a living contributor still in the ring recovers health and mana between waves. Spectators receive no refill.
 
 In the public Vale a caravan or gate defender joins the fight by landing a hit on any current raider. Only living defenders nearby affect its difficulty and share subsequent kills. The final group payment follows [the progression rules](DD-012-ascent.md). Preserve nearby sharing in private parties and in ordinary encounters.
 

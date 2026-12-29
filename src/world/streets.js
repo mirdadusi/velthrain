@@ -76,6 +76,24 @@ function circuit(path) {
   }
 }
 
+// Ward pedestrians reuse the existing cast and animation pool. The walk
+// lanes avoid the central stall, four gate piers and both hunting fields.
+const promenades = [
+  [[-31,1.8], [31,1.8], [31,3.2], [-31,3.2]],
+  [[-1.6,60], [-1.6,1.8], [1.6,1.8], [1.6,60]],
+  [[-1.5,-59], [-1.5,-2], [1.5,-2], [1.5,-59]],
+  [[-55,35], [55,35], [55,37], [-55,37]],
+  [[-55,-35], [55,-35], [55,-37], [-55,-37]],
+  [[-32,-35], [-32,35], [-34,35], [-34,-35]],
+  [[32,-35], [32,35], [34,35], [34,-35]],
+].map(circuit)
+export function wardWalker(ward, i, t) {
+  if (!ward.market || !promenades[i]) return null
+  const velocity = 1.08 + i % 3 * 0.17
+  const point = promenades[i](t * velocity + i * 17 + ward.index * 41)
+  point.x += ward.cx
+  return { ...point, velocity }
+}
 const circuits = walks.map(circuit)
 walks.push(...workers.map((w) => w.path))
 export function streetPosition(i, t) {

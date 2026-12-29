@@ -15,7 +15,7 @@ export function riverGoal(p, id) {
   const i = fallAt(p),
     c = caveAt(p.x)
   if (c >= 0) {
-    if (id === 'out') return { ...entrance(interiorAt(p.x)), name: tr('world.southExit'), range: 1.55 }
+    if (id === 'out') return { ...entrance(interiorAt(p.x, p.z)), name: tr('world.southExit'), range: 1.55 }
     const shrine = shrines[c][Number(id)]
     if (shrine) return { ...shrine, range: 1.96 }
   }
@@ -127,7 +127,7 @@ export function riverside(p, w) {
         ),
       )
       .join('')
-    html += atExit(w, p, interiorAt(p.x))
+    html += atExit(w, p, interiorAt(p.x, p.z))
       ? btn('exit', tr('world.leaveCave'))
       : walk(p, 'out', tr('world.southExit'), f.name, '#d4c38e')
   } else {

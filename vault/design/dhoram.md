@@ -49,7 +49,7 @@ At the suspended organ, station one mage at the western bell and another in the 
 
 At the casting bed start with the **east vent** within five seconds, **west quench** within four, then **east vent** again within three. Attack for five seconds. Stand on either operating pad when the white seams erupt. Avoid the centre and the two outside seams. The projectile ring thickens below half health.
 
-**Together.** Both mages should enter the arena before summoning. Two eligible participants require different first and second operators. The server verifies each cue. An old tap cannot count as a new one. Defeat credit requires contribution and survival in the arena. **Solo.** Start at the first control and follow the solo lever prompt for the opposite response. A missed partner handoff allows a recovery attempt. See [the score implementation](../guide/encounters.md) and [restart tests](../../tests/dhoram-network.test.js).
+**Together.** Both operators should enter the arena before summoning. Bring a [third attacker](raid-parties.md) for a public victory. Two eligible participants require different first and second operators. The server verifies each cue. An old tap cannot count as a new one. Defeat credit requires contribution and survival in the arena. **Solo.** Start at the first control and follow the solo lever prompt for the opposite response. A missed partner handoff allows a recovery attempt. See [the score implementation](../guide/encounters.md) and [restart tests](../../tests/dhoram-network.test.js).
 
 ## Presentation and boundaries
 

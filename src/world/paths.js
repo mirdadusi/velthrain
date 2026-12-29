@@ -1,3 +1,6 @@
+import { marchAt, marchPath, overland } from './marches.js'
+import { districtAtX } from './boroughs.js'
+import { necropolis, cryptPath } from './necropolis.js'
 import { OTHRYS, othrysZone } from '../expeditions/othrys/othrys-plan.js'
 import { MIRETH, mirethZone } from '../expeditions/mireth/mireth-plan.js'
 import { spans } from '../expeditions/mireth/mireth-terrain.js'
@@ -10,7 +13,7 @@ import { ORSAVA } from '../expeditions/orsava/orsava-plan.js'
 import { SELKA, selkaZone } from '../expeditions/selka/selka-plan.js'
 import { expeditionAt } from '../expeditions/regions.js'
 import { walkable } from './land.js'
-import { interiorAt } from './places.js'
+import { areaId } from './places.js'
 import { floorAt } from '../expeditions/abyss/abyss-plan.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -98,6 +101,50 @@ function forestRoute(start, goal, range) {
 }
 
 export function pathTo(start, goal, range = 1.15) {
+  const march = marchAt(start.x, start.z)
+  if (march) {
+    const end = marchAt(goal.x, goal.z)
+    if (!end) return null
+    const edges = overland(march, end)
+    if (edges.some(edge => edge.sea)) return null
+    const path = []
+    let room = march, cursor = start
+    const leg = (target, radius) => {
+      const local = p => ({ x: p.x - room.cx, z: p.z - room.cz })
+      const steps = marchPath(room, local(cursor), local(target), radius)
+      if (!steps) return false
+      for (const step of steps) path.push({ x: step.x + room.cx, z: step.z + room.cz })
+      cursor = target
+      return true
+    }
+    for (const edge of edges) {
+      if (!leg({ x: room.cx + edge.x, z: room.cz + edge.z }, 0)) return null
+      room = edge.to
+    }
+    return room === end && leg(goal, range) ? path : null
+  }
+  const district = districtAtX(start.x)
+  if (district) {
+    if (districtAtX(goal.x) !== district) return null
+    if (distance(start, goal) <= range) return []
+    if (district.crypt) {
+      const local = p => ({ x: p.x - district.cx, z: p.z })
+      const route = cryptPath(necropolis(district.index), local(start), local(goal))
+      return route && route.map(({ x, z }) => ({ x: x + district.cx, z }))
+    }
+    // A long walk between opposite fields only searches as far as the
+    // main crossroads. Straight roads don't need a flood fill at all.
+    if (straight(start, goal)) return [{ x: goal.x, z: goal.z }]
+    const square = { x: district.cx, z: 0 }
+    const road = { x: start.x, z: 0 }
+    if (straight(start, road) && straight(road, square) && straight(square, goal))
+      return [road, square, { x: goal.x, z: goal.z }]
+    if (distance(start, goal) > 111) {
+      const junction = { x: Math.max(-55, Math.min(55, start.x - district.cx)) + district.cx, z: 0 }
+      const leg = localPath(start, junction, 0.6)
+      return leg && straight(square, goal) ? [...leg, square, { x: goal.x, z: goal.z }] : null
+    }
+  }
   // The connecting ports remain accessible without winning a prior
   // expedition. Keep the route clear of Nima's hounds and the frost guard.
   if (goal.x === cage.x && goal.z === cage.z && Math.abs(start.x - ORSAVA) < 70 && start.z > 16)
@@ -152,8 +199,8 @@ function localPath(start, goal, range) {
   const width = 2 * across + 1
   const center = along * width + across
   if (
-    interiorAt(start.x) !== interiorAt(goal.x) ||
-    distance(start, goal) > (longRoad ? 192 : interiorAt(start.x) >= 0 ? 111 : 60)
+    areaId(start.x, start.z) !== areaId(goal.x, goal.z) ||
+    distance(start, goal) > (longRoad ? 192 : areaId(start.x, start.z) >= 0 ? 111 : 60)
   )
     return null
   if (distance(start, goal) <= range) return []
@@ -216,7 +263,7 @@ function localPath(start, goal, range) {
 // When following a guide, slow down at a corner to accommodate the server
 // tick. Stale movement is cancelled if combat starts or a door changes rooms.
 export function followGuide(p, g, now) {
-  if (!g || p.hp <= 0 || p.combat > 0 || g.room !== interiorAt(p.x)) return null
+  if (!g || p.hp <= 0 || p.combat > 0 || g.room !== areaId(p.x, p.z)) return null
   if (g.pending) return { x: 0, z: 0 }
   // A grid endpoint can sit just inside interaction range. Cutting the last
   // corner would leave the player outside it with no prompt.
@@ -249,5 +296,5 @@ export function followGuide(p, g, now) {
 export function walkGuide(p, goal, range, name) {
   const steps = pathTo(p, goal, range)
   if (!steps?.length) return null
-  return { goal, steps, range, name, room: interiorAt(p.x), best: Infinity, steer: true }
+  return { goal, steps, range, name, room: areaId(p.x, p.z), best: Infinity, steer: true }
 }

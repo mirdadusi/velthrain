@@ -19,7 +19,7 @@ export function schoolLink(p) {
   const active = riteOf(p)
   return `<button class="studyMagic" data-do="schools" style="--flame:${active?.color || '#eed6aa'}">${crest(active?.index ?? 5)}<span>${active?.title || tr('world.schoolsOfMagic')}</span><small>${p.level < schoolLevel ? tr('world.level10') : !active ? tr('world.chooseASchool') : active.name} ›</small></button>`
 }
-const outdoorWaystone = p => atWaystone(p) && interiorAt(p.x) < 0
+const outdoorWaystone = p => atWaystone(p) && interiorAt(p.x, p.z) < 0
 
 // Network snapshots carry fractional combat and flight timers. Keep a
 // finger's target in place until the available actions actually change.

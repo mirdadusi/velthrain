@@ -38,6 +38,7 @@ function populate(w, zone, spawn) {
   for (const side of [-1, 1]) {
     if (w.enemies.some((e) => e.frostGuard && e.pack === zone && e.side === side)) continue
     const e = spawn(w, 'knight', x + side * 3, 0, 21 + zone)
+    if (side === -1) e.peaceful = true
     Object.assign(e, { name: 'Rimebound Guard', frostGuard: true, pack: zone, side })
   }
   w.norrveil.renew[zone] = w.time + 180

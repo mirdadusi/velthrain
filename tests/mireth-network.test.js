@@ -16,23 +16,24 @@ import {
   mirethFight,
   mirethCommand,
 } from '../src/expeditions/mireth/mireth.js'
-import { enter } from './realm-client.js'
+import { cueLabel } from '../src/expeditions/mireth/mireth-encounters.js'
+import { enter, finishRaid } from './realm-client.js'
 
 test(
-  'Two sockets light opposite lamps, split both Mireth wards and restart during Orren’s last graft',
+  'Three sockets light opposite lamps, split both Mireth wards and restart during Orren’s last graft',
   { timeout: 90000 },
   async (t) => {
     const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-mireth-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
-    let halt, a, b
+    let assist, halt, a, b
     t.after(() => {
       halt?.()
       rmSync(dataDir, { recursive: true, force: true })
     })
 
-    // Position and dress these two test characters between boots. Never
-    // patch a quest, contribution, deadline, boss or inventory reward.
+    // Rune and Reed earn their quest stages. Vera returns as a veteran
+    // and casts alongside them. All three join through real sockets.
     async function boot(left, right = left) {
       const action = halt ? 'login' : 'register'
       halt?.()
@@ -46,6 +47,7 @@ test(
             Object.assign(hero, {
               level: 92,
               talents: [31, 30, 30],
+              ...(hero.name === 'Vera' ? { mirethQuest: 6 } : {}),
               weapon: 5,
               weapons: [0, 5],
               armor: 5,
@@ -64,9 +66,10 @@ test(
       }
       server.listen(0, '127.0.0.1')
       await once(server, 'listening')
-      ;[a, b] = await Promise.all([
+      ;[a, b, assist] = await Promise.all([
         enter(server, 'Rune', password, action, 1),
         enter(server, 'Reed', password, action, 0),
+        enter(server, 'Vera', password, action, 1),
       ])
     }
     const both = (fn) => Promise.all([a.until(fn), b.until(fn)])
@@ -135,25 +138,10 @@ test(
       await phase('strike')
       assert.equal(mirethLord(a.world(), zone).hp, maxHp)
       const kills = [a.hero().kills, b.hero().kills]
-      await Promise.all(
-        [a, b].map((client) =>
-          client.until((w, p) => {
-            if (p.mirethQuest === goal) return true
-            // Orren often survives a full strike window at this level.
-            // Each client may only answer its own cue on the new nonce.
-            const ward = mirethFight(w, zone)
-            if (ward.phase !== 'strike') {
-              const lead = ['lamp', 'lampAgain', 'cut', 'cutAgain'].includes(ward.phase)
-              const answer = ['veil', 'bind', 'bindAgain'].includes(ward.phase)
-              if ((lead && client === a) || (answer && client === b)) use(client, lead ? opener : partner)
-              return false
-            }
-            const cast = [4, 1, 0].find((i) => p.cd[i] <= 0.01 && p.mp >= [0, 19, 0, 14, 42][i])
-            if (cast != null) client.send({ cast, auto: true })
-            return false
-          }),
-        ),
-      )
+      await finishRaid([a, b, assist], {
+        zone, stations: [opener, partner], fight: mirethFight, cueLabel, use,
+      })
+      await quest(goal)
       for (const [k, c] of [a, b].entries()) {
         assert.equal(c.hero().kills, kills[k] + 1)
         assert.ok(!c.world().completed && !c.world().won)

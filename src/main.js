@@ -76,6 +76,11 @@ import { hunts } from './core/almanac.js'
 import { SCROLL_CAP, scrolls } from './core/rewards.js'
 import { esc, interaction, objective, equipment, trader, book, refreshBook, atlas, dominion } from './client/expansion.js'
 import { districtAt } from './world/plan.js'
+import { districtAtX } from './world/boroughs.js'
+import { marchAt } from './world/marches.js'
+import { marchVillage } from './world/march-gates.js'
+import { marchGoal } from './client/marches.js'
+import { wardGoal } from './client/boroughs.js'
 import { LIMIT, VILLAGES, INTERIORS, ROOMS, buildingAt, interiorAt, regionAt } from './world/places.js'
 import { previewTravel, bindTravelPreview } from './client/travel-preview.js'
 import { hueColors } from './render/palette.js'
@@ -134,13 +139,15 @@ import './expeditions/mireth/mireth.css'
 import './expeditions/othrys/othrys.css'
 import { horizonPanel, mountHorizon } from './client/atlas/horizon.js'
 import './client/atlas/horizon.css'
+import { folio, mountAtlas } from './client/atlas/world-atlas.js'
+import './client/atlas/world-atlas.css'
 import './client/styles/shores.css'
 import { SITES, river } from './world/land.js'
 import './client/styles/arena.css'
 import './client/touch-layout.css'
 import { touchLayout } from './client/touch-layout.js'
 import { firstSteps } from './client/first-steps.js'
-import { duelObjective, duelPanel, duelKey } from './client/arena-ui.js'
+import { duelObjective, duelPanel, duelKey, rivalObjective, trackRivals } from './client/arena-ui.js'
 import { inArena } from './world/arena.js'
 import { jumpDelay } from './core/leap.js'
 import { mountRoster } from './client/roster.js'
@@ -519,7 +526,7 @@ function open(key, returnTo = '') {
   if (key === 'realmGate') key = read('accountName') ? 'login' : 'register'
   if (key === 'rifts' && state.panel !== 'rifts')
     selectedRift = state.panel === 'ascent' ? 2 : recommended(self(), state.riftGoal)
-  if (key === 'map' && !['map', 'horizon'].includes(state.panel)) townMap = fallAt(self()) >= 0 ? 2 : -1
+  if (key === 'map' && !['map', 'horizon', 'worldAtlas'].includes(state.panel)) townMap = fallAt(self()) >= 0 ? 2 : -1
   if (key === 'elder' && elderAt(self()) < 0) key = ''
   if (key === 'dialogue' && speakerAt(self()) < 0) key = ''
   if (key === 'street' && state.panel !== 'street') {
@@ -559,9 +566,9 @@ function open(key, returnTo = '') {
     body = lessons.panel(cmd, lore)
   }
   if (key === 'arena') {
-    heading = 'The Cinder Ring'
-    lastDuelKey = duelKey(w, p)
-    body = duelPanel(w, p, online(), cmd, lore)
+    heading = inArena(p) ? 'The Cinder Ring' : tr('game.theCinderRingDuels')
+    lastDuelKey = duelKey(w, p, state.rival, social.blocked)
+    body = duelPanel(w, p, online(), cmd, lore, state.rival, social.blocked)
   }
   if (gate(key)) {
     heading = 'The Ashen Vale'
@@ -679,6 +686,7 @@ function open(key, returnTo = '') {
       row(tr('game.mWheel'), tr('game.mapTravelZoom')) +
       row('T &nbsp; / &nbsp; G', tr('game.tradeEnterOrClaimClans')) +
       row('H &nbsp; / &nbsp; B', tr('game.clockBossHuntsScrolls')) +
+      row('F2', tr('game.theCinderRingDuels')) +
       row('N', tr('game.riftsRoutesAndSpellMarks')) +
       row('J &nbsp; / &nbsp; V', tr('game.questJournalsPlayerTrade')) +
       row('M → Veilfall', tr('game.waterfallElderAndCave')) +
@@ -937,26 +945,41 @@ function open(key, returnTo = '') {
     mode = 'logbook'
     body = trip.book(w,p)
   }
+  if (key === 'worldAtlas') {
+    heading = tr('map.folio')
+    mode = 'worldAtlas'
+    body = folio(p)
+  }
   if (key === 'horizon') {
     heading = tr('map.horizon')
     mode = 'horizon'
     body = horizonPanel()
   }
   if (key === 'map') {
-    const room = interiorAt(p.x),
+    const room = interiorAt(p.x, p.z),
       b = buildingAt(p.x)
     heading = ROOMS[room]?.name || 'The Ashen Vale'
     mode = 'map'
-    if (room >= 0 || (townMap === 2 && fallAt(p) < 0)) townMap = -1
+    const road = ROOMS[room]
+    const hasProvince = road?.march && !road.island
+    if (hasProvince) {
+      if (townMap !== 3 && townMap !== 4)
+        townMap = Math.abs(p.x-road.cx)>800 || Math.abs(p.z-road.cz)>540 ? 3 : 4
+    } else if (room >= 0 || townMap > 2 || (townMap === 2 && fallAt(p) < 0)) townMap = -1
     body =
       caveAt(p.x) >= 0
         ? riverside(p, w)
         : b >= 0
         ? floorPanel(p, w, b)
         : room >= 0
-        ? atlas(p, w)
+        ? atlas(p, w, townMap === 3)
         : mapTabs(townMap, fallAt(p) >= 0) +
           (townMap === 2 ? riverside(p, w) : townMap >= 0 ? cityPanel(p, townMap) : atlas(p, w))
+    if (room >= 0 || b >= 0 || caveAt(p.x) >= 0) {
+      const tab = (n,k) => '<button data-do="atlas:'+n+'" aria-pressed="'+(townMap===n)+'">'+tr('map.'+k)+'</button>'
+      const tabs = hasProvince ? tab(4,'localArea') + tab(3,'outerArea') : ''
+      body = '<nav class="districtTabs">' + tabs + cmd('worldAtlas', tr('map.folio')) + '</nav>' + body
+    }
   }
   if (key === 'death') {
     heading = tr('game.youHaveFallen')
@@ -995,6 +1018,13 @@ function open(key, returnTo = '') {
   decorate(panel)
   panel.scrollTop = 0
   if (key === 'codex') mountCodex(panel, state.view.portrait, p)
+  if (key === 'worldAtlas') mountAtlas(panel, p)
+  if (key === 'map' && townMap === 3) {
+    for (const group of panel.querySelectorAll('.huntGroup')) group.ontoggle = () => {
+      const chart = panel.querySelector('#chart')
+      if (chart) chart.dataset.post = panel.querySelector('.huntGroup[open]')?.dataset.post ?? ''
+    }
+  }
   if (key === 'horizon') mountHorizon(panel, (n) => {
     townMap = -1
     open('map')
@@ -1125,7 +1155,7 @@ function open(key, returnTo = '') {
 function refreshPanel() {
   const w = state.world
   if (state.panel === 'wagon' && !cartNear(w, self())) return open('')
-  if (state.panel === 'arena' && lastDuelKey !== duelKey(w, self())) return repaint()
+  if (state.panel === 'arena' && lastDuelKey !== duelKey(w, self(), state.rival, social.blocked)) return repaint()
   if (state.panel === 'trade') exchange.refresh()
   if (state.panel === 'market') market.refresh()
   social.update()
@@ -1140,16 +1170,16 @@ function refreshPanel() {
       put('#mapGoal', self().combat > 0 ? tr('game.finishCombatToResumeGuidedWalking') : tr('game.goldMarksYourNextStopChoose'))
       return
     }
-    if (townMap >= 0 || buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || floorAt(self().x)) {
+    if (districtAtX(self().x) || marchAt(self().x, self().z) || townMap >= 0 || buildingAt(self().x) >= 0 || caveAt(self().x) >= 0 || floorAt(self().x)) {
       put(
         '#mapGoal',
         townMap >= 0 && townMap < 2
           ? tr('game.followTheStreetToTheMarked')
-          : tr('game.chooseADestinationToWalkThere'),
+          : tr(touch ? 'game.tapDestination' : 'game.chooseADestinationToWalkThere'),
       )
       return
     }
-    const inside = interiorAt(self().x) >= 0
+    const inside = interiorAt(self().x, self().z) >= 0
     put(
       '#mapGoal',
       inside
@@ -1323,6 +1353,7 @@ async function solo() {
 }
 async function play(w, me, code) {
   lastPrompt = undefined
+  state.rival = state.threat = null
   stageTravel()
   state.loading = true
   show('#loading', true)
@@ -1503,6 +1534,15 @@ function listen(ws, url, citizen, deadline) {
         if (profile.running) profile.received(received)
       }
       state.world = m.world
+      for (const e of m.events) {
+        if (e.type === 'hit' && e.id === state.me && e.source && m.world.players[e.source])
+          state.threat = { id: e.source, until: m.world.time + 5 }
+      }
+      if (state.rival || state.threat) {
+        const selected = state.rival
+        trackRivals(state, social.blocked)
+        if (selected && !state.rival) control.discardActions()
+      }
       if (sessionInput.snapshot(m.world, state.me, m.ack, m.events, performance.now())) {
         // A button could have been pressed again during the pause. Resume
         // only the direction the player is still holding at this instant.
@@ -1571,7 +1611,7 @@ function listen(ws, url, citizen, deadline) {
         repaint()
       if (
         state.panel === 'map' &&
-        (interiorAt(now.x) !== interiorAt(prev.x) ||
+        (interiorAt(now.x, now.z) !== interiorAt(prev.x, prev.z) ||
           JSON.stringify(before.crowns) !== JSON.stringify(m.world.crowns) ||
           before.dungeons.join() !== m.world.dungeons.join())
       )
@@ -1579,7 +1619,7 @@ function listen(ws, url, citizen, deadline) {
       if (
         ['hunts', 'scrolls', 'passage'].includes(state.panel) &&
         (prev.scrolls.join() !== now.scrolls.join() ||
-          interiorAt(prev.x) !== interiorAt(now.x) ||
+          interiorAt(prev.x, prev.z) !== interiorAt(now.x, now.z) ||
           before.cycle !== m.world.cycle ||
           (state.panel === 'passage' && Boolean(prev.combat) !== Boolean(now.combat)))
       )
@@ -1687,7 +1727,7 @@ function guide(id) {
         ? floorDestination(p, id.slice(5))
         : id.startsWith('vault')
         ? vaultDestination(state.world, p, id.slice(5))
-        : voyageTarget(p,id) ?? destination(p, id)
+        : marchGoal(p, id) ?? wardGoal(p, id) ?? voyageTarget(p,id) ?? destination(p, id)
   open('')
   if (!goal) return toast(tr('game.returnOutside'), tr('game.leaveThroughTheSouthEntranceThen'))
   if (p.combat > 0) return toast(tr('game.finishFightingBeforeUsingAGuide'))
@@ -1756,7 +1796,7 @@ function act(action) {
   }
   if (
     ['revive', 'restart', 'continue', 'exit'].includes(action) ||
-    (expeditionCommand(action) && !tuning && !turning && !weaving && !weighing) || /^(abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
+    (expeditionCommand(action) && !tuning && !turning && !weaving && !weighing) || /^(march|ferry|cross|abyss|bind|rift|travel|enter|scroll|door|grotto|hidden):/.test(action)
   )
     open('')
 }
@@ -1771,7 +1811,16 @@ document.addEventListener('click', async (e) => {
     if (id === 'skipSteps') lessons.skip()
     return open('')
   }
+  if (id === 'clearRival' || id.startsWith('rival:')) {
+    state.rival = id === 'clearRival' ? null : id.slice(6)
+    state.threat = null
+    trackRivals(state, social.blocked)
+    open('')
+    if (state.rival) toast(tr('ring.locked', { name: state.world.players[state.rival].name }), tr('ring.castNow'))
+    return
+  }
   if (id.startsWith('duel:')) {
+    state.rival = state.threat = null
     open('')
     return act(id)
   }
@@ -2008,7 +2057,7 @@ function feedback(e, events) {
   if (e.type === 'claim') toast(e.name, `${tr('game.claimedBy')} ` + state.world.crowns[e.castle]?.name)
   if (mine && e.type === 'dungeon') toast(tr('game.cleared',{name:e.name}), tr('game.legendaryEquipmentEarnedI'), 4600)
   if (mine && e.type === 'wing') toast(tr('game.defeated',{name:e.name}), e.blessing + ' · +' + tr('game.coins',{count:e.gold}), 4200)
-  if (e.type === 'spire') toast(tr('game.theWardenHasFallen'), tr('game.theThreeSealsReturnInThree'), 4300)
+  if (e.type === 'spire') toast(tr('game.theWardenHasFallen'), tr('game.sealsReturn'), 4300)
   if (e.type === 'reborn') toast(e.name, tr('game.theDeadRiseAgain'))
   if (mine && e.type === 'level')
     toast(
@@ -2121,17 +2170,17 @@ function hud() {
   const dist = (s) => Math.hypot(p.x - s.x, p.z - s.z)
   const here = SITES.find((s) => dist(s) < 11)
   if (p.combat > 0 || p.hurt > 0 || p.hp <= 0 || isFighter(w, p)) $('#play').classList.remove('unframed')
-  const room = interiorAt(p.x)
+  const room = interiorAt(p.x, p.z)
   ultimateButton($('#ultimate'), p, isFighter(w, p))
-  const nearby = ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
-  const rival = p.duel?.phase === 'fight' && w.players[p.duel.peer]
+  const nearby = marchVillage(p.x, p.z, 42) || ROOMS[room] || [...VILLAGES, ...INTERIORS].find((s) => dist(s) < 11)
+  const rival = state.rival ? w.players[state.rival] : p.duel?.phase === 'fight' && w.players[p.duel.peer]
   const boss = rival || w.enemies.find((e) => e.kind === 'warden' && dist(e) < (e.sunBoss || e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss || e.avaraBoss || e.mirethBoss || e.othrysBoss ? 32 : e.vessa ? 25 : 18))
   $('#play').classList.toggle('lordRevealed', boss?.intro > 0.63 && boss.act === 0 && p.hp > 0 && p.z < -117)
   const ring = nearRift(p)
   const encounter = w.rifts[ring]
   const fightingRift = activeRift(encounter) && p.level >= riftLevel(ring, encounter)
   const foesLeft = fightingRift && w.enemies.filter((e) => e.rift === ring && e.hp > 0).length
-  const duel = duelObjective(w, p)
+  const duel = rivalObjective(w, p, state.rival, state.threat) || duelObjective(w, p)
   const lesson = !duel && !fightingRift && !boss && !isFighter(w,p) && lessons.goal(p)
   const extra = duel || lesson || (fightingRift
     ? [
@@ -2143,7 +2192,7 @@ function hud() {
           : plural('game.enemies',foesLeft),
       ]
     : objective(w, p))
-  $('#quest').dataset.do = duel ? 'arena' : lesson ? 'tutorial' : fightingRift
+  $('#quest').dataset.do = state.rival ? 'clearRival' : duel ? 'arena' : lesson ? 'tutorial' : fightingRift
     ? 'rifts'
     : buildingAt(p.x) >= 0 || caveAt(p.x) >= 0 || fallAt(p) >= 0
     ? 'map'
@@ -2174,8 +2223,12 @@ function hud() {
       : 'The Marches')
   show('#boss', !!boss)
   show('#bossLevel', !!boss)
-  if (boss) put('#bossLevel', `${tr('game.lv')} ` + boss.level)
-  if (boss) $('#bossHp').style.width = (boss.hp / boss.maxHp) * 100 + '%'
+  if (boss) {
+    const raid = !!w.publicRealm && !rival
+    put('#bossLevel', `${tr('game.lv')} ` + boss.level + (raid ? ' · ' + tr('world.raidGroup') : ''))
+    $('#boss').classList.toggle('raidWard', raid)
+    $('#bossHp').style.width = (boss.hp / boss.maxHp) * 100 + '%'
+  }
   put('#zone', boss?.name || zone)
   const seals = w.seals.filter(Boolean).length
   put(

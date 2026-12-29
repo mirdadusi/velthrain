@@ -14,13 +14,13 @@ import { bride, nearPort } from '../src/expeditions/eirn/eirn.js'
 import { enter } from './realm-client.js'
 
 test(
-  'Two public mages cross the Fen, share three capstans and beat Vessa after a restart',
+  'Three public mages cross the Fen, share three capstans and beat Vessa after a restart',
   { timeout: 35000 },
   async (t) => {
     const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-eirn-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
-    let halt
+    let assist, halt
     t.after(() => {
       halt?.()
       rmSync(dataDir, { recursive: true, force: true })
@@ -60,10 +60,13 @@ test(
       }
       http.listen(0, '127.0.0.1')
       await once(http, 'listening')
-      return Promise.all([
+      const clients = await Promise.all([
         enter(http, 'Tilda', password, action, 1),
         enter(http, 'Alden', password, action, 0),
+        enter(http, 'Vera', password, action, 1),
       ])
+      assist = clients[2]
+      return clients
     }
 
     let [a, b] = await boot()
@@ -112,8 +115,8 @@ test(
     assert.equal(b.hero().bridalRun, run)
     assert.equal(a.world().players[b.id].bridalRun, undefined)
 
-    // A single bell assist survives reconnection and earns the same quest
-    // credit as the mage who deals the damage. Never change the boss's HP.
+    // The bell assist survives reconnection. All three mages must then
+    // hit during the opening to pass the final ward.
     ;[a, b] = await boot()
     assert.deepEqual([a.id, b.id], ids)
     assert.equal(b.hero().bridalRun, run)
@@ -121,12 +124,12 @@ test(
     assert.ok(a.world().eirn.fighting)
     a.send({ cast: 3, ax: EIRN, az: -55 })
     await a.until((_, p) => p.z < -51)
-    await a.until((w, p) => {
+    await Promise.all([a, b, assist].map(client => client.until((w, p) => {
       if (!w.eirn.fighting) return true
       const cast = [4, 1, 0].find((i) => p.cd[i] <= 0.01)
-      if (cast != null) a.send({ cast, auto: true })
+      if (cast != null) client.send({ cast, auto: true })
       return false
-    })
+    })))
     await both((w, p) => !bride(w) && p.eirnQuest === 5)
     for (const client of [a, b]) {
       assert.equal(client.hero().kills, 1)

@@ -13,7 +13,19 @@ The [Far Shores design](far-shores.md) extends these three routes. In 0.21, the 
 
 [Avara](avara.md) opened at levels 44–49 in 0.25. Board the kite ferry in Halion. [Mireth](mireth.md) opened at levels 50–55 in 0.26 via the reed barge from Tarnholt. [Othrys](othrys.md) opened at levels 56–61 in 0.27 via the cliff railway in Yewbridge. In the Vale, open **World Map → Atlas → New Horizons** to read the three charts and try each encounter alone or with a simulated partner.
 
+The [district catalogue](districts.md#follow-a-district) covers all ten lands and the two new gate routes in each one. District training levels are independent of story recommendations. Local charts use the physical streets and [tomb plans](necropolis.md). Each old crossing and quest remains available.
+
+## Travelling within a land
+
+The [world atlas](world-atlas.md) in [DD-007](../requirements/DD-007-atlas.md) shows nine [mainland connections](living-continents.md) and three ferries, with a separate list of the nine original campaign crossings. [DD-088](../requirements/DD-088-marches.md) adds a stretch of open countryside to each land, including the Vale. Enter the first town's ward and use the north street arch. The main road passes three trading villages before the gate to the second ward. Either direction works. The local map offers the two exits, three villages, eight hunting camps and each local pass or quay.
+
+The [regional survey](marches.md#regional-survey) gives the measured walking distances, terrain heights and room coordinates. The [training bands](marches.md#villages-and-hunting-bands) cover levels 1–100 across the ten roads. For example, Eirn's western camps cover levels 11–15 even though the first expedition stop suggests level 16. The campaign recommendations and rewards below remain tied to their own quests.
+
+[DD-090](../requirements/DD-090-scale.md) extends the eight mainland provinces to 237.12 km² together. Select **Province** on the local chart to reach the [outer villages and hunts](mainland-scale.md#walk-the-new-roads). The original wards and campaign crossings remain at their existing local positions.
+
 ## Geography and progression
+
+On the public realm, [three mages must strike together](raid-parties.md) to finish a boss in any continent. A mechanism can earn assist credit separately. The following puzzle instructions also work in solo and invitation campaigns where one player can finish the encounter.
 
 The outdoor Vale now extends to ±432 metres. Five [hunting grounds](hunting-grounds.md) connect to existing roads and waystones and offer level bands from 1 to 100 without changing any departure or expedition rooms.
 
@@ -39,7 +51,7 @@ The tide runs from low to high in 72 seconds and returns in another 72. At flood
 | Orchard of Masts | Turn all three capstans. These persist across disconnections and count for the crew. Each mage must read the raised flagship’s log. | 80 gold and 25,044 XP |
 | The Names Below | Fight in the Salt Cathedral, collect the wedding ring, then return it to Linn. | 300 gold, 61,412 XP, permanent +12 max mana and an opalescent staff ornament |
 
-**Salt Cathedral.** Start at the altar. The log names a missing bell. Ring that bell to expose Vessa for 14 seconds. The next opening moves to a different bell. A striped aisle signals an incoming flood 2.5 seconds before the hit. Her second phase shortens the interval and increases the number of rays. All mages can assist. Ring the correct bell or deal damage, then survive in the nave until her defeat for kill credit. Only readers of the log receive the quest ring. The fight resets after 45 seconds with no living mage in the nave. The altar can summon her again 90 seconds after victory. The one-time blessing cannot stack.
+**Salt Cathedral.** Start at the altar. The log names a missing bell. Ring that bell to expose Vessa for 14 seconds. The next opening moves to a different bell. A striped aisle signals an incoming flood 2.5 seconds before the hit. Her second phase shortens the interval and increases the number of rays. All mages can assist. Ring the correct bell or deal damage, then survive in the nave until her defeat for kill credit. Only readers of the log receive the quest ring. The fight resets after 45 seconds with no living mage in the nave. The altar recovers after six minutes in the public realm or 90 seconds in a solo or invitation campaign. The one-time blessing cannot stack.
 
 See [DD-011](../requirements/DD-011-eirn.md) for executable examples and the [verification record](../evidence/brine-bride.md) for test scope.
 
@@ -57,7 +69,7 @@ From a Vale waystone, **Map → Orsava** selects the Red Scar. Board within five
 
 **Azra of the Second Sun.** Use the glowing west anchor, then stay within 3.5 metres until the seven-second countdown ends. One mage can protect the entire party. A successful tether redirects Azra’s beam into the cage and exposes her for fourteen seconds. A missed tether damages the party. The next warning switches sides. The court turns around stationary footing. Deal damage or hold a successful tether, then survive in the arena. Each mage returns an individual ember.
 
-**Return trips.** The encounter resets after 45 seconds with no living mage in its arena. After victory, the copper lock recovers in 60 seconds and the cage in 90. Both dungeons stay accessible and can run at the same time. Mirror hounds renew after three minutes and wait while the approach is occupied. Story payments and the mantle are permanent first completions. Repeat victories pay normal combat rewards.
+**Return trips.** The encounter resets after 45 seconds with no living mage in its arena. After a public victory, the copper lock recovers in four minutes and the cage in six. Solo and invitation campaigns use 60 and 90 seconds respectively. Both dungeons stay accessible and can run at the same time. Mirror hounds renew after three minutes and wait while the approach is occupied. Story payments and the mantle are permanent first completions. Repeat victories pay normal combat rewards.
 
 See [DD-013](../requirements/DD-013-orsava.md) and the [verification record](../evidence/second-sun.md) for executable examples and test scope.
 
@@ -84,4 +96,4 @@ See [DD-013](../requirements/DD-013-orsava.md) and the [verification record](../
 
 ## Verification
 
-Run the [atlas examples](../../tests/atlas-steps.js), [browser tour](../../tests/atlas-browser.mjs), [Eirn socket test](../../tests/eirn-network.test.js) and [Orsava socket test](../../tests/orsava-network.test.js). The [Norrveil requirement](../requirements/DD-015-norrveil.md) covers the organ, relay and dive. Run the [socket journey](../../tests/norrveil-network.test.js) for the complete two-player fights.
+Run the [atlas examples](../../tests/atlas-steps.js), [browser tour](../../tests/atlas-browser.mjs), [Eirn socket test](../../tests/eirn-network.test.js) and [Orsava socket test](../../tests/orsava-network.test.js). The [Norrveil requirement](../requirements/DD-015-norrveil.md) covers the organ, relay and dive. Run the [socket journey](../../tests/norrveil-network.test.js) for the complete three-player fights.

@@ -6,9 +6,9 @@ area: Engineering
 status: active
 ---
 
-# Fight by consent and train in the Cinder Ring
+# Issue formal challenges and train in the Cinder Ring
 
-No bystander becomes a target. Finishing a field duel carries a temporary cost across all mages of the winning account.
+A formal challenge requires acceptance. Its spells cannot hit a bystander. Finishing a field duel carries a temporary cost across all mages of the winning account. [Open combat](DD-084-open-combat.md) uses direct targeting outside the ring. It cannot interrupt an accepted duel.
 
 ## Acceptance criteria
 

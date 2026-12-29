@@ -55,13 +55,13 @@ test('each catalog entry owns a separate view, even across a short gap or a sieg
   const world = createWorld()
   world.publicRealm = true
   const room = { world, byId: new Map() }
-  const add = (id, x) => {
-    Object.assign(join(world, id, id), { x, z: 0 })
+  const add = (id, x, z = 0) => {
+    Object.assign(join(world, id, id), { x, z })
     room.byId.set(id, { profile: { friends: [] } })
   }
   for (const [i, zone] of ROOMS.entries()) {
-    assert.equal(sceneZone(zone.cx), zone, zone.name)
-    add('room' + i, zone.cx)
+    assert.equal(sceneZone(zone.cx,zone.cz), zone, zone.name)
+    add('room' + i, zone.cx, zone.cz)
   }
   add('a', ROOMS[0].cx + 34)
   add('b', ROOMS[1].cx - 34)
@@ -82,6 +82,6 @@ test('each catalog entry owns a separate view, even across a short gap or a sieg
   for (const [i, zone] of ROOMS.entries()) {
     const id = 'room' + i
     const view = readState(null, JSON.parse(send({ id })), id)
-    for (const actor of Object.values(view.players)) assert.equal(sceneZone(actor.x), zone)
+    for (const actor of Object.values(view.players)) assert.equal(sceneZone(actor.x,actor.z), zone)
   }
 })

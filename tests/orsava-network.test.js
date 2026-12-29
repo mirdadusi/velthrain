@@ -14,19 +14,19 @@ import { atScar, nearStop, sunLord, mirrorsAligned, guideSafe } from '../src/exp
 import { enter } from './realm-client.js'
 
 test(
-  'Two online mages share the mirrors, defeat both bosses and restore a live tether across a restart',
+  'Three online mages share the mirrors, defeat both bosses and restore a live tether across a restart',
   { timeout: 50000 },
   async (t) => {
     const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-orsava-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
-    let halt, a, b
+    let assist, halt, a, b
     t.after(() => {
       halt?.()
       rmSync(dataDir, { recursive: true, force: true })
     })
 
-    // Checkpoints only equip the two mages and move them between landmarks.
+    // Checkpoints only equip the three mages and move them between landmarks.
     // Every quest, ability, encounter timer, kill and reward is server-owned.
     async function boot(left, right = left, equip = false) {
       const action = halt ? 'login' : 'register'
@@ -59,9 +59,10 @@ test(
       }
       http.listen(0, '127.0.0.1')
       await once(http, 'listening')
-      ;[a, b] = await Promise.all([
+      ;[a, b, assist] = await Promise.all([
         enter(http, 'Farah', password, action, 1),
         enter(http, 'Torvi', password, action, 0),
+        enter(http, 'Vera', password, action, 1),
       ])
     }
     const both = (predicate) => Promise.all([a.until(predicate), b.until(predicate)])
@@ -109,17 +110,17 @@ test(
     await boot(8)
     const kills = [a.hero().kills, b.hero().kills]
     use(8)
-    await both((w) => sunLord(w, 1))
+    await Promise.all([a, b, assist].map(client => client.until(w => sunLord(w, 1))))
     assert.equal(sunLord(a.world(), 1).id, sunLord(b.world(), 1).id)
     assert.equal(sunLord(a.world(), 1).hp, sunLord(a.world(), 1).maxHp)
     const clear = (_, p) => p.sunQuest === 4
-    await Promise.all([strike(a, clear), strike(b, clear)])
+    await Promise.all([strike(a, clear), strike(b, clear), strike(assist, w => !sunLord(w, 1))])
     assert.equal(a.world().players[b.id].sunQuest, undefined)
     assert.ok(a.world().orsava.kiln.until > a.world().time)
 
     await boot(11, 12)
     a.act('sun:11')
-    await both((w) => sunLord(w, 2))
+    await Promise.all([a, b, assist].map(client => client.until(w => sunLord(w, 2))))
     b.act('sun:12')
     await both((w) => w.orsava.court.held)
     const before = a.world().orsava.court
@@ -133,7 +134,7 @@ test(
     await both((w) => w.orsava.court.open > 0)
     assert.equal(sunLord(a.world(), 2).hp, sunLord(a.world(), 2).maxHp)
     assert.equal(b.hero().sunRun, -before.run)
-    await strike(a, (_, p) => p.sunQuest === 5)
+    await Promise.all([a, b, assist].map(client => strike(client, w => !sunLord(w, 2))))
     await both((w, p) => p.sunQuest === 5 && !sunLord(w, 2))
     for (const [i, client] of [a, b].entries()) {
       assert.equal(client.hero().kills, kills[i] + 2)

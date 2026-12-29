@@ -264,7 +264,7 @@ function hint(p, i) {
   const { ready, marks, count, total } = storyProgress(p, i)
   if (ready) return questText['quest.tales.returnTo'] + speakers[i].name
   // When either handover can come first, point to the resident in this room.
-  const room = interiorAt(p.x)
+  const room = interiorAt(p.x, p.z)
   const here = stories[i].deliveries?.findIndex((d, j) => !marks[j] && interiorAt(speakers[d.to].x) === room)
   const j = here >= 0 ? here : marks.indexOf(false)
   const target = stories[i].targets[j]
@@ -278,9 +278,9 @@ export function activeStory(p) {
   if (!active.length) return null
   const speaker = speakerAt(p)
   const delivery = speaker >= 0 ? deliveriesFor(p, speaker).find((d) => !d.given) : null
-  const room = interiorAt(p.x)
+  const room = interiorAt(p.x, p.z)
   const local = active.find((i) =>
-    storyTargets(p, i).some((n) => (room >= 0 ? interiorAt(n.x) === room : near(p, n, 40))),
+    storyTargets(p, i).some((n) => (room >= 0 ? interiorAt(n.x, n.z) === room : near(p, n, 40))),
   )
   const i =
     delivery?.story ??

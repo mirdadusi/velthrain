@@ -4,6 +4,30 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Exploring the mainland · 0.41.0 local preview
+
+The eight connected provinces cover **237.12 km²** on the world grid. Eirn and Othrys remain offshore. Visit 64 new trading villages and 192 new hunting grounds. See [the circuit lengths and villages](vault/design/mainland-scale.md#walk-the-new-roads) and [local test results](vault/evidence/mainland-0410.md).
+
+From The Wold of Lanterns open **Map → Province → Briarwatch**. Follow the road north to trade or expand the hunts beside Briarwatch and pick one of three forks. Return to **Central road** to see the original villages up close. **World atlas** shows the eight provinces at one scale, with separate magnified island insets.
+
+## The Living Continents · 0.40.0
+
+Eight provinces now share one mainland. Walk between them through nine passes. Reach Eirn by ferry from the Vale or Selka, and Othrys from Mireth. The [travel guide](vault/design/living-continents.md) lists the routes, with the original expedition crossings still available. The [local results](vault/evidence/living-0400.md) cover this build.
+
+For a first walk, follow the directions to **The Wold of Lanterns** below. Open **Map → Passes and ferries → Norrveil · Hoarfrost Pass**. Snow thickens as you walk north. The guide continues into Boreal Reach. To try a ship instead, pick **Eirn · Lantern Sound** from the Wold. At the quay, tap **Sail to Eirn** or press **T**. The guide stops before boarding. On a longer trip the world atlas shows the suggested path, while the local map guides one leg at a time.
+
+## Towns, tombs and open combat · 0.39.0
+
+Open **Map → World atlas** to see how to get to any of the ten lands. Select a land to inspect both towns, tombs, trading villages and hunting levels. The [regional survey](vault/design/marches.md#regional-survey) measures the routes. Walking the central road between the ward gates takes about five minutes.
+
+From Sanctuary open **M** or tap the minimap. Choose **Lantern Ward**, follow the guide to Rookhaven and press **T** or tap **Enter** at the sign. Find Mara at the crossroads. The west and east gates lead to hunting fields. Take the arch north of Mara to **The Wold of Lanterns**. Open the map to walk to Rowan End, Brockford or Heather Cross, hunt off the main road, or head east to The Star Weald in Alderwick. For **The Wax Sepulchre**, stay in Lantern Ward and walk 22 m past the arch. Use the map to find four camps underground and the south gate to return.
+
+Two settlements in the Vale and two in each of the nine expeditions have [new districts and tombs](vault/design/districts.md#follow-a-district). Amber creatures leave you alone until you damage them. Red ones can attack first. Area spells can start more than one fight.
+
+In multiplayer open **F2** or **Menu → PvP**, choose **Target** beside a mage within 15 m, then cast. This [attack](vault/design/open-combat.md) needs no invitation and costs the victim real health. Tap **Clear target** to hunt monsters again. New mages have protection at Sanctuary. A kill reduces your outgoing damage by 25% for two minutes outside practice and sieges.
+
+For a [public boss](vault/design/raid-parties.md), stay within 25 m and keep three living attackers landing hits every 12 seconds to get past 40% health. Solo and invitation campaigns keep their original group rules. See the [local checks and remaining playtests](vault/evidence/districts-0390.md).
+
 ## Hunting grounds · 0.38.0
 
 To update, fully close the app or browser tab and reopen it online. In **Settings**, look for **Game 0.38.0** and revision `CmOpTZa0`. Keep your installation and local data. The [English and Czech test route](mobile/play/closed-test-feedback.md#28-december-2026--hunting-grounds-in-0380) works in the existing mobile clients.
@@ -186,7 +210,7 @@ City gates, dungeons and the first visible frame now prepare geometry and GPU re
 
 **First steps** is an optional four-part guide under the map and in the game menu. Walk three metres, jump, cast and open the map. A level-one public mage with no kills can practise safely within six metres of the centre of Sanctuary. Step outside to fight monsters.
 
-**Z** or the double chevron jumps. Time the apex to clear a low arrow or a light strike. Walk out of heavy slams and fire blasts. Use **F2** or **Menu → The Cinder Ring** to visit from the open Vale while out of combat. In the ring, tap **Duels & return** to leave. The round map and free camera still work.
+**Z** or the double chevron jumps. Time the apex to clear a low arrow or a light strike. Walk out of heavy slams and fire blasts. Use **F2** or **Menu → PvP** to visit from the open Vale while out of combat. In the ring, tap **Duels & return** to leave. The round map and free camera still work.
 
 To train with a friend, both enter the ring, move within 15 m, and issue and accept a challenge. You have 30 seconds to accept, three seconds to get ready and 90 seconds to fight. Health, mana and cooldowns return to their pre-duel values. There is no loot, XP or penalty in training. In a consensual field duel in the open Vale, a finishing blow marks the winner’s account for two minutes and reduces outgoing damage by 25% outside training and sieges. Decline an invitation or yield from the same menu.
 
@@ -434,7 +458,7 @@ At the Sanctuary press **M** or tap the minimap. Travel to **Ashen Crypt**, reop
 
 Choose an objective on the floor map to walk there. A fight interrupts the guide. Defeat the guards, then press **T** or tap the prompt at each of the two seals. The seals heal the group and replenish mana. Use the northern dais to awaken the lord. Watch for changing volleys at 68% and 34% health. The camera returns to you before combat begins. Reduced motion keeps the camera under your control.
 
-Stay alive within 26 steps of a defeated lord to earn your first-clear bonus. Each Ashen Crypt floor grants 5 maximum mana, each Embervault floor 2 spell power. The third floor also grants Tideweave armor or the Dawnspike staff respectively. Each victory unlocks a permanent shortcut from the gate. The encounter resets on a new visit after two minutes if the floor has emptied.
+Stay alive within 26 steps of a defeated lord to earn your first-clear bonus. Each Ashen Crypt floor grants 5 maximum mana, each Embervault floor 2 spell power. The third floor also grants Tideweave armor or the Dawnspike staff respectively. Each victory unlocks a permanent shortcut from the gate. After the floor empties, a new visit can reset the encounter eight minutes after victory in the public realm or two minutes in solo and invitation campaigns.
 
 ![An armored mage duels Vesper during Blackwater](previews/vesper.jpg)
 
@@ -448,7 +472,7 @@ Stay alive within 26 steps of a defeated lord to earn your first-clear bonus. Ea
 
 At Sanctuary, press **N** or tap **Rifts** below the minimap. Choose **Lantern Scar → Walk to the rift**. Combat or manual movement stops the guide. Follow the arrow or reopen the journal after the fight. At the gate use **T → Open rift**. On a controller, use **Menu → Rifts & Spell Marks** and **A** to interact.
 
-Two waves guard each boss. Stay alive inside the ring and help fight to recover full health and mana between waves. This recovery starts at Briar Maw and also applies at Lantern Scar on repeat journeys. Dodge the glowing circles before the countdown ends. Bring friends or fight alone. Every eligible player who damages a rift enemy and finishes alive inside the ring earns a personal reward. If everyone retreats or falls, the encounter resets. A sealed rift reopens after 60 seconds of world time. Repeat clears pay a quarter of the gold and XP, rounded down.
+Two waves guard each boss. Stay alive inside the ring and help fight to recover full health and mana between waves. This recovery starts at Briar Maw and also applies at Lantern Scar on repeat journeys. Dodge the glowing circles before the countdown ends. Bring two other attackers on the public realm. Solo and invitation campaigns can be cleared alone. Every eligible player who damages a rift enemy and finishes alive inside the ring earns a personal reward. If everyone retreats or falls, the encounter resets. A sealed rift reopens after four minutes of public world time or one minute in solo and invitation campaigns. Repeat clears pay a quarter of the gold and XP, rounded down.
 
 | Rift and nearby waystone | Boss | First reward | Spell mark |
 | --- | --- | --- | --- |
@@ -557,7 +581,7 @@ Press **H** or tap the clock for weather, world events, directions and rumors of
 3. At levels 5–7, enter **The Glass Hollow** beside the falls. Use the floor plan to find both mirrors. Turn them, dodge Istriel’s rings of shadow and ring the deep bell behind her throne. Leave by the southern entrance and return to Neris for **River’s Grace**, which restores an extra 1.5 mana per second.
 4. Travel to **Wyrmwater** to help Elder Thane. The enemies in **Cinderdeep** start at levels 14–16. Strike both anvils, evade the Cinder King’s double volleys and quench the first forge. Thane grants **Forgeheart**, a permanent 9 spell power.
 
-Guardians return after three minutes. During that truce, any mage who has awakened both side relics can use the northern shrine. Nearby allies share kill rewards, and each mage keeps their own quest record. The level ranges above apply to the first journey.
+Guardians return after twelve minutes in the public realm or three minutes in solo and invitation campaigns. During that truce, any mage who has awakened both side relics can use the northern shrine. Nearby allies share kill rewards, and each mage keeps their own quest record. The level ranges above apply to the first journey.
 
 ## Path of the Mage
 
@@ -614,7 +638,7 @@ From the Sanctuary, open **M**, select **Ashen Crypt** and press **T** at the en
 | Ashen Crypt | Sister Hush | The Bell Keeper | The Bone Prior |
 | Embervault | The Kiln Saint | Vorr the Smith | Lord of Cinders |
 
-Each dungeon has 3,432 square units of walkable floor, up from 1,248. The public realm repopulates dungeons two minutes after a lord falls. The Warden and seals begin a new cycle three minutes after his defeat. Players cannot reset everyone else’s world. The calendar continues when the realm is empty, with fights suspended until someone returns.
+Each of the two original Vale dungeons has 3,432 square units of walkable floor. The [new catacombs](vault/design/necropolis.md) each add over 21,800. The public realm repopulates the original dungeons eight minutes after a lord falls. The Warden and seals begin a new cycle twelve minutes after his defeat. Players cannot reset everyone else’s world. The calendar continues when the realm is empty, with fights suspended until someone returns.
 
 ## Create a private party on inspaired.tech
 
@@ -660,7 +684,7 @@ Click the clock below the minimap or press **H**. Check each boss’s level and 
 | 16:00 | Mire Queen | Level 6 | Mistfen |
 | 00:00 | Nightglass | Level 9 | Starfall Pass |
 
-A living boss stays on the map until slain. Defeated bosses return at their next daily time. At midnight, defeated outer patrols return to unoccupied posts away from players. The main Warden and dungeon lords retain their story triggers. World bosses never count toward the three seals.
+A living boss stays on the map until slain. Each hunt has a slot every third day in the public realm (36 minutes), or every day in solo and invitation campaigns. Defeated bosses return at their next slot. At midnight, defeated outer patrols return to unoccupied posts away from players. The main Warden and dungeon lords retain their story triggers. World bosses never count toward the three seals.
 
 For a quick solo hunt, stand at the Sanctuary out of combat, press **H**, then choose **Rest until 08:00**. Rest heals your mage and advances time to the next available hunt. Press **Use Hunt scroll** when ready to fight. The boss can attack shortly after you arrive. Use **B → Recall** to escape. In co-op everyone shares the same clock, so time advances together and individual rest is disabled. Solo menus pause the clock. Online worlds catch up on daylight, hunts and patrols when someone returns. Combat and capture progress stay suspended while the world is empty.
 
@@ -767,7 +791,7 @@ Use **Tab** and **Shift+Tab** to move through a menu. Activate a focused button 
 | Right click | Fireball |
 | Q | Frost Nova. Frozen enemies take double damage from the next Arc Bolt. |
 | Z | Jump over a low shot or light strike |
-| F2 | Open practice and field duels |
+| F2 | Target a nearby player, challenge a friend or visit the Cinder Ring |
 | Space | Blink in the direction of movement or toward the cursor |
 | E | Tempest at the cursor, unlocked at level 2 |
 | 1 through 5 | Trigger the five spells in order, with automatic targeting |

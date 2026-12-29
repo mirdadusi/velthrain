@@ -1,4 +1,9 @@
+import { scaleSteps } from './scale-steps.js'
+import { continentSteps } from "./continent-steps.js"
+import { marchSteps } from './march-steps.js'
+import { districtSteps } from './district-steps.js'
 import { huntingSteps } from './hunting-steps.js'
+import { raidSteps } from './raid-steps.js'
 import { inspectionSteps } from './inspection-steps.js'
 import { groupedLootSteps } from './grouped-loot-steps.js'
 import { strikeSteps } from './strike-steps.js'
@@ -18,6 +23,7 @@ import { treeSteps } from './tree-steps.js'
 import { responseSteps } from './response-steps.js'
 import { returnSteps } from './return-steps.js'
 import { wordsSteps } from './words-steps.js'
+import { openCombatSteps } from './open-combat-steps.js'
 import { ringSteps } from './ring-steps.js'
 import { assetSteps } from './asset-steps.js'
 import { terrainSteps } from './terrain-steps.js'
@@ -69,7 +75,12 @@ function receive(peer, encode) {
 const steps = {
   ...groupedLootSteps,
   ...strikeSteps,
+  ...raidSteps,
   ...inspectionSteps,
+  ...marchSteps,
+  ...continentSteps,
+  ...scaleSteps,
+  ...districtSteps,
   ...huntingSteps,
   ...observationSteps,
   ...releaseSteps,
@@ -87,6 +98,7 @@ const steps = {
   ...responseSteps,
   ...returnSteps,
   ...wordsSteps,
+  ...openCombatSteps,
   ...ringSteps,
   ...assetSteps,
   ...terrainSteps,

@@ -231,3 +231,17 @@
     padding-right: 8px;
   }
 }
+
+#panel .huntGroup summary {
+  padding: 11px 6px 11px 25px;
+  min-height: 38px;
+  font: 15px var(--body);
+  cursor: pointer;
+  color: #dec599;
+  text-align: left;
+}
+#panel .huntGroup[open] {
+  background: #070e174f;
+  border-left: 2px solid #bf8855;
+}
+#panel .huntGroup[open] .wayRoute { padding-left: 16px }

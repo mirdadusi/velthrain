@@ -16,23 +16,24 @@ import {
   othrysFight,
   othrysCommand,
 } from '../src/expeditions/othrys/othrys.js'
-import { enter } from './realm-client.js'
+import { cueLabel } from '../src/expeditions/othrys/othrys-encounters.js'
+import { enter, finishRaid } from './realm-client.js'
 
 test(
-  'Two accounts take the railway, split both wards and resume at the third lock after a restart',
+  'Three accounts take the railway, split both wards and resume at the third lock after a restart',
   { timeout: 90000 },
   async (t) => {
     const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-othrys-'))
     const store = partyStore(dataDir)
     const password = randomUUID()
-    let halt, a, b
+    let assist, halt, a, b
     t.after(() => {
       halt?.()
       rmSync(dataDir, { recursive: true, force: true })
     })
 
-    // Position and dress these two test characters between boots. Never
-    // patch a quest, contribution, deadline, boss or inventory reward.
+    // Rune and Reed earn their quest stages. Vera returns as a veteran
+    // and casts alongside them. All three join through real sockets.
     async function boot(left, right = left) {
       const action = halt ? 'login' : 'register'
       halt?.()
@@ -46,6 +47,7 @@ test(
             Object.assign(hero, {
               level: 92,
               talents: [31, 30, 30],
+              ...(hero.name === 'Vera' ? { othrysQuest: 6 } : {}),
               weapon: 5,
               weapons: [0, 5],
               armor: 5,
@@ -64,9 +66,10 @@ test(
       }
       server.listen(0, '127.0.0.1')
       await once(server, 'listening')
-      ;[a, b] = await Promise.all([
+      ;[a, b, assist] = await Promise.all([
         enter(server, 'Rune', password, action, 1),
         enter(server, 'Reed', password, action, 0),
+        enter(server, 'Vera', password, action, 1),
       ])
     }
     const both = (fn) => Promise.all([a.until(fn), b.until(fn)])
@@ -139,26 +142,10 @@ test(
       await phase('strike')
       assert.equal(othrysLord(a.world(), zone).hp, maxHp)
       const kills = [a.hero().kills, b.hero().kills]
-      // Reset the per-message wait at each server nonce rather than assuming
-      // one strike or one ten-second timeout suffices for the entire fight.
-      await Promise.all(
-        [a, b].map(async (client) => {
-          while (client.hero().othrysQuest !== goal) {
-            const { nonce, phase } = othrysFight(client.world(), zone)
-            const lead = ['stamp', 'stampAgain', 'wind', 'windMiddle', 'windInner'].includes(phase)
-            const answer = ['turn', 'lock', 'lockMiddle', 'lockInner'].includes(phase)
-            if ((lead && client === a) || (answer && client === b)) use(client, lead ? opener : partner)
-            await client.until((w, p) => {
-              if (p.othrysQuest === goal || othrysFight(w, zone).nonce !== nonce) return true
-              if (phase === 'strike') {
-                const cast = [4, 1, 0].find((i) => p.cd[i] <= 0.01 && p.mp >= [0, 19, 0, 14, 42][i])
-                if (cast != null) client.send({ cast, auto: true })
-              }
-              return false
-            })
-          }
-        }),
-      )
+      await finishRaid([a, b, assist], {
+        zone, stations: [opener, partner], fight: othrysFight, cueLabel, use,
+      })
+      await quest(goal)
       for (const [k, c] of [a, b].entries()) {
         assert.equal(c.hero().kills, kills[k] + 1)
         assert.ok(!c.world().completed && !c.world().won)

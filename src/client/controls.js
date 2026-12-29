@@ -64,6 +64,7 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
     const e = screen.point(event)
     const w = state.world
     const enemies =
+      state.rival && w.players[state.rival] ? [w.players[state.rival]] :
       w.war?.phase === 'siege'
         ? w.enemies.concat(
             Object.values(w.players).filter((q) => q.hp > 0 && opponent(w, w.players[state.me], q)),
@@ -219,6 +220,7 @@ export function controls(state, open, back, onCast, onStop, onCancelCast) {
       target = { x: p.x + (x * 10) / d, z: p.z + (z * 10) / d }
     }
     const data = { x, z, cast, action: action || padAction, auto: !target, ax: target?.x, az: target?.z }
+    if (state.rival && cast >= 0 && cast !== 3) data.rival = state.rival
     if (jump) {
       data.jump = true
       jump = false

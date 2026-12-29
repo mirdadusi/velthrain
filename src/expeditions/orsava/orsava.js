@@ -1,3 +1,4 @@
+import { bossReturn } from '../../core/raid-party.js'
 // The same contracts drive the city prompts, solo simulation and authoritative realm.
 import { ORSAVA, KILN, sunCenters, stops, orsavaZone } from './orsava-plan.js'
 import { shadowRoute } from './orsava-obstacles.js'
@@ -40,6 +41,7 @@ function populate(w, zone, spawn) {
   for (const side of [-1, 1]) {
     if (w.enemies.some((e) => e.pack === zone && e.side === side && e.mirrorHound)) continue
     const e = spawn(w, 'wraith', x + side * (zone ? 2 : 3), zone ? 0 : -1, 19 + zone)
+    if (side === -1) e.peaceful = true
     Object.assign(e, { name: 'Mirror Hound', mirrorHound: true, pack: zone, side })
   }
   w.orsava.renew[zone] = w.time + 180
@@ -269,7 +271,7 @@ function finish(w, boss) {
 export function sunDefeat(w, boss, events, award, gainXP) {
   const zone = boss.sunBoss
   finish(w, boss)
-  fight(w, zone).until = w.time + (zone === 1 ? 60 : 90)
+  fight(w, zone).until = bossReturn(w, zone === 1 ? 60 : 90)
   for (const p of Object.values(w.players)) {
     if (!contributed(w, p, zone)) continue
     award(w, p, boss, events)

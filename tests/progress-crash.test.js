@@ -54,7 +54,9 @@ for (const { action, value, delta } of changes) for (const failed of [false, tru
         const m = JSON.parse(raw)
         if (m.type === 'welcome') ws.send(JSON.stringify({ type: 'input', action }))
         if (m.type === 'error') boundary.reject(Error(m.message))
-        if (m.type === 'notice' && /paused/i.test(m.message)) boundary.resolve('blocked')
+        // A healthy write can also announce a pause after 300 ms. In the success
+        // case kill the host only after publication, even on a busy test machine.
+        if (failed && m.type === 'notice' && /paused/i.test(m.message)) boundary.resolve('blocked')
         if (m.type === 'state' && value(m.world.players[id]) !== start) {
           if (action === 'potion' && !m.events.some(e => e.type === 'potion'))
             boundary.reject(Error('Missing potion event'))

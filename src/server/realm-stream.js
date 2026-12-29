@@ -4,9 +4,10 @@ import { personal } from '../net/hero-snapshot.js'
 import { sceneDelta } from '../net/scene-delta.js'
 import { inRift, rifts } from '../expeditions/rifts/rifts.js'
 import { beginBroadcast } from '../net/continuity.js'
-import { sceneZone, siegePriority, worldZones } from './world-zones.js'
+import { streamZone, siegePriority, worldZones } from './world-zones.js'
 import { publicScope, regionFrames, regionState } from './region-stream.js'
 import { tradePartner } from './trade.js'
+import { noviceWard, recentRival } from '../core/open-combat.js'
 
 export const privateEvent = new Set([
   'notice',
@@ -40,7 +41,7 @@ export const visibleEffect = (e, near) => globalEvents.has(e.type) || !Number.is
 // A caster may change rooms while a bolt is flying or two ticks are being
 // combined for delivery. Detached effects still belong to their original room.
 const withOwner = (e, owner) =>
-  owner && (!Number.isFinite(e.x) || sceneZone(e.x) === sceneZone(owner.x))
+  owner && (!Number.isFinite(e.x) || streamZone(e.x, e.z) === streamZone(owner.x, owner.z))
 const nearbyLimit = 12
 const tile = 6
 const stride = 4096
@@ -122,6 +123,7 @@ export function publicMage(p) {
   } = p
   return {
     ...(p.leap != null ? { leap: p.leap } : {}),
+    ...(noviceWard(p) ? { novice: true } : {}),
     id,
     name,
     x,
@@ -175,8 +177,8 @@ export function publicEnemy({ home, patrol, post, cd, attacks, mirrorTrace, ...v
 // Reflection waypoints and duel metadata are only needed by the authoritative integrator.
 // The same public positions and velocities drive both compact and full clients.
 export function publicBolt(b) {
-  if (!b.reflections && b.duel == null) return b
-  const { reflections, duel, parryable, ...visible } = b
+  if (!b.reflections && b.duel == null && !b.rival) return b
+  const { reflections, duel, parryable, rival, ...visible } = b
   return visible
 }
 
@@ -235,6 +237,7 @@ function staticFields(row, shot) {
       row.darkElf,
       row.dwarf,
       row.starMantle,
+      row.novice,
     ])
   }
   if (shot) {
@@ -315,23 +318,30 @@ export function realmBroadcast(room, events) {
     }
   }
   function nearby(hero, zone) {
-    const k = crowded ? group(hero) : 0
+    // Two small groups can be over a kilometre apart in one march.
+    // Scope these views per cell even below the crowd threshold.
+    const march = zone.key?.march
+    const local = crowded || march
+    const k = local ? group(hero) : 0
     if (zone.views.has(k)) return zone.views.get(k)
     const center = {
       x: (Math.floor(hero.x / tile) + 0.5) * tile,
       z: (Math.floor(hero.z / tile) + 0.5) * tile,
     }
-    const inRange = (p) => !crowded || distance(p, center) <= localRange
-    const near = (p) => sceneZone(p.x) === zone.key && inRange(p)
+    const inRange = (p) => !local || distance(p, center) <= localRange
+    const near = (p) => streamZone(p.x, p.z) === zone.key && inRange(p)
     let list
     if (crowded) {
       list = nearbyMages(zone.cells, k, center, lastVisible?.get(k)).map(mageRow)
       room.visibleCells.set(k, new Set(list.map(r => r.id)))
+    } else if (march) {
+      list = []
+      for (const p of zone.mages.values()) if (inRange(p)) list.push(mageRow(p))
     } else list = Array.from(zone.mages.values(), mageRow)
     const visibleFoes = []
     for (const e of zone.foes) {
       // Keep every guardian on an interior map, including the far seals.
-      if (zone.key || inRange(e) || e.kind === 'warden' || e.site >= 0)
+      if ((zone.key && !march) || inRange(e) || e.kind === 'warden' || e.site >= 0)
         visibleFoes.push(publicRow(e, publicEnemy))
     }
     const scene = {
@@ -347,7 +357,7 @@ export function realmBroadcast(room, events) {
   }
   return (peer, legacy = false) => {
     const hero = players[peer.id]
-    const zone = zones.get(sceneZone(hero.x))
+    const zone = zones.get(streamZone(hero.x, hero.z))
     const scene = nearby(hero, zone)
     let extra
     const include = (id) => {
@@ -363,6 +373,8 @@ export function realmBroadcast(room, events) {
       else if ((shots.has(peer.id) || actions.has(peer.id)) && !scene.list.includes(projected.get(hero)))
         extra = [{ id: peer.id }]
       if (hero.duel) include(hero.duel.peer)
+      const rival = recentRival(room.world, hero)
+      if (rival) include(rival)
       include(tradePartner(room, peer.id))
       // The relay light is attached to its carrier, even in a dense party.
       if (scene.region?.key === 'norrveil' && scene.region.zone === 2) {

@@ -10,6 +10,8 @@ status: active
 
 Walk beyond the old border or take a waystone to open terrain where a mage can practise against a group of familiar enemies at every level from 1 to 100. Maintain the same encounters in solo and public play. Joining a party or bringing a stronger character must never duplicate or rescale the pack. Preserve all prior travel destinations, interiors and saves.
 
+The same group rules apply to [district hunting camps](DD-086-districts.md) and the [eight countryside camps in every land](DD-088-marches.md). Two creatures in each group [wait for a damaging hit](DD-087-disposition.md). Keep the 100 Vale, 600 district, 400 central road and 960 [outer road](DD-090-scale.md) homes distinct. Travelling between areas must preserve each fallen enemy’s remaining wait.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -34,10 +36,12 @@ The World Hunts journal recommends a ground and direction for the current level.
 
 ## Implementation
 
-[Grounds and roads](../../src/world/hunting.js) · [Encounters](../../src/core/hordes.js) · [Simulation](../../src/core/sim.js)
+[Grounds and roads](../../src/world/hunting.js) · [Regional camps](../../src/world/marches.js) · [Encounters](../../src/core/hordes.js) · [Simulation](../../src/core/sim.js)
 
 ## Verification
 
 [Scenario steps](../../tests/hunting-steps.js) · [Traversal, combat and persistence](../../tests/hunting.test.js)
+
+[District formations](../../tests/districts.test.js) · [Shared countryside packs and recovery](../../tests/march-play.test.js)
 
 [Level-based route](../../src/client/hunting-guide.js) · [Every direction](../../tests/hunting-ui.test.js) · [Map and approach](../../tests/hunting-browser.mjs)

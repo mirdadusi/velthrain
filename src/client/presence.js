@@ -2,7 +2,7 @@ import { t as tr } from '../i18n/index.js'
 import { ROOMS, interiorAt, VILLAGES } from '../world/places.js'
 
 function whereabouts(p) {
-  const inside = ROOMS[interiorAt(p.x)]
+  const inside = ROOMS[interiorAt(p.x, p.z)]
   const village = VILLAGES.find((v) => Math.hypot(p.x - v.x, p.z - v.z) < 11)
   return inside?.name || village?.name || (Math.hypot(p.x, p.z) < 6 ? 'Sanctuary' : 'The Ashen Vale')
 }

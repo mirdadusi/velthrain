@@ -1,3 +1,5 @@
+import { marchDoor } from '../world/march-gates.js'
+import { gateActions } from '../world/boroughs.js'
 import { BUILDINGS } from '../world/houses.js'
 import { CAVES } from '../world/caverns.js'
 import { entrance, interiorAt, INTERIORS, ROOMS, WAYPOINTS } from '../world/places.js'
@@ -8,7 +10,13 @@ import { huntLanding, hunts } from '../core/almanac.js'
 // These coordinates only predict the artwork needed at the destination.
 // The simulation still checks proximity, combat, unlocks and inventory.
 export function travelTarget(action, hero) {
-  if (action === 'exit' && hero) return ROOMS[interiorAt(hero.x)]
+  if (hero && (action?.startsWith('march:') || action?.startsWith('ferry:'))) {
+    const door = marchDoor(hero)
+    if (door?.action === action) return { x: door.x, z: door.z }
+  }
+  const district = gateActions.get(action)
+  if (district) return { x: district.cx, z: district.entryZ }
+  if (action === 'exit' && hero) return ROOMS[interiorAt(hero.x, hero.z)]
   if (action === 'scroll:0') return WAYPOINTS[0]
   if (action === 'hidden:0' && hero) {
     const door = hiddenAt(hero)

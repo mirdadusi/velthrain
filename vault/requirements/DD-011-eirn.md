@@ -8,7 +8,7 @@ status: active
 
 # Sail to Eirn
 
-The Fen of Bells ferry admits any living mage outside combat and siege. The two towns, wrecks, fog and sea follow a single world clock. The main causeway stays above the tide. Wet mud slows a mage. A crew can share the three capstans. Each character keeps a personal log and reward record. The encounter must work with a single mage and with a group.
+The Fen of Bells ferry admits any living mage outside combat and siege. The two towns, wrecks, fog and sea follow a single world clock. The main causeway stays above the tide. Wet mud slows a mage. A crew can share the three capstans. Each character keeps a personal log and reward record. The encounter works for a single mage in a solo or invitation campaign. [The public boss ward](DD-085-raid-parties.md) requires three attackers in the nave.
 
 ## Acceptance criteria
 

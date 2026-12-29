@@ -42,3 +42,28 @@ export async function enter(http, name, password, action, packed) {
     world: () => world,
   }
 }
+
+// Two mages operate the puzzle and a returning caster helps break the
+// final ward. A fight can require multiple attack windows. Bound each
+// wait by a change of server cue, and operate each station only once.
+export async function finishRaid(clients, { zone, stations, fight, cueLabel, use }) {
+  await Promise.all(clients.map(async (client, i) => {
+    await client.until(w => fight(w, zone).fighting)
+    while (fight(client.world(), zone).fighting) {
+      const current = client.world()
+      const { phase, nonce } = fight(current, zone)
+      const station = stations[i]
+      if (station != null && cueLabel(current, client.hero(), station)) use(client, station)
+      await client.until((w, p) => {
+        if (fight(w, zone).nonce !== nonce) return true
+        if (phase === 'strike') {
+          const cast = [4, 1, 0].find(slot => p.cd[slot] <= 0.01 && p.mp >= [0, 19, 0, 14, 42][slot])
+          if (cast != null) client.send({ cast, auto: true })
+        }
+        return false
+      })
+    }
+    const remaining = fight(client.world(), zone).until - client.world().time
+    assert.ok(remaining > (zone === 1 ? 235 : 355))
+  }))
+}

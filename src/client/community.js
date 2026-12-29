@@ -418,5 +418,6 @@ export function community(state, send, toast, reset, report) {
     else field.focus()
   }
   clear()
-  return { clear, update, write, minimize, receive, panel, privacy: () => roster.privacy }
+  const blocked = id => roster.blocked.some(person => person.id === id)
+  return { clear, update, write, minimize, receive, panel, blocked, privacy: () => roster.privacy }
 }

@@ -89,6 +89,26 @@ test('the same visible room is serialized once even with both full and different
   assert.deepEqual(legacy.world.othrys, peers[1].view.othrys)
 })
 
+test('A protected arrival reveals only ward status and returns to packed rows on departure', () => {
+  const { world, peers, publish } = observers()
+  const [steady] = peers
+  Object.assign(world.players.alice, { x: 0, z: 0 })
+  const visitor = Object.assign(world.players.bob, { x: 0, z: 6 })
+  publish()
+  assert.equal(steady.view.players.bob.novice, true)
+  assert.equal(steady.view.players.bob.kills, undefined)
+  visitor.z = 6.1
+  const [outside] = publish()
+  assert.ok(outside.patch.players.some(row => Array.isArray(row) && row[0] === 'bob'))
+  assert.equal(steady.view.players.bob.novice, undefined)
+  visitor.z = 6
+  publish()
+  assert.equal(steady.view.players.bob.novice, true)
+  visitor.kills++
+  publish()
+  assert.equal(steady.view.players.bob.novice, undefined)
+})
+
 test('shared public rows keep private events, local additions and their removals per receiver', () => {
   const { room, world, peers, publish } = observers()
   room.byId = new Map()

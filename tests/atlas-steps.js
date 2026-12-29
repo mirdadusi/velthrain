@@ -9,6 +9,23 @@ export const atlasSteps = {
     ctx.before = structuredClone(ctx.mage)
     assert.equal(ctx.mage.level, 1)
   },
+  async 'the mage selects Othrys in the world atlas'(ctx) {
+    const { destination } = await import('../src/client/atlas/world-atlas.js')
+    ctx.page = destination(ctx.mage, 'othrys')
+  },
+  'the chart shows the five crossings and both Othrys districts without moving the mage'({ page, mage, before }) {
+    const stops = ['Norrveil', 'Lethra', 'Avara', 'Mireth', 'Othrys']
+    let start = page.indexOf('Stormglass Ridge')
+    assert.ok(start >= 0)
+    for (const name of stops) {
+      start = page.indexOf(name, start + 1)
+      assert.ok(start > 0, name)
+    }
+    for (const name of ['Chalkhaven', 'Redwatch', 'Ashlar Square', 'The Ember Ward', 'The Chalk Ossuary', 'Catacombs of the Axis'])
+      assert.ok(page.includes(name))
+    assert.doesNotMatch(page, /travel:|cross:|scroll:/)
+    assert.deepEqual(mage, before)
+  },
   'the mage reads all nine charted areas'(ctx) {
     ctx.pages = continents.flatMap((land, i) => land.areas.map((a, j) => ({ a, html: expedition(i, j) })))
   },

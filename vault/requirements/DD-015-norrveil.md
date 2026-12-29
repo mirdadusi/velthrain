@@ -46,4 +46,4 @@ Scenario: Share credit for defeating the Cantor
 
 ## Verification
 
-[Scenario steps](../../tests/north-steps.js) · [Solo route and save checks](../../tests/norrveil.test.js) · [Two live players and server restarts](../../tests/norrveil-network.test.js)
+[Scenario steps](../../tests/north-steps.js) · [Solo route and save checks](../../tests/norrveil.test.js) · [Three live players and server restarts](../../tests/norrveil-network.test.js)

@@ -288,6 +288,7 @@ for (const blocked of [false, true]) test(
     }
     const a = await login('Runa', '192.0.2.1')
     const b = await login('Hale', '192.0.2.2')
+    const helpers = [await login('Vera', '192.0.2.3'), await login('Torvi', '192.0.2.4')]
     delete room.world.rifts
     store.save(room)
     const migrated = store.realm()
@@ -343,10 +344,11 @@ for (const blocked of [false, true]) test(
     }
     const player = await client(a.name)
     const observer = await client(b.name)
+    const group = await Promise.all(helpers.map(h => client(h.name)))
     assert.equal(observer.world.players[a.id].riftRun, undefined)
     const blocker = pathJoin(dir, room.code + '.dd-world.json.tmp')
     if (blocked) mkdirSync(blocker)
-    player.ws.send(JSON.stringify({ type: 'input', cast: 0, auto: true }))
+    for (const c of [player, ...group]) c.ws.send(JSON.stringify({ type: 'input', cast: 0, auto: true }))
     if (blocked) {
       await Promise.all([player.warning, observer.warning])
       const before = store.realm()

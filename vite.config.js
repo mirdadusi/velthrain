@@ -35,7 +35,7 @@ export default defineConfig({
             {
               name: 'halls',
               includeDependenciesRecursively: false,
-              test: /src\/render\/(cinder-ring|world\/(interiors|architecture|city|masonry))\.js$/,
+              test: /src\/render\/(cinder-ring|world\/(interiors|architecture|city|masonry|boroughs|necropolis))\.js$/,
             },
             // Keep the optional glTF parser out of the first render.
             { name: 'three', test: /node_modules\/three\/build\//, includeDependenciesRecursively: false },

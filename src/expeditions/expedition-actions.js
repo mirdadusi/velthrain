@@ -1,3 +1,5 @@
+import { gateActions } from '../world/boroughs.js'
+import { marchActions } from '../world/march-gates.js'
 import { cliffRailway, visitOthrys } from './othrys/othrys.js'
 import { reedBarge, visitMireth } from './mireth/mireth.js'
 import { kiteFerry, visitAvara } from './avara/avara.js'
@@ -90,4 +92,5 @@ export function expeditionCommand(action) {
       crossing: false,
     }
 }
-export const crossing = (action) => commands.get(action)?.crossing === true
+export const crossing = (action) => action === 'exit' || gateActions.has(action) ||
+  marchActions.has(action) || commands.get(action)?.crossing === true

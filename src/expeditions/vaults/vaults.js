@@ -79,7 +79,7 @@ export const vaults = [
   }
 })
 export const vaultAt = (p) => {
-  const room = interiorAt(p.x)
+  const room = interiorAt(p.x, p.z)
   return vaults.find((v) => v.room === room)
 }
 export const restoreVows = (list) =>
@@ -158,7 +158,7 @@ export function vaultAction(w, p, slot, events, spawn, gainXP, stats) {
 export function vaultDefeat(w, e, events, award) {
   const v = vaults[e.vault]
   for (const p of Object.values(w.players)) {
-    if (p.hp <= 0 || interiorAt(p.x) !== v.room || Math.hypot(p.x - e.x, p.z - e.z) > 26) continue
+    if (p.hp <= 0 || interiorAt(p.x, p.z) !== v.room || Math.hypot(p.x - e.x, p.z - e.z) > 26) continue
     award(w, p, e, events)
     if (e.kind === 'warden' && p.vows[v.i] === 5) {
       p.vows[v.i] = 6

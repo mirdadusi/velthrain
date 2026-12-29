@@ -1,7 +1,7 @@
 import { FORMER_LIMIT } from './geography.js'
 
 // Waystone order and the clockwise level bands are part of the travel and
-// checkpoint formats. A monster's level uniquely identifies its home slot.
+// checkpoint formats. Only the original five grounds use level as slot ID.
 const edge = 384
 export const huntingGrounds = [
   ['Cindermead', -182, edge, '#f4c679'],

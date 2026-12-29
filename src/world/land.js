@@ -1,4 +1,7 @@
 // Stable surface API for movement, visuals and navigation. North points toward -Z.
+import { marchAt, marchPlan } from './marches.js'
+import { districtAtX, wardPlan } from './boroughs.js'
+import { necropolis, walkableCrypt } from './necropolis.js'
 import { othrysZone } from '../expeditions/othrys/othrys-plan.js'
 import { othrysObstacles, insideOthrys } from '../expeditions/othrys/othrys-obstacles.js'
 import { mirethZone } from '../expeditions/mireth/mireth-plan.js'
@@ -23,7 +26,7 @@ import { insideCave, registerCaveRocks } from './cave-floor.js'
 import { BUILDINGS, insideHouse, registerHouses } from './houses.js'
 import { blockers, sectorSize } from './grove.js'
 import { arenaZone, inArena } from './arena.js'
-import { LIMIT, INTERIORS, interiorAt } from './places.js'
+import { LIMIT, INTERIORS, interiorAt, areaId } from './places.js'
 import { plinths } from './ranges.js'
 import { palaceFloors, insideFloor } from './palace-plan.js'
 import { depthFloors, registerBuildings } from './plan.js'
@@ -90,7 +93,7 @@ function masonry(add) {
 // actor's clearance. This also covers trees across adjacent sector boundaries.
 export const actorRadius = 0.3
 const cell = (x) => Math.floor(x / 4)
-const key = (i, j) => i * 1024 + j
+const key = (i, j) => i * 4096 + j
 const loaded = new Set()
 let grid
 function buildGrid() {
@@ -127,10 +130,21 @@ function buildGrid() {
 
 // Grow collision cells only near explored terrain. The extra sector accounts
 // for trunk offsets and crags that straddle the edge of a cell.
+const registered = new Set()
+function registerDistrict(room) {
+  if (registered.has(room)) return
+  const plan = room.march ? marchPlan(room) : room.crypt ? necropolis(room.index) : wardPlan(room)
+  for (const wall of plan.walls) addBlocker({ ...wall, x: wall.x + room.cx, z: wall.z + (room.cz ?? 0) })
+  registered.add(room)
+}
 let addBlocker
 function ensure(x, z) {
   if (!grid) addBlocker = buildGrid()
-  if (x > LIMIT + 4) return
+  if (x > LIMIT + 4) {
+    const room = districtAtX(x) ?? marchAt(x, z)
+    if (room) registerDistrict(room)
+    return
+  }
   const a = Math.floor(x / sectorSize),
     b = Math.floor(z / sectorSize)
   if (loaded.has(key(a, b))) return
@@ -160,7 +174,13 @@ export function obstacle(x, z) {
 export function walkable(x, z) {
   if (arenaZone(x)) return inArena({ x, z })
   if (Math.abs(x) <= LIMIT && Math.abs(z) <= LIMIT) return !obstacle(x, z)
-  const i = interiorAt(x)
+  const march = marchAt(x, z)
+  if (march) return !obstacle(x, z)
+  const room = districtAtX(x)
+  if (room) return room.crypt
+    ? walkableCrypt(necropolis(room.index), x - room.cx, z)
+    : Math.abs(x - room.cx) < 116 && Math.abs(z) < 73 && !obstacle(x, z)
+  const i = interiorAt(x, z)
   if (i < 0) return false
   const highlands = othrysZone(x)
   if (highlands >= 0) return insideOthrys(highlands, x, z) && !obstacle(x, z)
@@ -215,7 +235,7 @@ function hitsWall(o, a, dx, dz) {
 
 // Test the whole shot segment to prevent fast bolts skipping narrow trunks.
 export function clearShot(a, b) {
-  if (interiorAt(a.x) !== interiorAt(b.x)) return false
+  if (areaId(a.x, a.z) !== areaId(b.x, b.z)) return false
   const dx = b.x - a.x,
     dz = b.z - a.z,
     len2 = dx * dx + dz * dz || 1

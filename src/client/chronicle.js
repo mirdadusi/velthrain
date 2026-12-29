@@ -43,7 +43,8 @@ export function huntJournal(w, p, online) {
       .join('')}</div>
     <div class="huntNotes"><small>${art(2, true)} <span>${plural('labels.gear.hunt', p.scrolls[2])} ${tr('world.travelToALivingBoss')}</span></small>
       ${next && canRest(p) && !online ? control('rest:' + next.i, `${tr('world.restUntil')} ` + hour(next.hour)) : control('map', tr('world.viewMap'))}</div>
-    <small>${online ? tr('world.aDayLasts12MinutesWhile') : canRest(p) ? tr('world.restAtTheSanctuaryToSkip') : tr('world.returnToTheSanctuaryAndLeave')} ${tr('world.bossesRemainUntilSlain')}</small>
+    <small>${online ? tr('world.aDayLasts12MinutesWhile') : canRest(p) ? tr('world.restAtTheSanctuaryToSkip') : tr('world.returnToTheSanctuaryAndLeave')} ${w.publicRealm ? tr('world.raidCalendar') : tr('world.bossesRemainUntilSlain')}</small>
+    ${w.publicRealm ? '<p>' + tr('world.raidRules') + '</p>' : ''}
     ${huntingRoute(p)}
     <section class="worldNews">
     <p id="conditions"></p><div>
@@ -95,7 +96,7 @@ export function updateJournal(w, p) {
       ? `${tr('world.in')} ` + remaining(s.seconds)
       : !p.scrolls[2]
         ? tr('world.aliveNoScroll')
-        : interiorAt(p.x) >= 0
+        : interiorAt(p.x, p.z) >= 0
           ? tr('world.aliveGoOutside')
           : p.combat > 0
             ? tr('world.aliveInCombat')

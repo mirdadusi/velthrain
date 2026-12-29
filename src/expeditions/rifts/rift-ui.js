@@ -39,7 +39,7 @@ export function approach(p, i) {
   const site = rifts[i],
     stone = WAYPOINTS[site.waypoint]
   const goal = { ...site, range: RIFT_TOUCH - 0.55 }
-  if (interiorAt(p.x) >= 0) return { hint: tr('journey.rifts.stepOutsideToStartThisRoute') }
+  if (interiorAt(p.x, p.z) >= 0) return { hint: tr('journey.rifts.stepOutsideToStartThisRoute') }
   if (distance(p, site) < 45) return { goal, label: tr('journey.rifts.walkToTheRift') }
   if (atWaystone(p)) return { goal, via: site.waypoint, label: tr('journey.rifts.travelVia') + stone.name }
   return { hint: tr('journey.rifts.useAWaystoneToReach') + stone.name + '.' }
@@ -186,7 +186,7 @@ export function riftHud(w, p, tracking, skills, yaw) {
     live = w.rifts[local]
   const battle = activeRift(live)
   const hidden = isFighter(w, p) || p.hp <= 0
-  trigger.hidden = hidden || interiorAt(p.x) >= 0
+  trigger.hidden = hidden || interiorAt(p.x, p.z) >= 0
   const choice = recommended(p, tracking)
   const chosen = rifts[choice]
   if (trigger.dataset.site !== String(choice)) {

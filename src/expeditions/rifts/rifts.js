@@ -1,3 +1,4 @@
+import { bossReturn } from '../../core/raid-party.js'
 import { fieldHealth } from '../../core/almanac.js'
 import { riftSites } from './rift-sites.js'
 import { battleXP, MAX_LEVEL, xpUntil } from '../../core/ascent.js'
@@ -148,7 +149,7 @@ export function riftPayout(p, i, first = !(p.riftMarks & (1 << i)), ascended = 0
 function settle(w, i, state, players, gainXP, events) {
   const site = rifts[i]
   announce(events, i, state, 'won', site.boss + ' has fallen.')
-  w.rifts[i] = { phase: 'cooldown', wave: 3, until: w.time + RIFT_COOLDOWN, hazards: [] }
+  w.rifts[i] = { phase: 'cooldown', wave: 3, until: bossReturn(w, RIFT_COOLDOWN), sealedAt: w.time, hazards: [] }
   for (const p of players) {
     // A spectator must land a hit in this attempt. Distant players, ghosts
     // and earlier runs at this site cannot claim the final reward.
@@ -279,7 +280,9 @@ export function validRifts(w) {
           s.phase === 'cooldown')
       )
         return false
-      if (s.phase === 'cooldown') return s.wave === 3 && !s.hazards.length
+      if (s.phase === 'cooldown')
+        return s.wave === 3 && !s.hazards.length &&
+          (s.sealedAt === undefined || (Number.isFinite(s.sealedAt) && s.sealedAt >= 0 && s.sealedAt <= s.until))
       if (!Number.isSafeInteger(s.run) || s.run <= 0 || s.run > w.serial) return false
       if (s.phase === 'opening') return !s.hazards.length
       return (

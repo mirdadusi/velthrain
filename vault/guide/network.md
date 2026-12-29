@@ -9,6 +9,14 @@ area: Engineering
 
 [Guide](start.md) · [Realm architecture](realm-architecture.md) · [Encounters](encounters.md) · [Source map](source-map.md)
 
+## Cross a mainland border
+
+A character at (75000, −2279) belongs to the Vale. A friend two metres north at (75000, −2281) belongs to Norrveil. [sceneZone](../../src/server/world-zones.js) returns different catalogue entries for their labels and hunting tables. [areaId](../../src/world/places.js) maps both to the same mainland identifier, so streamZone can find both in the same visibility index. [Public delivery](../../src/server/realm-stream.js) still filters by proximity and the [invitation view](../../src/rooms.js) limits road visibility to 48 m. Inspect both paths when a player disappears.
+
+[Open combat](../../src/core/open-combat.js) tests the two positions and their shared area. [Projectile checks](../../src/world/land.js) also check obstacles along the shot. Each island has its own area. A boat request supplies a registered ID, never an arrival coordinate. To reproduce a disconnect at the pass, run [the socket examples](../../tests/continent-network.test.js). For the coordinate migration, follow [the design](../design/living-continents.md) and [checkpoint tests](../../tests/march-migration.test.js).
+
+## Trace a spell
+
 Imagine two players facing the Cantor. Rune casts a spell. Echo needs to see the cast, the projectile and the resulting change in boss health. Only Rune needs the new mana balance. Both need the same answer when a hit lands one frame before the shield comes back.
 
 The *authority* is the process allowed to decide the result. Online, a single Node process owns each active world. It advances the game, decides who was in range, awards credit and sends each player a view of what happened. A WebSocket keeps an ordered, two-way connection open between the browser and that process.
@@ -39,6 +47,8 @@ These are separate JSON text messages, shown in arrival order. The first moves e
 ```
 
 An action number can be syntactically valid and still arrive after its deadline. [expedition-actions.js](../../src/expeditions/expedition-actions.js) checks spelling. [timed-ward.js](../../src/expeditions/timed-ward.js) checks the current cue, role, position and eligibility. Use [the encounter experiment](encounters.md) to reproduce an expired tap. The same separation keeps quest completion and currency changes under the simulation's control.
+
+For [open combat](../design/open-combat.md), a cast may include a string `rival` containing the chosen player's public ID. Target selection alone sends no challenge or movement. The next spell without that field resumes normal targeting. The room checks bilateral blocks and the simulation checks the actual pair, distance, visibility and protections. A public level 1 beginner's projection can include `novice: true` so clients can recognize the Sanctuary ward. This uses the regular object format and preserves the 22-field equipment tuple. A crowd may include the most recent rival as one additional nearby public row for five seconds.
 
 ## Understand the three clocks
 

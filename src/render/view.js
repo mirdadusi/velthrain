@@ -1,4 +1,7 @@
 import { t as tr, message as systemText } from '../i18n/index.js'
+import { marchAt } from '../world/marches.js'
+import { marchVillage, roadSign } from '../world/march-gates.js'
+import { districts, districtAtX } from '../world/boroughs.js'
 import { expeditionCast } from './actors/expedition-cast.js'
 import { orsavaArt } from '../expeditions/orsava/orsava-art.js'
 import { othrysArt } from '../expeditions/othrys/othrys-art.js'
@@ -78,7 +81,7 @@ export const observeImages = () => watchAssets(assets)
 const { cos, sin, PI, random, hypot } = Math
 const TAU = 2 * PI
 const at = (x, z, h = 0) =>
-  new T.Vector3(x, (interiorAt(x) < 0 ? Math.max(-0.43, height(x, z)) : height(x, z)) + h, z)
+  new T.Vector3(x, (interiorAt(x, z) < 0 ? Math.max(-0.43, height(x, z)) : height(x, z)) + h, z)
 const circle = new T.RingGeometry(0.94, 1, 80).rotateX(-PI / 2)
 const gem = new T.OctahedronGeometry(0.25)
 function flat(geo, color, opacity = 1) {
@@ -738,7 +741,20 @@ export async function createView(canvas, labels, settings, report) {
       }
     }
   }
+  // A single gate effect and two reusable shopkeeper rigs cover all towns.
+  const gateGlow = glyph(0xe6bb61, 3.6, 0.82)
+  scene.add(gateGlow)
   const residents = [...VILLAGES, ...villagers]
+  function localStall(v, i) {
+    if (!v.trader) return v
+    const march = marchAt(cx, cz)
+    if (march) {
+      const shop = marchVillage(cx, cz, 46)
+      return shop?.stock === i ? { ...v, x: march.cx + shop.x + (shop.stallX ? 2.5 : 1.55), z: march.cz + shop.z - 3.8 } : v
+    }
+    const m = districtAtX(cx)?.market
+    return m?.stock === i ? { ...v, x: m.x + 1.55, z: m.z } : v
+  }
   const resident = kind => stageResident(kind, { reduced: reducedActors(settings), pressure: constrained })
   const merchants = []
   const stallKind = (v, i) => v.trader ? (i ? 'orin' : 'mara') : v.name.toLowerCase()
@@ -753,7 +769,7 @@ export async function createView(canvas, labels, settings, report) {
       candidate = { kind: speakers[room].kind, room }
     if (outdoors) for (let i = 0; i < residents.length; i++) {
       if (dressed(merchants[i])) continue
-      const v = residents[i]
+      const v = localStall(residents[i], i)
       const distance = hypot(cx - v.x, cz - v.z)
       if (distance < nearest) {
         candidate = { kind: stallKind(v,i), stall: i }
@@ -889,12 +905,21 @@ export async function createView(canvas, labels, settings, report) {
     riverSigns(hero, dt, world)
     citizens(hero, world, dt)
     rubble.tick(world, hero, dt)
-    residents.forEach((v, i) => {
+    const next = roadSign(hero, 19) ?? districts.find(r => Math.abs(r.x - cx) < 19 && hypot(r.x - cx, r.z - cz) < 19)
+    gateGlow.visible = !!next
+    if (next) {
+      gateGlow.position.copy(at(next.x, next.z, 0.14))
+      gateGlow.rotation.y = -t * 0.42
+      if (clearShot(hero, next)) nameplate(next.name, ...project(at(next.x, next.z, 2.85)), next.color, 16)
+    }
+    residents.forEach((base, i) => {
+      const v = localStall(base, i)
       if ((cx - v.x) ** 2 + (cz - v.z) ** 2 >= 22 ** 2) {
         if (merchants[i]) merchants[i].root.visible = false
         return
       }
       const a = merchants[i] ??= merchant(v, i)
+      if (a.root.position.x !== v.x || a.root.position.z !== v.z) a.root.position.copy(at(v.x, v.z))
       a.root.visible = terrain.cover.draw(a.root.position, 3.2)
       const fade = residentFade(cx, cz, camera.position, a.root.position)
       a.animate(t, dt, { fade })
@@ -913,7 +938,7 @@ export async function createView(canvas, labels, settings, report) {
         16,
       )
     })
-    const i = interiorAt(hero.x)
+    const i = interiorAt(hero.x, hero.z)
     const exit = i >= 2 && i < INTERIORS.length && world.dungeons[i - 2] ? bossPoint(i - 2) : null
     const returnRift = exit && hypot(exit.x - cx, exit.z - cz) < 18
     const door =
@@ -1237,14 +1262,16 @@ export async function createView(canvas, labels, settings, report) {
     }
     const w = p.kind === 'warden' ? 125 : 43
     if (sx < -w / 2 - 2 || sx > innerWidth + w / 2 + 2 || sy < -5 || sy > innerHeight + 7) return
-    if (p.aggro || p.hp < p.maxHp || aimed || (accent && (!cinematic || clearShot({ x: cx, z: cz }, p)))) {
+    const calm = p.peaceful && !p.aggro
+    if (p.aggro || p.hp < p.maxHp || aimed || calm || (accent && (!cinematic || clearShot({ x: cx, z: cz }, p)))) {
       ctx.fillStyle = '#080604e6'
       ctx.fillRect(sx - w / 2 - 2, sy - 2, w + 4, 7)
-      ctx.fillStyle = p.frozen ? '#65dcff' : '#d34234'
+      ctx.fillStyle = p.frozen ? '#65dcff' : calm ? '#ffd16b' : '#d34234'
       ctx.fillRect(sx - w / 2, sy, (w * p.hp) / p.maxHp, 3)
       if (aimed || accent) {
         const desc = aimed || p.kind === 'warden' ? p.name + ' · ' + rank.name : rank.name
-        nameplate(desc + ' · ' + p.level, sx, sy - 7, accent || '#ffefcc', 14)
+        const stance = aimed && p.kind !== 'warden' ? ' · ' + tr(calm ? 'world.peaceful' : 'world.hostile') : ''
+        nameplate(desc + ' · ' + p.level + stance, sx, sy - 7, calm ? '#ffd16b' : accent || '#ffefcc', 14)
       }
     }
   }
@@ -1340,12 +1367,14 @@ export async function createView(canvas, labels, settings, report) {
     const plateau = region?.key === 'lethra' ? region.zone : -1
     const gorge = region?.key === 'dhoram' ? region.zone : -1
     const valley = region?.key === 'selka' ? region.zone : -1
-    const room = region?.zone === 0 ? -1 : interiorAt(cx)
+    const march = marchAt(cx, cz)
+    const ward = districtAtX(cx) ?? march
+    const room = region?.zone === 0 || (ward && !ward.crypt) ? -1 : interiorAt(cx, cz)
     tilt = T.MathUtils.clamp(tilt + (cinematic ? 1.28 : -2.94) * dt, 0, 1)
     const mode = T.MathUtils.smoothstep(tilt, 0, 1)
     const low = rig.landscapeMix(mode)
     const blend = (from, to) => T.MathUtils.lerp(from, to, low)
-    const horizon = highlands >= 0 ? (highlands ? 124 : 274) : wetland >= 0 ? (wetland ? 120 : 198) : steppe >= 0 ? (steppe ? 126 : 305) : plateau >= 0 ? (plateau ? 122 : 260) : gorge === 0 ? 205 : valley === 0 ? 194 : north === 0 ? 160 : 92
+    const horizon = march ? 235 : ward ? 148 : highlands >= 0 ? (highlands ? 124 : 274) : wetland >= 0 ? (wetland ? 120 : 198) : steppe >= 0 ? (steppe ? 126 : 305) : plateau >= 0 ? (plateau ? 122 : 260) : gorge === 0 ? 205 : valley === 0 ? 194 : north === 0 ? 160 : 92
     if (camera.fov !== blend(39, 55) || camera.far !== horizon) {
       camera.far = horizon
       camera.fov = blend(39, 55)
@@ -1411,6 +1440,10 @@ export async function createView(canvas, labels, settings, report) {
       scene.fog.near=wetland?12:air.near
       scene.fog.far=wetland?78:air.far
     }
+    if (ward) {
+      scene.fog.near = march ? 44 : ward.crypt ? 14 : 21
+      scene.fog.far = march ? 198 : ward.crypt ? 72 : 98
+    }
     if (room < 0) air.sky = skyCycle(world, air, lightState)
     riverLight(water,air)
     grotto(cx, cz, t, world, hero)
@@ -1421,7 +1454,7 @@ export async function createView(canvas, labels, settings, report) {
     }
     arena(hero, t)
     skyView.update(camera, low, room, t, world, air)
-    wildlife(hero, world, t, north >= 0 ? interiorAt(cx) : room, air)
+    wildlife(hero, world, t, north >= 0 ? interiorAt(cx, cz) : room, air)
     plates.length = companions.length = 0
     ctx.clearRect(0, 0, innerWidth, innerHeight)
     const localName = (point, rise, color) =>

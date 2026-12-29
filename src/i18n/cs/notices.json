@@ -197,6 +197,8 @@
   "notices.needScroll": "Potřebuješ {item}.",
   "notices.scrollCombat": "Po boji počkej pět sekund nebo použij Recall.",
   "notices.scrollOutdoors": "Světového bosse můžeš lovit jen pod širým nebem.",
+  "notices.raidWard": "Ochrana bosse · {count}/3. Tři mágové ho musí zasáhnout během 12 s a zůstat do 25 m.",
+  "notices.raidCave": "Strážce padl. Do dvanácti minut dojdi k severní svatyni.",
   "notices.bossInactive": "Tento boss teď není aktivní.",
   "notices.alreadyThere": "Už jsi na místě.",
   "notices.claimThrone": "Postav se k trůnu a vznes nárok na hrad.",

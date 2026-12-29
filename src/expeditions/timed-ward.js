@@ -1,3 +1,4 @@
+import { bossReturn } from '../core/raid-party.js'
 // Two-room expeditions share a timed pattern. Each room declares its own
 // sequence, attack window and hazard. Mutable state stays in the world so
 // a solo save, a dedicated server and a late join see the same cue.
@@ -111,7 +112,7 @@ export function timedWard({ key, verb, centers, points, zoneAt, rooms, hazard, w
     const zone = e[bossField]
     const s = fight(w, zone)
     Object.assign(s, emptyFight(s.run))
-    if (victory) s.until = w.time + (zone === 1 ? 60 : 90)
+    if (victory) s.until = bossReturn(w, zone === 1 ? 60 : 90)
     for (const b of w.bolts) if (b.owner === e.id) b.life = 0
   }
   const danger = (p, zone) => contains(p, zone) && hazard(p.x - centers[zone], zone, p.z)

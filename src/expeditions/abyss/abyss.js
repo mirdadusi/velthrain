@@ -1,3 +1,4 @@
+import { bossReturn } from '../../core/raid-party.js'
 import { floors, floorAt } from './abyss-plan.js'
 import { DUNGEONS } from '../../world/places.js'
 
@@ -152,7 +153,7 @@ export function floorDefeat(w, e, events, award, grant, stats) {
   if (boss) {
     const s = w.abyss[f.i]
     s.done = true
-    s.until = w.time + 120
+    s.until = bossReturn(w, 120)
   }
   for (const p of Object.values(w.players)) {
     if (p.hp <= 0 || distance(p, e) > 26 || floorAt(p.x) !== f) continue

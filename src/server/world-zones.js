@@ -1,11 +1,12 @@
 import { expeditions } from '../expeditions/regions.js'
-import { interiorAt, ROOMS } from '../world/places.js'
+import { areaId, interiorAt, ROOMS } from '../world/places.js'
 
 // Reuse the simulation's doorway boundaries and catalog identities. The
-// mainland is the only outdoor space without a catalog entry. Separate
-// worlds share this immutable geography, never the buckets themselves.
+// original Vale exterior uses null. The eight connected marches share one
+// stream key while keeping distinct local maps, climates and hunt tables.
 const regions = new Set(expeditions)
-export const sceneZone = x => ROOMS[interiorAt(x)] ?? null
+export const sceneZone = (x, z) => ROOMS[interiorAt(x, z)] ?? null
+export const streamZone = (x, z) => ROOMS[areaId(x, z)] ?? null
 export const encounter = zone => regions.has(zone) ? zone : null
 
 // Built once per broadcast, from the committed simulation. Only occupied
@@ -13,7 +14,7 @@ export const encounter = zone => regions.has(zone) ? zone : null
 export function worldZones(heroes, enemies, cell) {
   const zones = new Map()
   for (const p of heroes) {
-    const key = sceneZone(p.x)
+    const key = streamZone(p.x, p.z)
     let zone = zones.get(key)
     if (!zone) {
       zone = {
@@ -29,7 +30,7 @@ export function worldZones(heroes, enemies, cell) {
     if (!list) zone.cells.set(k, (list = []))
     list.push(p)
   }
-  for (const e of enemies) zones.get(sceneZone(e.x))?.foes.push(e)
+  for (const e of enemies) zones.get(streamZone(e.x, e.z))?.foes.push(e)
   return zones
 }
 

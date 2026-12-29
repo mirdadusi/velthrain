@@ -1,3 +1,4 @@
+import { gateRoutes } from './boroughs.js'
 import { t as tr, label } from '../i18n/index.js'
 import { vaultRoutes } from '../expeditions/vaults/vault-ui.js'
 import { BUILDINGS } from '../world/houses.js'
@@ -14,7 +15,7 @@ export function journalTabs(city) {
 }
 export function mapTabs(town, falls = false) {
   return `<nav class="districtTabs" aria-label="Atlas">
-  ${[tr('journey.city.world'), ...VILLAGES.map((v) => v.name), ...(falls ? [tr('journey.city.falls')] : [])].map((name, i) => `<button aria-pressed="${town === i - 1}" data-do="atlas:${i - 1}">${name}</button>`).join('')}<button data-do="horizon">Atlas</button></nav>`
+  ${[tr('journey.city.world'), ...VILLAGES.map((v) => v.name), ...(falls ? [tr('journey.city.falls')] : [])].map((name, i) => `<button aria-pressed="${town === i - 1}" data-do="atlas:${i - 1}">${name}</button>`).join('')}<button data-do="worldAtlas">${tr('map.folio')}</button><button data-do="horizon">${tr('map.charts')}</button></nav>`
 }
 
 function route(action, name, detail, color, symbol = '◇', lock = false) {
@@ -36,6 +37,7 @@ export function cityPanel(p, town) {
   const lock = (!here && !travel) || p.combat > 0
   let body = `<h3>${VILLAGES[town].name}</h3>
     <small>${p.combat > 0 ? tr('journey.city.finishFightingToUseAGuide') : here ? tr('journey.city.chooseADoorToWalkThere') : travel ? (atWaystone(p) ? tr('journey.city.freeTravelToTheMarketThen') : tr('journey.city.walkToTheLocalWaystoneTravel')) : tr('journey.city.reachAWaystoneOrTravelHere')}</small>`
+  if (here) body += gateRoutes(p, town)
   BUILDINGS.forEach((b, i) => {
     if (b.town !== town) return
     const status = storyProgress(p, i)
@@ -80,7 +82,7 @@ export function floorPanel(p, w, index) {
   }
   const passage = hiddenDoors.find((d) => d.room === index)
   if (passage && p.caches === 7) body += route('guide:hidden', passage.name, passage.to.name, '#80ffe1', '✧')
-  const exit = atExit(w, p, interiorAt(p.x))
+  const exit = atExit(w, p, interiorAt(p.x, p.z))
   body += route(
     exit ? 'exit' : 'guide:exit',
     exit ? tr('journey.city.leaveBuilding') : tr('journey.city.southExit'),
@@ -96,7 +98,7 @@ export function destination(p, id) {
   const index = buildingAt(p.x)
   if (index !== -1) {
     if (id === 'hidden' && p.caches === 7) return hiddenDoors.find((d) => d.room === index)
-    if (id === 'exit') return { ...entrance(interiorAt(p.x)), name: tr('journey.city.southExit'), range: 1.55 }
+    if (id === 'exit') return { ...entrance(interiorAt(p.x, p.z)), name: tr('journey.city.southExit'), range: 1.55 }
     if (id.startsWith('prop')) {
       const prop = storyProps.find((o) => o.building === index && o.index === Number(id.slice(4)))
       return prop ? { ...prop, range: 2.55 } : null
@@ -104,7 +106,7 @@ export function destination(p, id) {
     if (Number(id) === index) return { ...speakers[index], range: 2.1 }
     return null
   }
-  if (interiorAt(p.x) >= 0) return null
+  if (interiorAt(p.x, p.z) >= 0) return null
   if (id.startsWith('market')) {
     const town = Number(id.slice(6))
     if (VILLAGES[town]) return { ...WAYPOINTS[town + 1], name: tr('journey.city.marketSquare'), town, range: 0.85 }

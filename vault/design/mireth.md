@@ -7,7 +7,7 @@ status: active
 
 # The Orchard Below
 
-On a still day the lamps of Iverfen shine brighter below the canal than above it. Take the reed barge from Tarnholt to follow those lights. Mireth opened in 0.26.0. Levels 50–55 are recommendations. All four chapters and both encounters support solo and group play.
+On a still day the lamps of Iverfen shine brighter below the canal than above it. Take the reed barge from Tarnholt to follow those lights. Mireth opened in 0.26.0. Levels 50–55 are recommendations. A solo campaign can finish all four chapters. On the public realm, [three attackers](raid-parties.md) must strike in the opening to defeat Liora or Orren.
 
 ## Getting there
 

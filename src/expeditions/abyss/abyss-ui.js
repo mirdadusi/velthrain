@@ -42,7 +42,7 @@ export function floorRoutes(w, p) {
   return `<h3>${f.group} · ${f.depth + 1} / 3</h3>
  <p style="color:${f.color}">${message(task.text)}</p>${links}
  <p><b>${f.boss}</b> · ${tr('journey.abyss.level')}${f.level + 1 + w.cycle * 4}<br><small>${p.depths & (1 << f.i) ? tr('journey.abyss.earned') : tr('journey.abyss.firstVictory')} · ${perk}${reward}</small></p>
- <small>${tr('journey.abyss.seals')}</small>
+ <small>${w.publicRealm ? tr('journey.abyss.raidSeals') : tr('journey.abyss.seals')}</small>
  <p><button class="framed" data-do="scrolls">${tr('journey.abyss.travel')}</button></p>`
 }
 export function floorDestination(p, j) {

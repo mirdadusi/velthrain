@@ -733,12 +733,12 @@ function* realmSteps(scene, camera, sky, warm, settings) {
   yield
   const forest = yield* wildsSteps(outdoors, camera, surface, settings)
   yield
-  const buildings = createArchitecture(scene, surface, halo, glyph, camera, warm, settings)
+  const buildings = createArchitecture(scene, surface, halo, glyph, camera, warm, settings, sky)
   let started = false
   function update(x, z, t, world, hunt, hero, air, coastLamps, groundY = height(x, z), shadowFrustum) {
     started = true
     const frustum = view()
-    const outside = interiorAt(x) === -1
+    const outside = interiorAt(x, z) === -1
     if (outdoors.visible && !outside) land.leave()
     outdoors.visible = outside
     if (outdoors.visible) {
@@ -751,7 +751,7 @@ function* realmSteps(scene, camera, sky, warm, settings) {
   }
   function* arrival(x, z) {
     if (started) return
-    outdoors.visible = interiorAt(x) === -1
+    outdoors.visible = interiorAt(x, z) === -1
     if (outdoors.visible) land.prefetch(x, z)
     fort.prepare(x, z)
     yield* buildings.prepare(x, z, true)
@@ -776,7 +776,7 @@ function* realmSteps(scene, camera, sky, warm, settings) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return Promise.resolve()
     if (preview?.x === x && preview.z === z) return preview.promise
     const request = (preview = { x, z })
-    request.work = destinationWork(request, interiorAt(x) === -1, buildings, land, forest, () => preview === request)
+    request.work = destinationWork(request, interiorAt(x, z) === -1, buildings, land, forest, () => preview === request)
     request.promise = runSlices(request.work, 2).finally(() => {
       if (preview === request) preview = null
     })

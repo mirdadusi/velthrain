@@ -1,5 +1,33 @@
 # Velthrain Android closed test
 
+## 0.41.0 · Local test plan
+
+The [mainland preview](../../vault/evidence/mainland-0410.md) is available locally. Google Play and the public realm have not received this build.
+
+**English.** In The Wold of Lanterns, open **Map → Province**, select Briarwatch and walk to the market. Try a nearby hunting fork. Return to the road and reopen the map. Check that the guide still leads to the correct marker and the ground looks the same. Cross Hoarfrost Pass and report any pause, missing road or misplaced marker with the device, graphics setting and nearest village.
+
+**Česky.** V oblasti The Wold of Lanterns otevři **Mapa → Celá oblast**, vyber Briarwatch a dojdi na tržiště. Zkus některou z odboček k lovišti. Vrať se na cestu a znovu otevři mapu. Zkontroluj, zda tě průvodce vede ke správné značce a terén vypadá stejně. Přejdi přes Hoarfrost Pass. Pokud se hra zasekne, zmizí cesta nebo nesedí poloha značky, napiš nám typ zařízení, nastavení grafiky a název nejbližší vesnice.
+
+## 0.40.0 · Local test plan
+
+The [local build](../../vault/evidence/living-0400.md) connects mainland regions. The hosted version and Play track are unchanged.
+
+**English.** From Lantern Ward, take the north arch to The Wold of Lanterns. Open the map and choose Norrveil under Passes and ferries. Check that the road stays visible, the snow builds gradually and you keep walking. Come back south and choose Eirn. The guide should stop beside the ship. Tap the boarding prompt, return to the Vale and reload. Record the version, device, route, direction and any pause or missing scenery.
+
+**Česky.** Z Lantern Ward projdi severní branou do The Wold of Lanterns. Na mapě v části Průsmyky a přívozy vyber Norrveil. Sleduj, jestli je cesta pořád vidět, sněhu postupně přibývá a postava plynule pokračuje v chůzi. Vrať se na jih a vyber Eirn. Průvodce tě dovede k lodi. Klepni na výzvu k nalodění, vrať se do Vale a znovu načti hru. Zapiš verzi, zařízení, trasu, směr a případné záseky nebo chybějící části krajiny.
+
+## 0.39.0 · Local test plan
+
+**Availability.** This [preview](../../vault/evidence/districts-0390.md) runs on an isolated local host. The last hosted test below uses 0.38.0.
+
+**Roads.** In **Map → World atlas**, select Othrys and check the five crossings from the Vale. Back in the Vale, enter Lantern Ward and use the arch north of the market for The Wold of Lanterns. Try a village purchase, a hunt and a guide to The Star Weald. Report the nearest place name if you get stuck or lose sight of the character.
+
+**Cesty.** V nabídce **Mapa → Atlas světa** vyberte Othrys a ověřte, že z Ashen Vale vede cesta přes pět přejezdů. V Lantern Ward projděte branou severně od tržiště do The Wold of Lanterns. Nakupte ve vesnici, vyzkoušejte lov a nechte se dovést do The Star Weald. Pokud uvíznete nebo ztratíte postavu z dohledu, uveďte v hlášení nejbližší místo.
+
+**What to try.** Open the map at Sanctuary. Walk to Lantern Ward, visit Mara, then take the north gate to The Wax Sepulchre. Follow the side passages and find the way back. Approach an amber enemy, strike and retreat. In multiplayer, agree with a friend to try **Menu → PvP → Target**, then clear the target. Bring a third player to a public boss and keep all three attacking below 40% health. Report blocked routes, unexpected damage and pauses.
+
+**Česky.** Verze 0.39.0 zatím běží jen na místním testovacím serveru. Otevřete v Sanctuary mapu, dojděte do Lantern Ward a navštivte Maru. Severní branou vstupte do The Wax Sepulchre. Prozkoumejte boční chodby a najděte cestu ven. Přibližte se k nepříteli označenému jantarovou barvou, zaútočte a ustupte. S kamarádem se domluvte na zkoušce **Menu → PvP → Zaměřit** a pak zaměření zrušte. Na bosse ve veřejném světě vyrazte ve třech. Útočte všichni i pod hranicí 40 % života bosse. Nahlaste neprůchodná místa, nečekaná zranění a záseky.
+
 ## 28 December 2026 · Hunting grounds in 0.38.0
 
 **Feedback.** Give mages space to practise against groups and make rewards depend on participation, damage and level. The [separate game test](../../vault/evidence/hunting-0380.md) follows the earlier frame timing check.

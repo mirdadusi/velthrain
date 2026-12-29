@@ -197,6 +197,8 @@
   "notices.needScroll": "You need a {item}.",
   "notices.scrollCombat": "Wait five seconds after combat or use Recall.",
   "notices.scrollOutdoors": "Return outdoors to hunt a world boss.",
+  "notices.raidWard": "Boss ward · {count}/3. Three mages must hit within 12 s and stay within 25 m.",
+  "notices.raidCave": "Guardian defeated · Reach the northern shrine within twelve minutes.",
   "notices.bossInactive": "That boss is not active.",
   "notices.alreadyThere": "You are already there.",
   "notices.claimThrone": "Stand beside the throne to claim it.",

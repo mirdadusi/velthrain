@@ -1,3 +1,4 @@
+import { bossReturn } from '../../core/raid-party.js'
 import { EIRN, ports, onEirn, inNave, laneAt } from './eirn-plan.js'
 import { questXP } from '../../core/ascent.js'
 import { WAYPOINTS } from '../../world/places.js'
@@ -36,6 +37,7 @@ function populate(w, spawn) {
     if (w.enemies.some((e) => e.sailor === i)) return
     const e = spawn(w, kind, EIRN + x, z, level)
     e.sailor = i
+    if (i === 1) e.peaceful = true
     e.name = name
   })
   w.eirn.renew = w.time + 180
@@ -150,7 +152,7 @@ function clearNave(w, e) {
 export function endVessa(w, e, events, award) {
   const s = w.eirn
   clearNave(w, e)
-  s.until = w.time + 90
+  s.until = bossReturn(w, 90)
   s.bell = (s.bell + 1) % 3
   for (const p of Object.values(w.players)) {
     if (p.bridalRun !== s.run || !inNave(p) || p.hp <= 0) continue

@@ -1,5 +1,7 @@
 import { t as tr } from '../i18n/index.js'
 import { rifts, RIFT_RANGE } from '../expeditions/rifts/rifts.js'
+import { marchChart, marchPoints, borderPoints, outerPoints } from './marches.js'
+import { wardChart, wardPoints, regionGates } from './boroughs.js'
 import { arenaZone, ring as arena } from '../world/arena.js'
 import { finishNow, runSlices } from '../render/slices.js'
 import { huntingGrounds, meadow } from '../world/hunting.js'
@@ -17,7 +19,7 @@ import { BUILDINGS } from '../world/houses.js'
 import { speakers, storyProps, storyMask, storyTargets } from '../world/stories.js'
 import { isFighter, opponent, siegeTarget } from '../core/siege.js'
 import { villagers } from '../core/quests.js'
-import { hunts, ranks } from '../core/almanac.js'
+import { hunts } from '../core/almanac.js'
 import { SITES, roads, trail, clear, river, height } from '../world/land.js'
 
 import {
@@ -1119,7 +1121,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   const ctx = canvas.getContext('2d')
   const side = canvas.width,
     mid = side / 2
-  const index = interiorAt(self.x),
+  const index = interiorAt(self.x, self.z),
     hall = ROOMS[index],
     i = buildingAt(self.x),
     building = BUILDINGS[i]
@@ -1132,7 +1134,10 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   const training = arenaZone(self.x)
   const region = expeditionAt(self.x)
   const trip = region && journeys[region.key]
-  const zoom = training ? (big ? arena.radius + 6 : 16) : trip ? (big ? region.zoom : 19) : deep && big ? 107 : vault
+  const district = hall?.settlement && hall
+  const march = hall?.march && hall
+  const province = !!(march && big && !march.island && town === 3)
+  const zoom = march ? (province ? march.halfWidth+260 : big ? 871 : 32) : district ? (big ? 134 : 23) : training ? (big ? arena.radius + 6 : 16) : trip ? (big ? region.zoom : 19) : deep && big ? 107 : vault
     ? big
       ? 61
       : 14
@@ -1163,7 +1168,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     icon = side / (big ? (hall || city ? 42 : 52) : 21)
   const cx = falls ? FALLS[shore].x - 1 : city ? (town ? 76 : -37) : big ? hall?.cx || 0 : self.x,
     cz =
-      training && big ? arena.z : region && big ? region.chartZ : deep && big ? -66 : vault && big
+      march && big ? march.cz : district && big ? 0 : training && big ? arena.z : region && big ? region.chartZ : deep && big ? -66 : vault && big
         ? -32
         : falls
           ? FALLS[shore].z - 5
@@ -1191,7 +1196,9 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   if (hall) {
     ctx.fillStyle = '#101b23'
     ctx.fillRect(0, 0, side, side)
-    if (training) drawArena(ctx, X(arena), Z(arena), unit)
+    if (march) marchChart(ctx, march, mid, unit, big, cx - hall.cx, cz - march.cz, province)
+    else if (district) wardChart(ctx, district, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
+    else if (training) drawArena(ctx, X(arena), Z(arena), unit)
     else if (trip) trip.draw(ctx, world, region.zone, mid + (hall.cx - cx) * unit, mid - cz * unit, unit, big)
     else if (deep) drawAbyss(ctx, deep, mid + (hall.cx - cx) * unit, mid - cz * unit, unit)
     else if (c >= 0) caveMap(ctx, c, X, Z, unit)
@@ -1251,7 +1258,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   }
   if (hall && big && !deep && !trip) caption(ctx, mid, side * 0.046, hall.name, side * 0.033)
   for (const e of world.enemies) {
-    if (e.hp <= 0 || e.kind === 'warden' || interiorAt(e.x) !== index) continue
+    if (e.hp <= 0 || e.kind === 'warden' || interiorAt(e.x, e.z) !== index) continue
     const x = X(e),
       y = Z(e)
     if (!big && Math.hypot(x - mid, y - mid) > mid - icon * 0.66) continue
@@ -1260,12 +1267,16 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
       x,
       y,
       icon * (e.rank === 2 ? 0.44 : big ? 0.29 : 0.34),
-      e.rank > 0 ? ranks[e.rank].color : '#ff765c',
+      e.peaceful && !e.aggro ? '#ffd16b' : '#ff765c',
       icon * 0.12,
       '#39181c',
     )
   }
-  const places = training ? [] : trip ? trip.places(world,self,big) : deep ? floorPlaces(world, self, big) : falls
+  const places = march ? (
+    province ? [...outerPoints(march),...borderPoints(march),{ x:march.cx,z:march.cz,kind:'door',
+      accent:'#bfe7d3',name:tr('map.localArea'),label:[0,-1.5],labelSize:0.022 }] :
+    big && !march.island ? marchPoints(march) : [...marchPoints(march),...borderPoints(march),...outerPoints(march)]
+  ) : district ? wardPoints(district) : training ? [] : trip ? trip.places(world,self,big) : deep ? floorPlaces(world, self, big) : falls
     ? waterfallPlaces(shore)
     : c >= 0
       ? cavePlaces(world, self, c, index)
@@ -1291,6 +1302,20 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
                   ...cityDoors(),
                   ...waterfallPlaces(shore),
                 ]
+  if (city || trip || (!hall && !big)) {
+    for (const d of regionGates(self, city ? town : -1)) {
+      const pin = { ...d, kind: 'door', accent: d.color, label: [0, 1.7] }
+      if (big && trip) {
+        // A whole continent can compress a gate and a quest into one pixel.
+        // Draw the leader behind the quest pins. Keep radar positions exact.
+        const x = mid + (d.index % 2 ? 1 : -1) * side * 0.35
+        const y = Math.max(4 * icon, Math.min(side - 4 * icon, Z(d)))
+        line(ctx, [[X(d), Z(d)], [x, y]], icon * 0.1, d.color)
+        pin.callout = { x, y }
+      }
+      places.push(pin)
+    }
+  }
   if (vault) {
     const task = vaultTask(world, self, vault)
     const boss = vaultBoss(world, vault)
@@ -1311,10 +1336,10 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   }
   if (index === 3 && self.stories?.[5] > 0)
     for (const obj of storyTargets(self, 5)) {
-      if (interiorAt(obj.x) === index)
+      if (interiorAt(obj.x, obj.z) === index)
         ring(ctx, X(obj), Z(obj), unit * 4, '#edc86232', icon * 0.11, '#ffde82')
     }
-  const atlas = big && !city && !falls && !hall
+  const atlas = big && (march || !city && !falls && !hall)
   if (!hall && !city && !falls) {
     for(const [j,site] of rifts.entries()){
       const live=world.rifts?.[j]
@@ -1327,15 +1352,16 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     }
   }
   const occupied = atlas ? places.map((a) => [X(a), Z(a), icon * 0.84, icon * 0.86]) : []
+  const openPost = province ? canvas.dataset?.post : null
   const rim = []
   places.forEach((place) => {
-    let x = X(place),
-      y = Z(place)
+    let x = place.callout?.x ?? X(place),
+      y = place.callout?.y ?? Z(place)
     const { kind, done, accent, label } = place
     const d = Math.hypot(x - mid, y - mid),
       edge = mid - icon * 1.46
     const far = !big && d > edge
-    if (far && kind === 'door') return
+    if (far && (kind === 'door' || march && d > mid * 2.4)) return
     if (far) {
       // Only main objectives and nearby points of interest go on the rim.
       if (done || kind === 'home') return
@@ -1349,18 +1375,23 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
       }
       rim.push({ x, y })
     }
-    if (big || d > icon * 1.15) marker(ctx, x, y, icon * (far ? 0.83 : 1), kind, done, accent)
+    if (province && place.small) {
+      const current = String(place.outpost) === openPost
+      marker(ctx,x,y,icon * (current ? 0.82 : 0.48),kind,done,current ? '#ffce80' : accent)
+      if (!current) return
+    } else if (big || d > icon * 1.15) marker(ctx, x, y, icon * (far ? 0.83 : 1), kind, done, accent)
     if (big) {
       let px = x + label[0] * icon,
         py = y + label[1] * icon
       if (atlas) {
-        const half = Math.min(side * 0.09, side * 0.006 * place.name.length + 6)
-        const height = side * 0.013
+        const half = province ? side * Math.min(.098,.006*place.name.length+.012) : march ? side * 0.105 : Math.min(side * 0.09, side * 0.006 * place.name.length + 6)
+        const height = side * (march ? 0.019 : 0.013)
         const options = [
           [0, -1.69],
           [0, 1.69],
           [1.11 + half / icon, 0],
           [-1.11 - half / icon, 0],
+          ...(march ? [[0, 3.8], [0,-3.8], [0,5.9], [0,-5.9]] : []),
           [0, 3.2],
           [0, -3.2],
           [-3, 1.89],
@@ -1372,7 +1403,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
         let best = Infinity
         for (const [dx, dy] of options) {
           const a = Math.max(half + 8, Math.min(side - half - 8, x + dx * icon)),
-            b = y + dy * icon
+            b = Math.max(height + 8, Math.min(side - height - 8, y + dy * icon))
           const score = occupied.reduce(
             (sum, [u, v, w, h]) =>
               sum + Math.max(0, half + w - Math.abs(a - u)) * Math.max(0, height + h - Math.abs(b - v)),
@@ -1385,6 +1416,9 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
           }
           if (!score) break
         }
+        if (province && Math.hypot(px-x,py-y) > icon*2.7) {
+          line(ctx,[[x,y],[px,py]],icon*.055,accent+'99')
+        }
         occupied.push([px, py, half, height])
       }
       caption(
@@ -1395,7 +1429,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
         side * (place.labelSize ?? (trip ? 0.022 : atlas ? 0.019 : vault ? 0.022 : city ? 0.028 : 0.026)),
         done,
         accent,
-        side * (atlas ? 0.18 : vault ? 0.179 : city ? 0.334 : 0.305),
+        side * (place.callout ? 0.26 : atlas ? 0.18 : vault ? 0.179 : city ? 0.334 : 0.305),
       )
       if (place.banner)
         caption(ctx, px, py - icon * 1.75, place.banner, side * 0.021, false, '#f8eaca', side * 0.24)
@@ -1412,7 +1446,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     }
   }
   function arrow(p, local) {
-    if (interiorAt(p.x) !== index) return
+    if (interiorAt(p.x, p.z) !== index) return
     const x = X(p),
       y = Z(p)
     if (!big && Math.hypot(x - mid, y - mid) > mid) return

@@ -34,12 +34,19 @@ test('Given a ward breaks, a summon or replacement roster can be targeted in the
   assert.ok(lookup(values, point).includes(values[1]))
 })
 
-test('Given adjoining rooms, projectiles cannot cross the boundary at either lip', () => {
+test('Projectiles stop at both lips of separate rooms and coasts but cross a shared land boundary', () => {
   for (const x of [-LIMIT, 0, LIMIT]) assert.equal(interiorAt(x), -1)
   for (const [i, room] of ROOMS.entries()) {
     for (const side of [-1, 1]) {
       const lip = room.cx + side * (room.halfWidth ?? 39)
       const justInside = lip - side * 0.0001
+      if (room.march) {
+        const a = {x:justInside, z:room.cz}, b = {x:lip+side*0.0001, z:room.cz}
+        const next = ROOMS[interiorAt(b.x,b.z)]
+        assert.equal(interiorAt(a.x,a.z),i)
+        assert.equal(clearShot(a,b),Boolean(next?.march && !room.island && !next.island))
+        continue
+      }
       assert.equal(interiorAt(lip), -1)
       assert.equal(interiorAt(justInside), i)
       assert.equal(clearShot({ x: lip, z: 0 }, { x: justInside, z: 0 }), false)

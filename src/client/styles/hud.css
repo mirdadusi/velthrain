@@ -631,6 +631,18 @@ body:not(.usingPad) #hud.touchDevice #walk {
     0 1px 5px #000;
   margin-top: 8px;
 }
+/* Mark the final ward on the existing health bar, including compact HUDs. */
+#boss.raidWard {
+  position: relative;
+}
+#boss.raidWard::after {
+  content: '';
+  position: absolute;
+  inset: -2px auto -2px 40%;
+  width: 2px;
+  background: #ffe6a5;
+  box-shadow: 0 0 2px 1px #461e0c;
+}
 /* Keep the monster's head and windup visible in a short landscape viewport. */
 @media (max-height: 520px) and (orientation: landscape) {
   #locality:has(#boss:not([hidden])) {

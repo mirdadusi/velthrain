@@ -41,12 +41,12 @@ The [ground](../../src/expeditions/selka/selka-terrain.js) stays fixed. Once wat
 
 ## Two live fights
 
-Gather at the altar before summoning. The server counts living, quest-eligible players inside the room’s arena at the start of each attempt. In a group, different mages take the first two controls. The return ford can be taken by either. Alone, use the lever on the west side for the second cue. A missed east handoff enables this lever for one retry so an idle observer cannot prevent progress.
+Gather at the altar before summoning. Bring [three attackers](raid-parties.md) to finish a public boss. The server counts living, quest-eligible players inside the room’s arena at the start of each attempt. In a group, different mages take the first two controls. The return ford can be taken by either. Alone, use the lever on the west side for the second cue. A missed east handoff enables this lever for one retry so an idle observer cannot prevent progress.
 
-| Fight | Actions in order, seconds allowed | On failure | Time to next summon after victory |
+| Fight | Actions in order, seconds allowed | On failure | Next summon in campaign / public realm |
 | --- | --- | --- | --- |
-| Vessa | West inlet 6 → east drain 4 → attack 5 | Move at least 5 m away from the centre line | 60 s |
-| Hadrun | West ford 5 → east gate 4 → west ford 4 → attack 6 | Move within 5 m of the centre line | 90 s |
+| Vessa | West inlet 6 → east drain 4 → attack 5 | Move at least 5 m away from the centre line | 60 s / 4 min |
+| Hadrun | West ford 5 → east gate 4 → west ford 4 → attack 6 | Move within 5 m of the centre line | 90 s / 6 min |
 
 The [encounter controller](../../src/expeditions/selka/selka-encounters.js) generates a fresh serial for each cue and verifies station, distance, participation and timing. A delayed click cannot serve two cues. Failure gives a two-second warning and three seconds to regroup. The boss retains health. An empty arena pauses its timer and resets after 45 seconds. Reconnecting restores a valid contribution for the current run. [Public frames](../../src/server/region-stream.js) carry the active room’s encounter only. The other room receives an idle placeholder. Existing save indices stay stable and older saves start at stage zero.
 

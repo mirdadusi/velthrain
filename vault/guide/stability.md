@@ -5,13 +5,35 @@ area: Engineering
 status: active
 ---
 
-# Architecture and stability · 0.38.0
+# Architecture and stability · 0.41.0
+
+## Trace a long road
+
+Use [the atlas](../design/world-atlas.md) to choose a land. The [route adapter](../../src/client/atlas/world-routes.js) lists roads and ferries separately from the story crossings. The map projects the actual [road plan](../../src/world/marches.js) at a common mainland scale with separate 4× island insets. Follow the [geography contract](../design/living-continents.md) before adding a province. The [survey](../design/marches.md#regional-survey) measures the bends. The two road gates are always 1,360 m apart in a straight line.
+
+A character in the Vale arrives at X = 74,320 and Z = 0. Subtract the region centre (75,000, 0) to find the point (−680, 0) in the drawing and mesh. To check a bug on the road to Rowan End, compare [the guide destination](../../src/client/marches.js), the [worker path](../../src/world/paths.js) and actual movement in the [walking test](../../tests/march-walk.test.js). Next check [the rendered floor](../../src/render/world/marches.js) and [the merchant](../../src/render/view.js). The gate glyph and the stone arch stand 22 m apart so the camera stays clear when you arrive. The [region tests](../../tests/march-art.test.js) check both camera space and height continuity.
+
+At a hunt, the host wakes a five-member pack. A player near another camp in the same region can be a kilometre away. Verify the public [delivery filter](../../src/server/realm-stream.js) with [two groups](../../tests/march-play.test.js) before extending a room's dimensions. A room identifier alone cannot tell you who is close enough to interact.
+
+At Hoarfrost Pass the Vale and Norrveil meet at Z = −2280. Step north and the local map changes. Keep the stream and guide active. Inspect the [multiplayer trace](network.md#cross-a-mainland-border) and the [streaming scenarios](../../tests/continent-streaming.test.js) for the distinction between scene identity and visibility.
+
+At Briarwatch, compare the square and three hunting forks on **Province** with the guide's final position. Follow [the new road graph](../design/mainland-scale.md#movement-encounters-and-old-saves) and [the terrain cache](../design/mainland-scale.md#work-per-view). Repeat across a page wrap and check that the surface under the character remains stable.
+
+## Trace a town gate
+
+Start with the [district catalogue](../../src/world/boroughs.js). The chart, travel preview and server all refer to the same numbered gate. The host checks a nearby living player and an open trade blocks passage in either direction. A crossing changes the hero’s coordinates in the same world. The [region stream](../../src/server/region-stream.js) changes the visible room. It keeps existing story coordinates intact for older saves.
+
+Follow a street to the north entrance. The [crypt generator](../../src/world/necropolis.js) builds a stable layout from the district index. The map, walking grid, line of sight and staged geometry share this floor plan. Only nearby players wake the hunting camps. See the [district table](../design/districts.md), [tomb design](../design/necropolis.md) and [raid rules](../design/raid-parties.md).
 
 ## Trace a training fight
 
 Follow a level 1 mage north from Cindermead. The [world catalogue](../../src/world/hunting.js) describes a real location in the existing Vale. Its [paths](../../src/world/terrain.js), [tree exclusions](../../src/world/grove.js), [chart](../../src/client/chart.js) and travel menu share the same coordinates. [Pack scheduling](../../src/core/hordes.js) considers the living visitors every quarter second. One slot per level caps the extra population at 100 across the five grounds. A client sees a projected subset. It never creates a second pack for a second player.
 
 A damaging spell changes the enemy's HP in the [simulation](../../src/core/sim.js). A [damage ledger](../../src/core/grouped-loot.js) records the actual loss per hero. On death the simulation freezes the leading level before awarding XP. The [reward service](../../src/core/rewards.js) applies the penalty and calls the same two-stage algorithm for each group. A separate Dwarf roll uses the marking level and stores what can be collected. The UI sends only an action. Writes go through the existing checkpoint and recovery path. Private invitation messages and public snapshots omit both the random seed and the damage ledger. Compare [world design](../design/hunting-grounds.md), [balance tables](../design/grouped-loot.md) and [browser checks](../evidence/hunting-0380.md).
+
+## Trace open combat
+
+Follow [DD-084](../requirements/DD-084-open-combat.md) from the [PvP panel](../../src/client/arena-ui.js) to one [pending cast](../../src/server/realm-input.js). The socket authenticates its owner and the room enforces blocks. [Eligibility](../../src/core/open-combat.js) restricts each shot to one opponent. The simulation owns real HP and the existing Cinder mark. The client clears its selection on a new session. The [design and checks](../design/open-combat.md) cover impact, player recovery, crowd priority, downgrade and the difference between a duel and an attack.
 
 ## Trace a slow draw
 
@@ -62,6 +84,7 @@ A network round trip crosses a proxy in production. The application sees a stati
 | Who decides where the mage stops? | World geometry supplies walkable space. Shared rules integrate motion. Prediction is a temporary local pose. | [Physics](physics.md), [land](../../src/world/land.js), [prediction](../../src/client/prediction.js), [contact route](../../tests/contact-steps.js) |
 | Why does a building appear to move? | The camera chooses an eye point. The visibility pass changes opacity. Neither owns collision. | [Lens probes](../../src/render/lens-clearance.js), [building fade](../../src/render/world/masonry.js), [rendered poses](../../tests/contact-browser.mjs) |
 | Was damage, loot or a level earned? | The simulation owns combat, world time and rewards. A fresh world chooses a loot seed. Preserve the seed and command order when reproducing a fight. | [Simulation](../../src/core/sim.js), [progression](../../src/core/ascent.js), [gameplay](gameplay.md), [rule tests](../../tests/sim.test.js) |
+| What holds the last 40% of a public boss? | The host counts living mages with recent valid strikes. On restart or reconnect each returning mage must strike again. Existing HP and quest credit persist. | [Ward design](../design/raid-parties.md), [host rule](../../src/core/raid-party.js), [failure cases](../../tests/raid-party.test.js) |
 | Which quest or boss is active? | Expedition plans supply locations. Encounter logic applies actions and persists the relevant progress. Views consume encounter state. | [Dispatcher](../../src/expeditions/expedition-actions.js), [shared cues](../../src/expeditions/timed-ward.js), [expedition design](../design/ADR-004-expeditions.md), [cooperative test](../../tests/othrys-network.test.js) |
 | Who can see another player or item? | The host assigns a world and zone. The stream selects the recipient's public rows and private changes. | [World zones](../design/world-zones.md), [frame reconstruction](network.md), [stream checks](../../tests/region-stream.test.js) |
 | Can a new login interrupt a save? | The room owns the pending write and its deadline. Authentication and roster authorization can expire while waiting. | [Admission](../design/admission.md), [save boundary](../design/progress-commit.md), [isolation tests](../../tests/progress-isolation.test.js) |
@@ -147,7 +170,7 @@ The [browser recorder](../../src/client/delivery-report.js) keeps counters, the 
 
 ## Architecture review and change discipline
 
-The [source audit](../../tools/code-atlas.mjs) found 474 source entries in this revision. The browser reaches 439 and the host reaches 130, including 99 shared by both. The simulation reaches 94. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
+The [source audit](../../tools/code-atlas.mjs) found 492 source entries in this revision. The browser reaches 457 and the host reaches 137, including 106 shared by both. The simulation reaches 101. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
 
 Run `node tools/code-atlas.mjs --audit` and then `node tools/code-atlas.mjs src/server/progress-commit.js` to find consumers before editing. The [boundary examples](../../tests/dhoram-steps.js) check that browser modules cannot import server code, rules cannot import a rendering adapter and server rooms cannot pull in the browser. The [Vaultbench workflow](../workflow.md) links an observable requirement, failing example, design decision, code and regression. Update this guide and the owning table whenever a resource, trust boundary, schema or lifetime changes.
 
