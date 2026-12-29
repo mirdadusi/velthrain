@@ -9,6 +9,8 @@ status: active
 
 [DD-088](../requirements/DD-088-marches.md) gives every land a stretch of open countryside between its two [wards](districts.md#follow-a-district). Each region is called a march. You can cross it on foot, stop to trade or turn off the road to hunt. The [world atlas](world-atlas.md) in [DD-007](../requirements/DD-007-atlas.md) shows how the lands connect. Switch to the local map to walk a route.
 
+From each western gate, the 60 m path south reaches a [practice arena](practice-arenas.md). Use **Map → Practice arena** to follow it. The walking guide uses a separate destination so existing village and trail indices remain stable. The regional survey includes the cleared court. The trails column still measures only hunting forks.
+
 ## Scale and activity
 
 In the Vale, enter Lantern Ward from Rookhaven. Walk north to the road arch and use the passage to The Wold of Lanterns. Follow the main road through Rowan End, Brockford and Heather Cross. The eastern gateway leads to The Star Weald in Alderwick. Walking past the ward arch instead takes you towards the tomb. Each arch crossing is an explicit action. Between the two countryside gates, all three villages and eight camps share one continuous outdoor space.
@@ -23,11 +25,11 @@ All distances are in metres. The main road follows the centreline through the th
 | --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
 | Vale | The Wold of Lanterns | 84 | (75000, 0) | 1564 | 3006 | -4.0 to 13.6 | 2647 | 735 |
 | Eirn | Saltwind Strand | 85 | (58750, 0) | 1590 | 3129 | -3.0 to 10.3 | 106 | 52 |
-| Orsava | The Copper Waste | 86 | (75000, 4560) | 1594 | 3255 | -5.0 to 16.7 | 1206 | 760 |
+| Orsava | The Copper Waste | 86 | (75000, 4560) | 1594 | 3255 | -5.0 to 16.7 | 1206 | 758 |
 | Norrveil | Boreal Reach | 87 | (75000, -4560) | 1627 | 2912 | -6.9 to 23.0 | 2077 | 926 |
 | Selka | The Alder Delta | 88 | (68500, 4560) | 1573 | 3156 | -2.8 to 9.5 | 3131 | 660 |
 | Dhoram | Riven Crags | 89 | (81500, 4560) | 1582 | 3040 | -7.6 to 25.0 | 1320 | 971 |
-| Lethra | The Silver Divide | 90 | (81500, -4560) | 1517 | 3162 | -4.7 to 15.7 | 1552 | 730 |
+| Lethra | The Silver Divide | 90 | (81500, -4560) | 1517 | 3162 | -4.7 to 15.7 | 1550 | 730 |
 | Avara | Kitegrass Downs | 91 | (81500, 0) | 1558 | 3059 | -3.7 to 12.6 | 1421 | 727 |
 | Mireth | The Mosswater Basin | 92 | (88000, 0) | 1600 | 3058 | -2.8 to 9.5 | 3145 | 607 |
 | Othrys | The Scarp of Crowns | 93 | (97750, 4560) | 1694 | 3159 | -7.4 to 26.0 | 98 | 76 |

@@ -14,10 +14,10 @@ import { readDashboard } from '../src/server/realm-dashboard.js'
 
 const host = '127.0.0.1'
 const root = resolve('.')
-if (process.argv.length !== 3) throw Error('Supply a trusted, built 0.36.0, 0.37.2, 0.37.3, 0.37.4, 0.37.5 or 0.38.0 checkout')
+if (process.argv.length !== 3) throw Error('Supply a trusted, built 0.36.0, 0.37.2, 0.37.3, 0.37.4, 0.37.5, 0.38.0 or 0.41.0 checkout')
 const baseline = resolve(process.argv[2])
 const version = cwd => JSON.parse(readFileSync(join(cwd, 'package.json'))).version
-assert.ok(['0.36.0', '0.37.2', '0.37.3', '0.37.4', '0.37.5', '0.38.0'].includes(version(baseline)))
+assert.ok(['0.36.0', '0.37.2', '0.37.3', '0.37.4', '0.37.5', '0.38.0', '0.41.0'].includes(version(baseline)))
 assert.notEqual(version(root), version(baseline))
 const { createWorld, join: add, saveWorld } = await import(pathToFileURL(join(baseline, 'src/core/sim.js')))
 const world = createWorld()

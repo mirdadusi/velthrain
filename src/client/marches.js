@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.js'
+import { practiceSite } from '../world/practice-sites.js'
 import { frontiers, marches, marchAt, marchFeatures, marchHeight, marchPlan } from '../world/marches.js'
 import { marchGates, roadSign, marchShop } from '../world/march-gates.js'
 import { band, route } from './boroughs.js'
@@ -15,6 +16,20 @@ export function marchPoints(room) {
     markers.set(room, points.map(p => ({ ...p, range: 1.5, label: [0,-1.7], labelSize: 0.022 })))
   }
   return markers.get(room)
+}
+
+// Keep a named guide separate from the numbered gate, village and hunt routes.
+// Radar, the two map scales and the walking worker share its world coordinates.
+const arenas = new Map()
+export function practicePoint(room) {
+  if (!arenas.has(room)) {
+    const site = practiceSite(room)
+    arenas.set(room, {
+      x: room.cx + site.x, z: room.cz + site.z, radius: site.radius, name: site.name,
+      kind: 'practice', accent: site.color, range: 1.5, label: [0, 1.7], labelSize: 0.022,
+    })
+  }
+  return arenas.get(room)
 }
 
 const frontier = new Map()
@@ -49,6 +64,7 @@ export function borderPoints(room) {
 
 export function marchGoal(p, id) {
   const room = marchAt(p.x, p.z)
+  if (room && id === 'practice') return practicePoint(room)
   if (room && /^outer\d+$/.test(id)) return outerPoints(room)[Number(id.slice(5))]
   if (room && /^border\d+$/.test(id)) return borderPoints(room)[Number(id.slice(6))]?.goal
   if (room && /^march\d+$/.test(id)) return marchPoints(room)[Number(id.slice(5))]
@@ -64,6 +80,11 @@ export function byRoad(room) {
 
 export function marchRoutes(p, room, province = false) {
   const gate = roadSign(p)
+  const arena = practicePoint(room)
+  const metres = Math.hypot(p.x - arena.x, p.z - arena.z)
+  const inside = metres <= arena.radius
+  const practice = route(arena, 'practice', inside && 'arena',
+    inside ? t('map.practiceMenu') : t('map.practiceArena', { distance: Math.round(metres) }), !inside && p.combat > 0)
   const list = marchPoints(room).map((mark, i) => {
     const distance = Math.hypot(p.x - mark.x, p.z - mark.z)
     const shop = mark.kind === 'village' && distance <= 5 && marchShop(p) >= 0
@@ -83,7 +104,7 @@ export function marchRoutes(p, room, province = false) {
   })
   list.splice(2,0,'<h3>' + t('map.frontiers') + '</h3>',...borders)
   const core = '<p>' + byRoad(room) + '<br><small>' + t('map.straight') + ' · ' + t('map.marchLength') + '</small></p>' + list.join('')
-  if (room.island) return core
+  if (room.island) return practice + core
   const points = outerPoints(room)
   const distance = mark => Math.hypot(p.x-mark.x,p.z-mark.z)
   const heading = '<h3>' + t('map.outposts') + '</h3>'
@@ -98,7 +119,7 @@ export function marchRoutes(p, room, province = false) {
       '<details class="huntGroup" name="hunts" data-post="'+i+'"><summary>'+t('map.nearbyHunts',{name:v.name})+'</summary>'+fields+'</details>'
   }).join('')
   const region = '<p>'+t('map.regionSize')+'</p>'+heading+outer
-  return province ? region+core : core+region
+  return practice + (province ? region+core : core+region)
 }
 
 // Reuse two canvases across all ten regions. A 128 m detail tile has 4 px

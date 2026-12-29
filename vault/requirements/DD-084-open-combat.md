@@ -31,6 +31,8 @@ Scenario: An open world finishing blow
 
 ## Decisions
 
+[Practice](DD-091-practice.md) protects everyone in each outdoor court, including spectators, from open attacks. Recheck both ends of a shot at impact. Ordinary targeting resumes outside the court. See the [combat boundary](../design/practice-arenas.md#who-can-fight).
+
 [Open combat](../design/open-combat.md) · [Duel rules](DD-058-duels.md)
 
 ## Implementation

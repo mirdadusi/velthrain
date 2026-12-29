@@ -13,6 +13,7 @@ const formation = [
   [3, -2, 'archer'],
   [4, 2, 'knight'],
 ]
+const laneOffset = 24, pursuit = 48
 const bearings = [[0, -1], [1, 0], [0, 1], [-1, 0]]
 const distance2 = (p, q) => (p.x - q.x) ** 2 + (p.z - q.z) ** 2
 const byGround = new Map(), homes = new Map()
@@ -23,7 +24,8 @@ const districtBase = 1001, districtSize = 20
 const marchBase = 2001, marchSize = 40
 const outerBase = 3001, outerSize = 120
 const catchments = new Map()
-const catchment = (x,z) => Math.floor(x/96)*256 + Math.floor(z/96)
+const cellWidth = 2 * pursuit
+const catchment = (x,z) => Math.floor(x/cellWidth)*256 + Math.floor(z/cellWidth)
 function packAt(x, z, first, min, [dx, dz]) {
   const pack = { x, z, yaw: Math.atan2(-dx, -dz) }
   pack.slots = formation.map(([depth, side, kind], i) => {
@@ -39,7 +41,7 @@ function packAt(x, z, first, min, [dx, dz]) {
 for (const ground of huntingGrounds) {
   byGround.set(ground, bearings.map(([dx, dz], lane) => {
     const first = ground.minLevel + lane * formation.length
-    return packAt(ground.x + dx * 24, ground.z + dz * 24, first, first, [dx, dz])
+    return packAt(ground.x + dx * laneOffset, ground.z + dz * laneOffset, first, first, [dx, dz])
   }))
 }
 function packsFor(ground) {
@@ -58,7 +60,7 @@ function packsFor(ground) {
     }
     // Register the 48 m pursuit circle in every overlapping 96 m cell.
     // The precise range check still runs before a pack can wake.
-    for (const pack of packs) for(const dx of [-48,48]) for(const dz of [-48,48]) {
+    for (const pack of packs) for(const dx of [-pursuit,pursuit]) for(const dz of [-pursuit,pursuit]) {
       const key=catchment(pack.x+dx,pack.z+dz)
       if(!catchments.has(key)) catchments.set(key,[])
       catchments.get(key).push(pack)
@@ -107,14 +109,15 @@ export function tickHordes(w, players, previous, spawnFixed) {
   let nearest, blocked
   for (const p of players) {
     if (p.hp <= 0) continue
-    const ground = marchAt(p.x, p.z) ?? districtAtX(p.x) ?? huntingGroundAt(p.x, p.z, 72)
+    const ground = marchAt(p.x, p.z) ?? districtAtX(p.x) ??
+      huntingGroundAt(p.x, p.z, laneOffset + pursuit, true)
     if (!ground) continue
     const all = packsFor(ground)
     const nearby = ground.march ? catchments.get(catchment(p.x,p.z)) : all
     if (!nearby) continue
     for (const pack of nearby) {
       const d = distance2(p, pack)
-      if (d > 48 ** 2) continue
+      if (d > pursuit ** 2) continue
       nearest ??= new Map()
       blocked ??= new Set()
       nearest.set(pack, Math.min(nearest.get(pack) ?? Infinity, d))
@@ -131,7 +134,7 @@ export function tickHordes(w, players, previous, spawnFixed) {
   for (let i = w.enemies.length - 1; i >= 0; i--) {
     const slot = w.enemies[i].hunting
     if (!slot) continue
-    if ((nearest.get(homes.get(slot).pack) ?? Infinity) > 48 ** 2) w.enemies.splice(i, 1)
+    if ((nearest.get(homes.get(slot).pack) ?? Infinity) > pursuit ** 2) w.enemies.splice(i, 1)
     else blocked.add(slot)
   }
   for (const [pack, d] of nearest) {

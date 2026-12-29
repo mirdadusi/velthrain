@@ -2,7 +2,7 @@
 // id so an answer delayed in transit cannot join the next battle.
 import { CASTLES, interiorAt } from '../world/places.js'
 import { walkable } from '../world/land.js'
-import { arenaZone } from '../world/arena.js'
+import { inArena } from '../world/arena.js'
 import { dueling, duelOpponent, endDuel } from './arena.js'
 
 const invitation = 60
@@ -120,7 +120,7 @@ export function resumeSiege(w, hero, player) {
 }
 
 function canDeploy(p) {
-  return p?.hp > 0 && !p.combat && !p.gust && !dueling(p) && !arenaZone(p.x)
+  return p?.hp > 0 && !p.combat && !p.gust && !dueling(p) && !inArena(p)
 }
 
 export function warAction(w, p, action, events, notice) {

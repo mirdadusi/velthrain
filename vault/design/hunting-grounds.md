@@ -35,6 +35,8 @@ The square outdoor boundary grows from ±344 to ±432 metres. Its footprint grow
 
 ## Simulation and persistence
 
+In the Vale the centre of a lane is 24 m from the stone. The [candidate lookup](../../src/world/hunting.js) must include the 72 m tangent so the [pack check](../../src/core/hordes.js) gets to decide the true 48 m limit. Narrowing that search by using a strict comparison lost a wounded pack on the outer edge. See [all twenty directions](../../tests/hunting-pursuit.test.js) and the [regional distribution](../evidence/monster-coverage.md).
+
 [The game step](../../src/core/sim.js) runs [pack management](../../src/core/hordes.js) at quarter-second boundaries of simulation time. It runs after defeat handling so a kill has already scheduled the slot's return. The same code runs locally for solo games and on the authoritative host for parties and the public world.
 
 1. For each living visitor near a ground, check four lane centres 24 m from the stone. The nearest visitor determines whether a pack is within 18 m. A visitor can be close enough to obstruct slots in at most one lane.

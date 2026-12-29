@@ -1,4 +1,4 @@
-import { arenaZone } from '../world/arena.js'
+import { inArena } from '../world/arena.js'
 import { areaId } from '../world/places.js'
 import { dueling } from './arena.js'
 import { isFighter } from './siege.js'
@@ -12,7 +12,7 @@ export const sheltered = (w, p) => w.publicRealm && noviceWard(p)
 export const rivalId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,48}$/.test(id)
 
 const available = (w, p) =>
-  p?.hp > 0 && !p.gust && !arenaZone(p.x) && !dueling(p) && !isFighter(w, p) && !sheltered(w, p)
+  p?.hp > 0 && !p.gust && !inArena(p) && !dueling(p) && !isFighter(w, p) && !sheltered(w, p)
 
 // The client uses this for discovery. The host checks real positions,
 // sight lines, protection and the spell's own range again on every cast.

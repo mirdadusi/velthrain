@@ -18,12 +18,14 @@ Press **F2** or tap **Menu → PvP**. Select **Target** beside a nearby mage. Th
 | Ordinary cast | Default | Monsters take damage. Allies remain safe. |
 | Target a player | No invitation | Real HP and mana. Defeat requires rescue or revival. |
 | Challenge in the Vale | Both accept | Temporary combat resources. Both return to their previous state. |
-| Challenge in the ring | Both accept | Practice, no mark. |
+| Challenge in the Cinder Ring or one [outdoor court](practice-arenas.md) | Both accept in the same arena | Practice, no mark. |
 | Active siege | Siege roster | Opposing clan and castle scoring rules apply. |
 
 A killing blow in open combat applies the same Cinder mark as a field duel. For 120 seconds the winner deals 25% less damage except during ring practice or a siege. A further kill refreshes the deadline. No XP, monster kill, gold, loot or siege point is awarded. An open combat victim gets five seconds of protection after revival. The killer cannot stand over a downed mage and trigger automatic rescue. Keep the existing level 1 first-kill ward within 6 m of public Sanctuary. Blocked accounts cannot attack one another. Disabling invitations alone affects formal challenges.
 
 ## Ownership and timing
+
+The 17 m practice circles include the painted line. [Eligibility](../../src/core/open-combat.js) checks the shooter and target at selection, launch and impact. Crossing the line clears open selection. The court is still part of the surrounding road for rendering, movement and networking. Test a shot in flight in [both modes](../../tests/practice-duels.test.js).
 
 1. The [controls](../../src/client/controls.js) attach one optional rival ID to each damaging cast. **Blink** remains directional. Signatures, rift combinations and quest casts retain their monster rules. A stale aim cannot redirect an older bolt. A selected Fireball, its explosion and any relic shards can only affect the chosen mage.
 2. The [room](../../src/rooms.js) checks bilateral blocks on the authenticated socket. Blocking also removes pending shots between these players. A movement release preserves a queued tap until [the next host step](../../src/server/realm-input.js). A new cast replaces the previous cast and aim together. The server never trusts a client to specify spell power, costs or a victim’s location.

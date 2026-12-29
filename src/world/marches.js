@@ -1,3 +1,4 @@
+import { practiceSite } from './practice-sites.js'
 import { outerRoads } from './frontier-roads.js'
 import { districts } from './boroughs.js'
 
@@ -234,6 +235,9 @@ function survey(room) {
     }
   }
   for (const c of outerHunts) grade(c,c,32)
+  const court = practiceSite(room)
+  grade(court,court,24)
+  extensions.push([gates[0],court])
   const firstBranch = segments.length
   for (const road of [...extensions,...circuit]) {
     roads.push(road)
@@ -242,7 +246,8 @@ function survey(room) {
   // Old positions stay put. Only remove natural obstacles on the new
   // approaches, and only after the original seeded survey is complete.
   const approaches = new Set(segments.slice(firstBranch))
-  const clear = p => grading.get(bucket(p.x,p.z))?.some(s=>approaches.has(s) && distance2(s,p.x,p.z)<12**2)
+  const clear = p => (p.x-court.x)**2 + (p.z-court.z)**2 < (24+p.r)**2 ||
+    grading.get(bucket(p.x,p.z))?.some(s=>approaches.has(s) && distance2(s,p.x,p.z)<12**2)
   const cut = new Set([...trees,...rocks].filter(clear))
   const keep = p => !cut.has(p)
   for (const [k,v] of collision) collision.set(k,v.filter(keep))

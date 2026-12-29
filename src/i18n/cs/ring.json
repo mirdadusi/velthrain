@@ -1,4 +1,6 @@
 {
+  "ring.walkToCourt": "Dojít do arény {name} · Trénink",
+  "ring.walkOut": "Arénu opustíš překročením zlaté čáry. Během souboje se tím trénink ukončí a oba mágové se vrátí na původní místa.",
   "ring.worldPvp": "Volný boj",
   "ring.rules": "Vyber hráče do 15 m a použij útočné kouzlo z lišty. Souhlas soupeře nepotřebuješ. Zasáhneš jen vybraného hráče. Za zabití nezískáš kořist a dvě minuty budeš způsobovat o 25 % menší poškození. Výběr zrušíš klepnutím na úkol.",
   "ring.target": "Zaměřit {name} · Úr. {level}",

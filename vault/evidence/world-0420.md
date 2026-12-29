@@ -1,0 +1,51 @@
+---
+type: note
+project: '[[vault/projects/velthrain]]'
+area: Engineering
+status: active
+---
+
+# World encounters and practice · 0.42.0 local
+
+29 December 2026 · Compared with hosted 0.41.0 at `65c9af1`. The [three investigations](../guide/world-testing.md) used local, disposable worlds. Read their original failures as baseline evidence. No live players, accounts or diagnostic uploads were used.
+
+## Coverage by area
+
+| Land | Hunt packs | Scripted ordinary observations | First-journey bosses | Scheduled bosses within that count | Outdoor arena |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Vale | 64 | 268 | 24 | 3 | Lantern Court |
+| Eirn | 20 | 3 | 1 | 0 | Saltwind Circle |
+| Orsava | 44 | 6 | 2 | 0 | Vermilion Court |
+| Norrveil | 44 | 6 | 2 | 0 | Rime Court |
+| Selka | 44 | 8 | 2 | 0 | The Reed Ring |
+| Dhoram | 44 | 10 | 2 | 0 | Anvil Court |
+| Lethra | 44 | 12 | 2 | 0 | Quartz Circle |
+| Avara | 44 | 12 | 2 | 0 | Kitegrass Court |
+| Mireth | 44 | 10 | 2 | 0 | Heron Circle |
+| Othrys | 20 | 10 | 2 | 0 | Chalk Court |
+| **Total** | **412** | **345** | **41** | **3** | **10** |
+
+The [ordinary census](monster-coverage.md) combines 2,060 homes in 412 five-member packs with 345 scripted or event observations across locations and times. The 2,405 observations include 923 wraiths, 972 knights and 510 archers. Each level from 1 to 100 has a hunt. Every central road and every outer circuit stays outside the 18 m activation radius. Follow a marked fork to find a pack. Players who stay on the trading loop can complete 15 km without triggering one.
+
+The [boss survey](boss-coverage.md) lists the home, trigger, level and return condition of 41 encounters with 29 names. Nineteen are level 10 or below. The three timed hunts cluster within 82 m of Sanctuary and can leave a 28-minute gap in public play. No fixed first-journey boss occupies levels 17–19 or 62–100. The Ascended Crown scales through 100. None of the 20 rear tombs has its own boss. Keep current tuning during the test. A future balance trial could rotate hunts beyond the Vale and add late-game tomb objectives. Measure travel, wait, eligible group size and victory rate before changing rewards.
+
+## Changes checked
+
+- [Pack pursuit](../design/hunting-grounds.md) now includes the outer tangent at exactly 48 m. Wounds persist until the last visitor moves farther away.
+- [Hunt cleanup](../design/raid-parties.md) removes only the defeated hunt's surviving guards and associated hostile shots. The three-slot regression went from 2, 4, 6 survivors to 0, 0, 0. A legacy arrow whose shooter vanished before saving has no certain owner and expires normally.
+- [Practice](../design/practice-arenas.md) adds ten walkable circles plus the original interior. The [baseline](arena-coverage.md) showed an invalid Cinder map lookup and duplicate positions. Check the chart, separate starts, crossing projectiles, independent matches, restore, disconnect and boundary exits. Blink used to keep the second mage in practice for one extra step. Both orders now end pending and active matches on the same step.
+
+## Verification on the Mac
+
+Local Node 26.15.1, candidate `0.42.0`, browser entry `RQRh9Fzy`. The [suite guide](../guide/world-testing.md) lists the commands. Test selections overlap.
+
+The full `npm test` run passed 1,695 of 1,695 tests with no skips. This includes 280 executable Vaultbench examples. The dedicated Vaultbench and English/Czech checks also passed. The local server on port 4400 returned 0.42.0 and the same main script as the recorded build. Vite flagged the 714.83 kB minified view chunk against a 700 kB warning threshold. Check cold loading and tablet frame times on physical devices.
+
+- [Four WebSocket clients](../../tests/practice-network.test.js) used standard and packed updates, walked 60 m each after staged arrivals in the Vale and Othrys, fought independently, yielded in one court and dealt damage in the other. A clean server shutdown during the second match and a disk-backed restart recovered all four original IDs, health and meeting positions without duels or marks. A first simultaneous registration burst exceeded the sign-in limit. The final fixture signs in sequentially. Burst capacity remains unmeasured.
+- A separate isolated simulation reserved 200 distinct starts for 100 pairs in each of three sampled arenas. All twenty Vale pursuit tangents passed lookup checks. Nine had walkable points at 48 and 48.01 m for the two-visitor test. The other eleven cross the map edge or inaccessible ground.
+- Chromium and WebKit ran [the map journey](../../tests/practice-map-browser.mjs) from a staged solo save in The Wold of Lanterns. Desktop English and Czech touch profiles followed the guide and opened the practice panel. [Road tests](../../tests/march-browser.mjs) checked the gates, trade and reload in the Vale and Othrys. [Two Chromium sessions](../../tests/ring-browser.mjs) checked the Cinder map, challenge, touch acceptance, spell damage, yield and return. The [open-world PvP check](../../tests/open-combat-browser.mjs) confirmed targeting and release on desktop and Czech touch.
+- All nine [upgrade and rollback drills](../../tests/recovery-drill.test.js) passed, including a direct test from the 0.41.0 source at `65c9af1`. Disposable accounts recovered after a failed upgrade and a later crash. Recorded deletion, credential rotation and trade results persisted. The [hunt save tests](../../tests/hunt-guards.test.js) exercise 0.41-style records separately. Adding the four-client regression and 0.41.0 baseline changed the test inventory. The rebuilt browser bundle remained byte-identical.
+
+## Limits and rollback
+
+Local verification cannot establish Android frame times, production capacity, balanced human encounters or Play eligibility. See the [physical retest plan](../../mobile/play/closed-test-feedback.md) and [test strategy](../guide/world-testing.md). For any later deployment, preserve the paired server, client and private save snapshot before admission. Revert all three together if state recovery or encounter isolation fails. The current hosted game remains 0.41.0.

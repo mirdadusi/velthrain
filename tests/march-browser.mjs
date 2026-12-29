@@ -104,7 +104,7 @@ try {
     await page.locator('#chart').waitFor()
     await rendered('#chart')
     const routes = page.locator('.routes button.wayRoute:visible')
-    assert.equal(await routes.count(), 13 + frontiers(march).length + marchPlan(march).outposts.length)
+    assert.equal(await routes.count(), 14 + frontiers(march).length + marchPlan(march).outposts.length)
     for (const { name } of [west, east, ...villages, ...camps])
       assert.equal(await routes.filter({ hasText: name }).count(), 1, name)
     await capture('chart')

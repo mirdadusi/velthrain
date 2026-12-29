@@ -29,10 +29,15 @@ export const huntingTrails = huntingGrounds.flatMap(({ x, z }, i) => [
   [[x, z - 30], [x, z + 30]],
 ])
 
-export function huntingGroundAt(x, z, radius = 42) {
-  if (Math.abs(Math.max(Math.abs(x), Math.abs(z)) - edge) >= radius) return
-  for (const s of huntingGrounds)
-    if ((x - s.x) ** 2 + (z - s.z) ** 2 < radius * radius) return s
+// Terrain and place labels keep their open edges. A pack in pursuit can
+// still be occupied exactly on the outer tangent of a lane.
+export function huntingGroundAt(x, z, radius = 42, inclusive = false) {
+  if (Math.abs(Math.max(Math.abs(x), Math.abs(z)) - edge) > radius) return
+  const limit = radius * radius
+  for (const s of huntingGrounds) {
+    const d = (x - s.x) ** 2 + (z - s.z) ** 2
+    if (inclusive ? d <= limit : d < limit) return s
+  }
 }
 
 // Leave irregular stands of trees and stone beyond the old rim. The chart,

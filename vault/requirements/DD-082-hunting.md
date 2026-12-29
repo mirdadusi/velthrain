@@ -26,7 +26,7 @@ Scenario: Hunt at the level cap
   Then the last pack covers levels ninety six through one hundred without a boss
 ```
 
-The stone must offer a clear landing. Keep the four approaches open to movement and projectiles. Each fallen enemy waits 35 seconds of world time before returning and waits longer if the spawn is occupied. Active enemies and the remaining wait must survive a save and reload. An unvisited ground costs no active enemies.
+The stone must offer a clear landing. Keep the four approaches open to movement and projectiles. Each fallen enemy waits 35 seconds of world time before returning and waits longer if the spawn is occupied. Active enemies and the remaining wait must survive a save and reload. An unvisited ground costs no active enemies. A living visitor at exactly 18 m activates the pack. Retain the same survivors and wounds through 48 m inclusive in every direction. With no other visitor, release them beyond 48 m.
 
 The World Hunts journal recommends a ground and direction for the current level. Keep each scheduled boss portrait visible and its spawn time clear of its name on desktop, tablet and phone. Choosing the recommendation opens the map without spending a scroll.
 
@@ -40,7 +40,7 @@ The World Hunts journal recommends a ground and direction for the current level.
 
 ## Verification
 
-[Scenario steps](../../tests/hunting-steps.js) · [Traversal, combat and persistence](../../tests/hunting.test.js)
+[Scenario steps](../../tests/hunting-steps.js) · [Traversal, combat and persistence](../../tests/hunting.test.js) · [Pursuit boundary](../../tests/hunting-pursuit.test.js) · [World census](../evidence/monster-coverage.md)
 
 [District formations](../../tests/districts.test.js) · [Shared countryside packs and recovery](../../tests/march-play.test.js)
 

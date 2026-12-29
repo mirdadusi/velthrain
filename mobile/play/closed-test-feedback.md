@@ -34,7 +34,7 @@ The [0.40.0 build](../../vault/evidence/living-0400.md) connected mainland regio
 
 ## 28 December 2026 · Hunting grounds in 0.38.0
 
-**Feedback.** Give mages space to practise against groups and make rewards depend on participation, damage and level. The [separate game test](../../vault/evidence/hunting-0380.md) follows the earlier frame timing check.
+**Design goal.** Give mages space to practise against groups and make rewards depend on participation, damage and level. The [separate game test](../../vault/evidence/hunting-0380.md) follows the earlier frame timing check.
 
 **What to try.** Fully close the app and reopen it online. In Settings, check for **Game 0.38.0** and revision `CmOpTZa0`. The Android client can still show 0.32.0. Keep the app and its data. Tap the clock, find the suggested destination and travel from a stone. Walk towards the recommended direction. Defeat the first opponent, back away and watch for its return. Repeat with a friend. With a Dwarf, try Spoil and Sweep. Check the timer, the exit after a dungeon boss and the rewards after reconnecting.
 
@@ -198,7 +198,7 @@ The [public delay test](../../vault/evidence/public-0336.md) checks whether an i
 
 A slow reward save in one party previously delayed every room. [The new tests](../../vault/evidence/isolation-0335.md) hold one room's disk flush while another plays and saves. This is a server change. The public deployment and physical tablet retest remain separate checks.
 
-### Tester follow-up for the hosted version
+### Historical retest for 0.33.3
 
 1. Select **Low**, **100%** resolution, **Automatic** shadows and adaptive resolution. Leave the new controls on **Automatic**. Fully close Velthrain and reopen it online. Keep the existing installation and saved data. Check for game 0.33.3 and web revision `B-V8SN8I`. Turn past the trees and braziers near Sanctuary, then fight an enemy of your level. Note the in-game time and weather if spots appear.
 2. Repeat the original route for a minute. Before leaving the world, open **Menu → Settings → Game diagnostics**. Review the report and copy it if needed. If sending is available, choose whether to send one report and save its code. Record whether movement and image quality improved. If blurry, repeat with **Sharp image**. If still slow, try **Minimal** weather and **Reduced** terrain and character detail, keeping adaptive priority automatic. Start a fresh session to compare percentiles.
@@ -210,18 +210,54 @@ A slow reward save in one party previously delayed every room. [The new tests](.
 
 > Ahoj, díky za zpětnou vazbu. Zavři prosím Velthrain úplně, znovu ho otevři online a v nastavení ověř verzi 0.33.3 (B-V8SN8I). Ve světě otevři Nastavení → Diagnostika hry a zvol Spustit měření. Po minutě hraní si tam můžeš prohlédnout výsledky. Měření se nikam neodesílá. Na nízké kvalitě zkus otočit kameru za stromem a u ohniště v Sanctuary. Jsou ještě vidět černé tečky nebo rozmazaný obraz? Pokud ano, napiš prosím, kde se to stalo, kolik bylo ve hře hodin a jaké bylo počasí. Pomůže i snímek bez jmen a chatu. Zkus také souboj s příšerou na stejné úrovni a napiš, jakou máš zbraň a kolik kouzel bylo potřeba. Pokud máš volný bod talentu, zkus ho ve hře online využít. Po dalším přihlášení ověř, že se volba uložila a bod se odečetl jen jednou. Diagnostiku můžeš poslat přímo z nastavení.
 
+## 29 December 2026 · What we learned from testers
+
+The current closed test uses Android launcher 0.32.0 (build 3200) with hosted game 0.41.0. Older numbers below describe earlier test rounds. For a fresh test use the update instructions at the top. Keep private messages, addresses, individual participation and raw reports out of this record.
+
+| Source and observation | What changed | What is still open |
+| --- | --- | --- |
+| A Redmi Pad SE player reported freezes on Low and difficulty reaching spells in landscape. An early online run averaged 15 fps. | Moved spells beside Jump, made their order and layout adjustable, reduced scene work and added independent detail controls and optional diagnostics. | Repeat the same route at matched settings. A later 23.1 fps sample used another session and does not establish smooth play. |
+| A player reached level 10, had trouble activating a school and saw missed menu taps. | Reduced work while menus are open, clarified activation and added menu timing. The tester subsequently said the menus felt fine. | Verify school activation and persistence after reconnecting with an eligible character. |
+| Players reported quick kills, weak character definition, moving puddles and possible dots or blur while turning. | Tuned enemy health and tactics, character framing, water motion, foreground fading and resolution steps. | Compare a same-level fight with the same loadout. The exact cause of the intermittent dots remains unconfirmed. |
+| Direct reports described pauses while walking online, rapidly changing weather, poor visibility and abandoned loot. | Adjusted movement after delayed updates and terrain preparation, extended forecasts, reduced fog and limited dropped items to two minutes. | Movement improved in follow-up feedback. Recheck pauses, fog and item expiry during an extended walk. |
+| A separate iPad browser report described stuck zoom and lost movement controls. Later feedback described unwanted automatic changes to detail. | Revised touch handling and the timing of adaptive rendering. The zoom issue cleared in follow-up. | Repeat the route on iPad. This is separate browser evidence and cannot establish Android performance. |
+
+**Developer work.** Hosting, account saves, recovery drills and synthetic traffic are engineering checks. The expanded world, hunting grounds, trading circuits and raids are design changes available for further testing. The [world audit](../../vault/evidence/world-0420.md), guard cleanup, pack boundary fix and ten outdoor arenas are local 0.42.0 work. No closed-test participant has verified that build in this record.
+
+**Next feedback request for the hosted test.** Use the 0.41.0 route at the top. Compare walking the main road with taking a marked hunt fork. Record where enemies first appear, whether a second visitor sees the same pack and what the World Hunts journal shows. Include version, mode, device and time. Only send a diagnostic report if you choose to. Wait for a hosted update before checking the new practice arenas.
+
+**Česky.** Ve verzi 0.41.0 zkus nejprve hlavní cestu a pak odbočku k lovišti. Kde se poprvé objevily příšery? Viděl druhý hráč stejnou skupinu? Co ukazoval přehled světových lovů? Připiš verzi hry, režim, zařízení a čas. Odeslání diagnostiky je dobrovolné. Nové tréninkové arény zatím na serveru nejsou.
+
 ## Draft wording for the Google Play production access application
 
-Use the [Google Play guidance](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) when eligible. Include subsequent feedback and verified retests before submitting. Private reports made through Google Play can be answered in **Monitor and improve → Ratings and reviews → Testing feedback**. Record direct reports separately.
+These answers are a working draft. Before applying, review [Google Play's questions](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), confirm the current eligibility status and revise them with real retests. Direct messages and voluntary diagnostics are separate from Play's Testing feedback inbox. Do not count automated agents as participants or infer usage from invitations.
 
-**About your closed test — feedback and collection**
+### How did you recruit testers?
 
-> A tester contacted us directly about a Redmi Pad SE. The game froze even on Low graphics, making it unplayable. In landscape, reaching the central spell bar was difficult. The tester suggested placing configurable spell buttons beside Jump. Follow-up feedback described slow menu navigation, unclear school activation and enemies dying too quickly. A later report said menu navigation had improved and highlighted character visibility, puddles and combat difficulty.
+> We invited family, friends and colleagues directly. We added their Google accounts to closed-test lists and shared the Play opt-in link. We asked testers to use their own devices and report problems encountered during play.
 
-**About your production readiness — changes following feedback**
+### What did testers actually do?
 
-> We moved spells beside Jump and added three layouts with swappable slots. A Redmi Pad SE run on Low still showed 15 fps. We reduced scene geometry and weather effects, added separate detail and sharpness controls and expanded local diagnostics. We also reduced work behind menus, made school activation clearer, added menu timings to optional reports and adjusted elite health. A physical retest is pending.
+> We received reports about online movement, landscape touch controls, combat, menus and graphics. One player reached level 10 and tried to activate a magic school. Some testers returned after changes. We cannot confirm that everyone tried every feature or played daily.
 
-> We then improved the mage’s visibility, reduced motion in shallow water and changed patrol health and tactics. We still need another device check to assess playability.
+### How did you collect feedback and what did it say?
 
-**Readiness decision** remains open. Update it from real tester outcomes and unresolved issues before applying. Automated checks are developer evidence and must be kept separate from participant feedback.
+> We collected direct messages and optional in-game diagnostics. A Redmi Pad SE player reported freezing even on Low and difficulty reaching spells. Other reports covered slow menus, easy fights, poor visibility, rapid weather changes, loot clutter and pauses while walking.
+
+### Who is the game for?
+
+> Velthrain is for teens aged 13 and over and adults who enjoy fantasy role-playing games, spell combat, exploring a large world and playing with friends.
+
+### What makes the game distinctive?
+
+> Players can build a mage around a school of magic, explore connected provinces and islands, and combine spells with other players to defeat bosses. They can also play solo and arrange touch controls to suit their device.
+
+### What did you change because of the test?
+
+> We placed spells beside Jump, added adjustable layouts, sped up menus, clarified school activation and tuned enemies. We reduced rendering work, improved movement after delays, softened fog and puddles, slowed weather changes and made abandoned loot expire.
+
+### How did you decide the game was ready?
+
+> Readiness is still under review. Testers reported better menus and movement, but earlier tablet sessions still showed stalls. We need another physical Android check of combat, extended travel and controls on the current game before making a production decision.
+
+Use actual owner estimates for any recruitment difficulty or install forecast questions. Do not publish this draft as a tester review.

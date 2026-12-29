@@ -148,7 +148,7 @@ import './client/touch-layout.css'
 import { touchLayout } from './client/touch-layout.js'
 import { firstSteps } from './client/first-steps.js'
 import { duelObjective, duelPanel, duelKey, rivalObjective, trackRivals } from './client/arena-ui.js'
-import { inArena } from './world/arena.js'
+import { arenaAt, inArena, localCourt } from './world/arena.js'
 import { jumpDelay } from './core/leap.js'
 import { mountRoster } from './client/roster.js'
 import { controls, bindings } from './client/controls.js'
@@ -566,7 +566,7 @@ function open(key, returnTo = '') {
     body = lessons.panel(cmd, lore)
   }
   if (key === 'arena') {
-    heading = inArena(p) ? 'The Cinder Ring' : tr('game.theCinderRingDuels')
+    heading = arenaAt(p)?.name ?? tr('game.theCinderRingDuels')
     lastDuelKey = duelKey(w, p, state.rival, social.blocked)
     body = duelPanel(w, p, online(), cmd, lore, state.rival, social.blocked)
   }
@@ -2253,7 +2253,7 @@ function hud() {
   const edge = room < 0 && Math.max(Math.abs(p.x), Math.abs(p.z)) > LIMIT - 1
   if (state.departure && performance.now() > state.departure.until) state.departure = null
   const guide = state.guide || state.departure
-  const interact = guide ? ['stop', `${tr('game.stopWalking')} ` + guide.name] : p.duel || inArena(p) ? ['arena', p.duel?.phase === 'received' ? tr('game.reviewChallenge') : p.duel ? tr('game.duelOptions') : tr('game.duelsReturn')] : interaction(p, w)
+  const interact = guide ? ['stop', `${tr('game.stopWalking')} ` + guide.name] : p.duel || inArena(p) ? ['arena', p.duel?.phase === 'received' ? tr('game.reviewChallenge') : p.duel ? tr('game.duelOptions') : localCourt(p) ? tr('ring.practiceDuels') : tr('game.duelsReturn')] : interaction(p, w)
   if (interact?.[0] !== lastPrompt) {
     lastPrompt = interact?.[0]
     stageTravel(lastPrompt, p)

@@ -11,7 +11,7 @@ status: active
 
 Generated with `npm run guide:write`. Run `npm run guide:check` after moving a file or changing an export.
 
-924 source, configuration and test files. The 492 files in src contain 107272 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
+936 source, configuration and test files. The 494 files in src contain 107535 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
 
 ## Where to start
 
@@ -138,9 +138,9 @@ Inputs, dialogs, maps, marketplace displays and navigation. These modules ask th
 
 | File | Lines | Local imports / importers¹ | Exports or test subject | Direct check |
 |---|---:|---:|---|---|
-| [arena-ui.js](../../src/client/arena-ui.js) | 142 | 7 / 1 | `trackRivals`, `rivalObjective`, `duelObjective`, `duelKey`, `duelPanel` | [open-combat.test.js](../../tests/open-combat.test.js) |
+| [arena-ui.js](../../src/client/arena-ui.js) | 148 | 7 / 1 | `trackRivals`, `rivalObjective`, `duelObjective`, `duelKey`, `duelPanel` | [open-combat.test.js](../../tests/open-combat.test.js) +1 |
 | [boroughs.js](../../src/client/boroughs.js) | 104 | 5 / 5 | `band`, `regionGates`, `wardPoints`, `wardGoal`, `route`, `gateRoutes`, `wardRoutes`, `wardChart` | [districts.test.js](../../tests/districts.test.js) +2 |
-| [chart.js](../../src/client/chart.js) | 1477 | 25 / 1 | `prepareChart`, `drawMap` | [streaming.test.js](../../tests/streaming.test.js) |
+| [chart.js](../../src/client/chart.js) | 1501 | 25 / 1 | `prepareChart`, `drawMap` | [practice-map.test.js](../../tests/practice-map.test.js) +1 |
 | [chronicle.css](../../src/client/chronicle.css) | 547 | 0 / 1 | — | — |
 | [chronicle.js](../../src/client/chronicle.js) | 174 | 10 / 1 | `dial`, `huntJournal`, `updateJournal`, `scrollCase`, `passage`, `workshop` | [expedition-stream.test.js](../../tests/expedition-stream.test.js) +2 |
 | [community.css](../../src/client/community.css) | 676 | 0 / 1 | — | — |
@@ -157,7 +157,7 @@ Inputs, dialogs, maps, marketplace displays and navigation. These modules ask th
 | [exchange.css](../../src/client/exchange.css) | 230 | 0 / 1 | — | — |
 | [exchange.js](../../src/client/exchange.js) | 360 | 6 / 1 | `createExchange` | — |
 | [expansion.css](../../src/client/expansion.css) | 363 | 0 / 1 | — | — |
-| [expansion.js](../../src/client/expansion.js) | 338 | 26 / 10 | `esc`, `itemTile`, `trader`, `interaction`, `objective`, `equipment`, `market`, `book`, `refreshBook`, `dominion`, `atlas` | [abyss.test.js](../../tests/abyss.test.js) +3 |
+| [expansion.js](../../src/client/expansion.js) | 343 | 27 / 10 | `esc`, `itemTile`, `trader`, `interaction`, `objective`, `equipment`, `market`, `book`, `refreshBook`, `dominion`, `atlas` | [abyss.test.js](../../tests/abyss.test.js) +4 |
 | [first-steps.js](../../src/client/first-steps.js) | 71 | 1 / 1 | `firstSteps` | [ring-steps.js](../../tests/ring-steps.js) |
 | [frame-report.js](../../src/client/frame-report.js) | 290 | 1 / 1 | `frameReport` | [diagnostic-buffer.test.js](../../tests/diagnostic-buffer.test.js) +5 |
 | [gamepad.css](../../src/client/gamepad.css) | 55 | 0 / 1 | — | — |
@@ -171,7 +171,7 @@ Inputs, dialogs, maps, marketplace displays and navigation. These modules ask th
 | [loot-label.js](../../src/client/loot-label.js) | 6 | 0 / 2 | `lootLabel` | [loot-label.test.js](../../tests/loot-label.test.js) |
 | [mage-choice.css](../../src/client/mage-choice.css) | 266 | 6 / 1 | — | — |
 | [mage-choice.js](../../src/client/mage-choice.js) | 150 | 3 / 3 | `mageChoice`, `mountChoice`, `mirrorLink`, `mirrorPanel`, `mountMirror` | — |
-| [marches.js](../../src/client/marches.js) | 200 | 4 / 4 | `marchPoints`, `outerPoints`, `borderPoints`, `marchGoal`, `byRoad`, `marchRoutes`, `marchChart` | [continents.test.js](../../tests/continents.test.js) +4 |
+| [marches.js](../../src/client/marches.js) | 221 | 5 / 4 | `marchPoints`, `practicePoint`, `outerPoints`, `borderPoints`, `marchGoal`, `byRoad`, `marchRoutes`, `marchChart` | [continents.test.js](../../tests/continents.test.js) +5 |
 | [market-ui.js](../../src/client/market-ui.js) | 433 | 5 / 1 | `createMarket` | — |
 | [market.css](../../src/client/market.css) | 382 | 0 / 1 | — | — |
 | [menu-focus.js](../../src/client/menu-focus.js) | 50 | 0 / 1 | `menuFocus` | — |
@@ -258,8 +258,8 @@ Authoritative gameplay and pure helpers shared by solo play and rooms.
 
 | File | Lines | Local imports / importers¹ | Exports or test subject | Direct check |
 |---|---:|---:|---|---|
-| [almanac.js](../../src/core/almanac.js) | 169 | 0 / 14 | `solarHour`, `worldDay`, `clock`, `ranks`, `rankEnemy`, `fieldFighter`, `fieldHealth`, `hunts`, `huntLanding`, `restoreHunts`, `untilHunt`, `schedule`, `advanceHunts` | [almanac.test.js](../../tests/almanac.test.js) +8 |
-| [arena.js](../../src/core/arena.js) | 265 | 4 / 8 | `copyArenaState`, `endedThisStep`, `dueling`, `duelOpponent`, `validDuelAction`, `persistArena`, `recoverArena`, `frostWard`, `parryBolt`, `counterPower`, `endDuel`, `tickDuel`, `duelAction` | [arena.test.js](../../tests/arena.test.js) +4 |
+| [almanac.js](../../src/core/almanac.js) | 233 | 0 / 14 | `solarHour`, `worldDay`, `clock`, `ranks`, `rankEnemy`, `fieldFighter`, `fieldHealth`, `hunts`, `huntLanding`, `restoreHunts`, `untilHunt`, `schedule`, `advanceHunts`, `huntGuardKind`, `dismissHunt`, `validHuntActor`, `restoreHuntGuards` | [almanac.test.js](../../tests/almanac.test.js) +10 |
+| [arena.js](../../src/core/arena.js) | 287 | 4 / 8 | `copyArenaState`, `endedThisStep`, `dueling`, `duelOpponent`, `validDuelAction`, `persistArena`, `recoverArena`, `frostWard`, `parryBolt`, `counterPower`, `endDuel`, `tickDuel`, `duelAction` | [arena-coverage.test.js](../../tests/arena-coverage.test.js) +6 |
 | [ascent.js](../../src/core/ascent.js) | 108 | 0 / 15 | `MAX_LEVEL`, `COMBAT_RATE`, `XP_CURVE`, `xpFor`, `xpUntil`, `restoreXP`, `questXP`, `battleXP`, `talentCap`, `milestones`, `masteryAction`, `rankTitle`, `restoreMastery`, `applyMastery`, `masteryAvailable`, `combatXP` | [ascent.test.js](../../tests/ascent.test.js) +10 |
 | [attunement.js](../../src/core/attunement.js) | 74 | 0 / 3 | `weaves`, `WEAVE_WINDOW`, `setAttunement`, `weave` | [attunement.test.js](../../tests/attunement.test.js) |
 | [barter.js](../../src/core/barter.js) | 76 | 4 / 3 | `equipment`, `emptyOffer`, `isEmpty`, `tradeBlock`, `duplicate`, `readOffer`, `capacity` | [arena.test.js](../../tests/arena.test.js) +6 |
@@ -268,12 +268,12 @@ Authoritative gameplay and pure helpers shared by solo play and rooms.
 | [disciplines.js](../../src/core/disciplines.js) | 183 | 0 / 5 | `rites`, `riteOf`, `schoolLevel`, `unlocks`, `fee`, `signatureCost`, `signatureTime`, `schooling`, `schoolStats`, `isRite`, `trainingAction`, `trainingLock`, `train` | [age.test.js](../../tests/age.test.js) +1 |
 | [ground-loot.js](../../src/core/ground-loot.js) | 34 | 0 / 3 | `DROP_LIFETIME`, `placeGroundDrop`, `expireGroundDrops` | [return-steps.js](../../tests/return-steps.js) |
 | [grouped-loot.js](../../src/core/grouped-loot.js) | 245 | 1 / 4 | `lootTables`, `rates`, `point`, `groupRoll`, `lootRank`, `penaltyPoints`, `hostRate`, `lootRate`, `contributed`, `provoked`, `endPursuit`, `marked`, `recordDamage`, `snapshotLevel`, `leadingLevel`, `saveDamage`, `copyDamageExcept`, `restoreDamage`, `spoilSkill`, `spoilChance`, `spoilTarget`, `spoil`, `extract`, `restoreSpoil` | [grouped-loot-steps.js](../../tests/grouped-loot-steps.js) +2 |
-| [hordes.js](../../src/core/hordes.js) | 149 | 5 / 1 | `fallenHunter`, `validHordes`, `tickHordes` | [districts.test.js](../../tests/districts.test.js) +1 |
+| [hordes.js](../../src/core/hordes.js) | 152 | 5 / 1 | `fallenHunter`, `validHordes`, `tickHordes` | [districts.test.js](../../tests/districts.test.js) +1 |
 | [leap.js](../../src/core/leap.js) | 58 | 0 / 4 | `peak`, `jumpDelay`, `liftAt`, `airborne`, `tickLeap`, `boltHeight`, `sweepContact` | [leap.test.js](../../tests/leap.test.js) +3 |
 | [lineage.js](../../src/core/lineage.js) | 25 | 0 / 8 | `lineages`, `lineageOf`, `traits`, `mageLook`, `likeness`, `appearanceChange` | [dhoram-steps.js](../../tests/dhoram-steps.js) +5 |
 | [mage-profile.js](../../src/core/mage-profile.js) | 161 | 0 / 1 | `skull`, `pairedRadius`, `relief` | [face-profile.test.js](../../tests/face-profile.test.js) |
 | [market-rules.js](../../src/core/market-rules.js) | 56 | 4 / 2 | `MAX_PRICE`, `STALL_SIZE`, `LISTING_DAYS`, `isGear`, `itemInfo`, `validLot`, `stock`, `marketBlock`, `receiveBlock` | — |
-| [open-combat.js](../../src/core/open-combat.js) | 50 | 4 / 4 | `noviceWard`, `sheltered`, `rivalId`, `canTarget`, `trackAttack`, `recentRival`, `openDefeat`, `killedBy`, `guardRevival` | [open-combat.test.js](../../tests/open-combat.test.js) |
+| [open-combat.js](../../src/core/open-combat.js) | 50 | 4 / 4 | `noviceWard`, `sheltered`, `rivalId`, `canTarget`, `trackAttack`, `recentRival`, `openDefeat`, `killedBy`, `guardRevival` | [arena-coverage.test.js](../../tests/arena-coverage.test.js) +2 |
 | [pilgrimage.js](../../src/core/pilgrimage.js) | 209 | 2 / 6 | `springs`, `shrines`, `chapters`, `chapterIndex`, `pilgrimageXP`, `boons`, `restorePilgrimage`, `elderAt`, `gateAt`, `validPilgrimage`, `nextStep`, `localQuest`, `riverInteraction`, `pilgrimage` | [pilgrimage.test.js](../../tests/pilgrimage.test.js) +1 |
 | [progress.js](../../src/core/progress.js) | 25 | 0 / 3 | `isPuzzleHint`, `hasCharacterChoice`, `recordCharacterChoice`, `questMessage`, `puzzleHint` | — |
 | [quests.js](../../src/core/quests.js) | 180 | 5 / 7 | `villagers`, `quests`, `restoreQuests`, `villagerAt`, `progress`, `questLabel`, `activeQuest`, `questAction`, `questKill`, `questVisit` | [cities.test.js](../../tests/cities.test.js) +3 |
@@ -282,7 +282,7 @@ Authoritative gameplay and pure helpers shared by solo play and rooms.
 | [rewards.js](../../src/core/rewards.js) | 139 | 2 / 11 | `rates`, `SCROLL_CAP`, `scrolls`, `restoreRewards`, `improvement`, `rewardAction`, `spireWarden`, `rollLoot` | [grouped-loot.test.js](../../tests/grouped-loot.test.js) +4 |
 | [rites.js](../../src/core/rites.js) | 106 | 4 / 1 | `signature`, `pulseRite` | — |
 | [siege.js](../../src/core/siege.js) | 317 | 4 / 17 | `validWarAction`, `clanLocked`, `isFighter`, `opponent`, `siegeTarget`, `resumeSiege`, `warAction`, `siegeDamage`, `tickWar`, `validWarSave` | [arena.test.js](../../tests/arena.test.js) +1 |
-| [sim.js](../../src/core/sim.js) | 2401 | 43 / 18 | `MAX_LEVEL`, `xpFor`, `TALENTS`, `SPELLS`, `RUNES`, `spellFor`, `WEAPONS`, `ARMORS`, `STOCK`, `validAction`, `BESTIARY`, `createWorld`, `profileOf`, `join`, `leave`, `advanceWalking`, `atWaystone`, `advanceTime`, `nextHunt`, `canRest`, `step`, `saveWorld`, `roomSaveView`, `validDrop`, `resumeHero`, `loadWorld` | [abyss.test.js](../../tests/abyss.test.js) +152 |
+| [sim.js](../../src/core/sim.js) | 2420 | 43 / 18 | `MAX_LEVEL`, `xpFor`, `TALENTS`, `SPELLS`, `RUNES`, `spellFor`, `WEAPONS`, `ARMORS`, `STOCK`, `validAction`, `BESTIARY`, `createWorld`, `profileOf`, `join`, `leave`, `advanceWalking`, `atWaystone`, `advanceTime`, `nextHunt`, `canRest`, `step`, `saveWorld`, `roomSaveView`, `validDrop`, `resumeHero`, `loadWorld` | [abyss.test.js](../../tests/abyss.test.js) +160 |
 | [spell-duration.js](../../src/core/spell-duration.js) | 3 | 0 / 2 | `castDuration` | [choreography.test.js](../../tests/choreography.test.js) +1 |
 
 <a id="group-14"></a>
@@ -295,7 +295,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 |---|---:|---:|---|---|
 | [abyss-art.js](../../src/expeditions/abyss/abyss-art.js) | 366 | 2 / 1 | `paving`, `buildAbyss`, `buildAbyssSteps` | [abyss.test.js](../../tests/abyss.test.js) |
 | [abyss-film.js](../../src/expeditions/abyss/abyss-film.js) | 49 | 0 / 1 | `directBoss`, `titleCard` | [abyss.test.js](../../tests/abyss.test.js) |
-| [abyss-plan.js](../../src/expeditions/abyss/abyss-plan.js) | 150 | 1 / 21 | `floors`, `floorAt`, `abyssHeight`, `registerAbyss` | [abyss.test.js](../../tests/abyss.test.js) +13 |
+| [abyss-plan.js](../../src/expeditions/abyss/abyss-plan.js) | 150 | 1 / 21 | `floors`, `floorAt`, `abyssHeight`, `registerAbyss` | [abyss.test.js](../../tests/abyss.test.js) +14 |
 | [abyss-ui.js](../../src/expeditions/abyss/abyss-ui.js) | 97 | 3 / 3 | `stairChoices`, `floorRoutes`, `floorDestination`, `floorPlaces`, `drawAbyss` | — |
 | [abyss.js](../../src/expeditions/abyss/abyss.js) | 220 | 3 / 3 | `gateAt`, `floorBoss`, `checkpoint`, `descent`, `floorTask`, `floorPrompt`, `enterFloor`, `seal`, `phaseHit`, `floorVolley`, `floorDefeat`, `depthStats`, `validAbyss` | [abyss.test.js](../../tests/abyss.test.js) |
 
@@ -315,7 +315,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 | [avara-halls.js](../../src/expeditions/avara/avara-halls.js) | 332 | 6 / 1 | `halls` | [avara-terrain.test.js](../../tests/avara-terrain.test.js) |
 | [avara-map.js](../../src/expeditions/avara/avara-map.js) | 170 | 5 / 1 | `drawAvara`, `windPlaces` | — |
 | [avara-obstacles.js](../../src/expeditions/avara/avara-obstacles.js) | 109 | 2 / 9 | `sides`, `avaraWidth`, `insideAvara`, `avaraLots`, `gates`, `shelters`, `wrecks`, `avaraObstacles` | [avara-terrain.test.js](../../tests/avara-terrain.test.js) |
-| [avara-plan.js](../../src/expeditions/avara/avara-plan.js) | 83 | 1 / 25 | `AVARA`, `GAOL`, `BASILICA`, `avaraCenters`, `avaraWidths`, `avaraZone`, `ferry`, `lines`, `avaraRegion`, `WIND_SECONDS`, `windAt`, `RIDE_SECONDS`, `rideProgress`, `airLift`, `GAOL_LANE`, `KEEL`, `alarmBounds` | [avara-browser.mjs](../../tests/avara-browser.mjs) +11 |
+| [avara-plan.js](../../src/expeditions/avara/avara-plan.js) | 83 | 1 / 25 | `AVARA`, `GAOL`, `BASILICA`, `avaraCenters`, `avaraWidths`, `avaraZone`, `ferry`, `lines`, `avaraRegion`, `WIND_SECONDS`, `windAt`, `RIDE_SECONDS`, `rideProgress`, `airLift`, `GAOL_LANE`, `KEEL`, `alarmBounds` | [avara-browser.mjs](../../tests/avara-browser.mjs) +12 |
 | [avara-rigging.js](../../src/expeditions/avara/avara-rigging.js) | 58 | 0 / 1 | `rigging` | — |
 | [avara-road.js](../../src/expeditions/avara/avara-road.js) | 175 | 3 / 1 | `hull`, `causeway` | — |
 | [avara-sails.js](../../src/expeditions/avara/avara-sails.js) | 183 | 3 / 5 | `oak`, `char`, `gilt`, `ash`, `cream`, `iron`, `teal`, `red`, `ember`, `turquoise`, `sail`, `ring`, `wheel`, `lantern`, `pennants`, `kite`, `riders` | [avara-terrain.test.js](../../tests/avara-terrain.test.js) |
@@ -342,7 +342,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 | [dhoram-halls.js](../../src/expeditions/dhoram/dhoram-halls.js) | 196 | 5 / 1 | `alarmBounds`, `hall` | [dhoram-art.test.js](../../tests/dhoram-art.test.js) |
 | [dhoram-map.js](../../src/expeditions/dhoram/dhoram-map.js) | 108 | 4 / 1 | `drawDhoram`, `ironPlaces` | — |
 | [dhoram-obstacles.js](../../src/expeditions/dhoram/dhoram-obstacles.js) | 102 | 2 / 7 | `deckHalfWidth`, `deckHalfLength`, `dhoramWidth`, `insideDhoram`, `dhoramLots`, `dhoramObstacles`, `portalArches`, `cauldrons`, `cityArches`, `lamps`, `lifts`, `pipeRow` | [dhoram-art.test.js](../../tests/dhoram-art.test.js) |
-| [dhoram-plan.js](../../src/expeditions/dhoram/dhoram-plan.js) | 50 | 1 / 22 | `DHORAM`, `CHOIR`, `CRUCIBLE`, `dhoramCenters`, `dhoramWidths`, `dhoramZone`, `cage`, `bells`, `dhoramRegion`, `STORM_SECONDS`, `stormSpans`, `flashTimes`, `stormAt`, `exposed` | [dhoram-art.test.js](../../tests/dhoram-art.test.js) +8 |
+| [dhoram-plan.js](../../src/expeditions/dhoram/dhoram-plan.js) | 50 | 1 / 22 | `DHORAM`, `CHOIR`, `CRUCIBLE`, `dhoramCenters`, `dhoramWidths`, `dhoramZone`, `cage`, `bells`, `dhoramRegion`, `STORM_SECONDS`, `stormSpans`, `flashTimes`, `stormAt`, `exposed` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +9 |
 | [dhoram-slag.js](../../src/expeditions/dhoram/dhoram-slag.js) | 71 | 1 / 2 | `slag` | — |
 | [dhoram-terrain.js](../../src/expeditions/dhoram/dhoram-terrain.js) | 19 | 1 / 7 | `rise`, `grade`, `ridge`, `dhoramHeight` | [dhoram-art.test.js](../../tests/dhoram-art.test.js) |
 | [dhoram-ui.js](../../src/expeditions/dhoram/dhoram-ui.js) | 210 | 4 / 2 | `ironTask`, `ironObjective`, `ironPrompt`, `ironSpeaker`, `ironBook`, `ironRoutes`, `ironSignature`, `ironUpdate` | [dhoram-network.test.js](../../tests/dhoram-network.test.js) |
@@ -363,7 +363,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 | [eirn-cathedral.js](../../src/expeditions/eirn/eirn-cathedral.js) | 341 | 3 / 1 | `cathedral` | — |
 | [eirn-map.js](../../src/expeditions/eirn/eirn-map.js) | 147 | 5 / 1 | `drawCoast`, `coastalPlaces` | — |
 | [eirn-obstacles.js](../../src/expeditions/eirn/eirn-obstacles.js) | 47 | 1 / 5 | `cottages`, `beacon`, `hulks`, `coastObstacles` | — |
-| [eirn-plan.js](../../src/expeditions/eirn/eirn-plan.js) | 62 | 0 / 17 | `EIRN`, `EIRN_RADIUS`, `onEirn`, `ports`, `TIDE_SECONDS`, `tideLevel`, `risingTide`, `laneAt`, `inNave`, `shoreWidth`, `shoreHeight`, `inShallows`, `coastName` | [brine-steps.js](../../tests/brine-steps.js) +7 |
+| [eirn-plan.js](../../src/expeditions/eirn/eirn-plan.js) | 62 | 0 / 17 | `EIRN`, `EIRN_RADIUS`, `onEirn`, `ports`, `TIDE_SECONDS`, `tideLevel`, `risingTide`, `laneAt`, `inNave`, `shoreWidth`, `shoreHeight`, `inShallows`, `coastName` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +8 |
 | [eirn-sea.js](../../src/expeditions/eirn/eirn-sea.js) | 219 | 3 / 1 | `coastline` | [heavens-light.test.js](../../tests/heavens-light.test.js) |
 | [eirn-ui.js](../../src/expeditions/eirn/eirn-ui.js) | 193 | 5 / 2 | `tideText`, `atStation`, `coastalPrompt`, `eirnTask`, `eirnObjective`, `crossingButton`, `logbook`, `coastRoutes`, `updateTide` | [quest-experience.test.js](../../tests/quest-experience.test.js) |
 | [eirn-vessels.js](../../src/expeditions/eirn/eirn-vessels.js) | 171 | 3 / 5 | `rope`, `fleet`, `riverCutter` | — |
@@ -386,7 +386,7 @@ Region dispatch, shared journals, sentries, cues and persistent state.
 | [expedition-state.js](../../src/expeditions/expedition-state.js) | 154 | 19 / 2 | `advanceFlight`, `recordSpell`, `releaseLantern`, `createExpeditions`, `validExpeditions`, `restoreExpeditions`, `expeditionProgress`, `expeditionBonuses`, `emptyRuns`, `resumeExpeditions`, `expeditionRest`, `expeditionSpeed`, `tickExpeditions` | [selka-steps.js](../../tests/selka-steps.js) +1 |
 | [expedition-ui.js](../../src/expeditions/expedition-ui.js) | 283 | 32 / 3 | `journeys`, `books`, `journeyAt`, `departureAt`, `voyageCards`, `voyageTarget`, `chartChanged` | [districts.test.js](../../tests/districts.test.js) +6 |
 | [expedition-warning.js](../../src/expeditions/expedition-warning.js) | 52 | 0 / 4 | `warning` | — |
-| [regions.js](../../src/expeditions/regions.js) | 62 | 10 / 11 | `expeditions`, `regionKeys`, `expeditionAt` | [districts.test.js](../../tests/districts.test.js) +6 |
+| [regions.js](../../src/expeditions/regions.js) | 62 | 10 / 11 | `expeditions`, `regionKeys`, `expeditionAt` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +7 |
 | [sentries.js](../../src/expeditions/sentries.js) | 63 | 0 / 6 | `sentries` | — |
 | [timed-ward.js](../../src/expeditions/timed-ward.js) | 215 | 1 / 12 | `emptyFight`, `timedWard` | — |
 | [ward-journey.js](../../src/expeditions/ward-journey.js) | 35 | 2 / 7 | `hint`, `tell`, `wardJourney`, `isWardGate` | — |
@@ -408,7 +408,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 | [lethra-lake.js](../../src/expeditions/lethra/lethra-lake.js) | 333 | 7 / 1 | `shoreGeometry`, `reach` | [lethra-art.test.js](../../tests/lethra-art.test.js) |
 | [lethra-map.js](../../src/expeditions/lethra/lethra-map.js) | 178 | 6 / 1 | `drawLethra`, `lunarPlaces` | — |
 | [lethra-obstacles.js](../../src/expeditions/lethra/lethra-obstacles.js) | 108 | 2 / 7 | `bridgeCenters`, `stairGap`, `lethraWidth`, `insideLethra`, `lethraLots`, `lethraObstacles`, `sides`, `arches`, `sentinels`, `pools` | [lethra-art.test.js](../../tests/lethra-art.test.js) |
-| [lethra-plan.js](../../src/expeditions/lethra/lethra-plan.js) | 57 | 1 / 23 | `LETHRA`, `PARALLAX`, `CROWN`, `lethraCenters`, `lethraWidths`, `lethraZone`, `skiff`, `dials`, `lethraRegion`, `ECLIPSE_SECONDS`, `eclipseAt` | [avara-browser.mjs](../../tests/avara-browser.mjs) +12 |
+| [lethra-plan.js](../../src/expeditions/lethra/lethra-plan.js) | 57 | 1 / 23 | `LETHRA`, `PARALLAX`, `CROWN`, `lethraCenters`, `lethraWidths`, `lethraZone`, `skiff`, `dials`, `lethraRegion`, `ECLIPSE_SECONDS`, `eclipseAt` | [avara-browser.mjs](../../tests/avara-browser.mjs) +13 |
 | [lethra-terrain.js](../../src/expeditions/lethra/lethra-terrain.js) | 33 | 1 / 7 | `ramp`, `grade`, `ridge`, `stairY`, `lethraHeight` | [lethra-art.test.js](../../tests/lethra-art.test.js) |
 | [lethra-ui.js](../../src/expeditions/lethra/lethra-ui.js) | 264 | 6 / 2 | `lunarTask`, `lunarObjective`, `lunarPrompt`, `lunarSpeaker`, `lunarBook`, `lunarRoutes`, `lunarSignature`, `lunarUpdate` | [lethra-steps.js](../../tests/lethra-steps.js) +1 |
 | [lethra.css](../../src/expeditions/lethra/lethra.css) | 103 | 0 / 1 | — | — |
@@ -433,7 +433,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 | [mireth-lanterns.js](../../src/expeditions/mireth/mireth-lanterns.js) | 74 | 0 / 4 | `copper`, `timber`, `mint`, `brass`, `honey`, `reed`, `ink`, `stone`, `rose`, `lantern`, `needle`, `ribs` | — |
 | [mireth-map.js](../../src/expeditions/mireth/mireth-map.js) | 168 | 5 / 1 | `drawMireth`, `orchardPlaces` | — |
 | [mireth-obstacles.js](../../src/expeditions/mireth/mireth-obstacles.js) | 120 | 2 / 8 | `sides`, `crosslinks`, `cityPiers`, `mirethWidth`, `cityCuts`, `insideMireth`, `mirethLots`, `mirethObstacles`, `arches`, `greatTrees` | [mireth-terrain.test.js](../../tests/mireth-terrain.test.js) |
-| [mireth-plan.js](../../src/expeditions/mireth/mireth-plan.js) | 77 | 1 / 21 | `MIRETH`, `GROVE`, `NURSERY`, `mirethCenters`, `mirethWidths`, `mirethZone`, `barge`, `roots`, `mirethRegion`, `FOG_SECONDS`, `fogAt`, `rooted`, `falsePool`, `beds`, `sheltered` | [lighting-profile.mjs](../../tests/lighting-profile.mjs) +12 |
+| [mireth-plan.js](../../src/expeditions/mireth/mireth-plan.js) | 77 | 1 / 21 | `MIRETH`, `GROVE`, `NURSERY`, `mirethCenters`, `mirethWidths`, `mirethZone`, `barge`, `roots`, `mirethRegion`, `FOG_SECONDS`, `fogAt`, `rooted`, `falsePool`, `beds`, `sheltered` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +13 |
 | [mireth-terrain.js](../../src/expeditions/mireth/mireth-terrain.js) | 51 | 1 / 8 | `ramp`, `grade`, `spans`, `crown`, `causeway`, `orchardBed`, `mirethHeight` | [mireth-terrain.test.js](../../tests/mireth-terrain.test.js) |
 | [mireth-ui.js](../../src/expeditions/mireth/mireth-ui.js) | 239 | 6 / 2 | `orchardClock`, `orchardTask`, `orchardPrompt`, `orchardObjective`, `orchardSpeaker`, `orchardBook`, `orchardRoutes`, `orchardSignature`, `orchardUpdate` | [mireth-steps.js](../../tests/mireth-steps.js) |
 | [mireth.css](../../src/expeditions/mireth/mireth.css) | 105 | 0 / 1 | — | — |
@@ -458,7 +458,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 | [norrveil-masonry.js](../../src/expeditions/norrveil/norrveil-masonry.js) | 68 | 0 / 4 | `sides`, `brass`, `timber`, `ink`, `slate`, `rime`, `silver`, `amber`, `polar`, `compass`, `lightbox`, `lancet`, `doorway` | — |
 | [norrveil-meridian.js](../../src/expeditions/norrveil/norrveil-meridian.js) | 224 | 9 / 1 | `blackMeridian` | — |
 | [norrveil-obstacles.js](../../src/expeditions/norrveil/norrveil-obstacles.js) | 124 | 1 / 9 | `fjordWidth`, `fjordHeight`, `abbeyWidth`, `insideNorth`, `northLots`, `lamps`, `hummocks`, `firs`, `northObstacles` | — |
-| [norrveil-plan.js](../../src/expeditions/norrveil/norrveil-plan.js) | 28 | 0 / 18 | `NORTH`, `ABBEY`, `MERIDIAN`, `northCenters`, `northWidths`, `northZone`, `inNorth`, `beacons`, `northRegion` | [expedition-stream.test.js](../../tests/expedition-stream.test.js) +10 |
+| [norrveil-plan.js](../../src/expeditions/norrveil/norrveil-plan.js) | 28 | 0 / 18 | `NORTH`, `ABBEY`, `MERIDIAN`, `northCenters`, `northWidths`, `northZone`, `inNorth`, `beacons`, `northRegion` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +11 |
 | [norrveil-sky.js](../../src/expeditions/norrveil/norrveil-sky.js) | 107 | 2 / 2 | `nightSky` | [heavens-light.test.js](../../tests/heavens-light.test.js) |
 | [norrveil-ui.js](../../src/expeditions/norrveil/norrveil-ui.js) | 189 | 6 / 2 | `iceButton`, `northPrompt`, `northTask`, `northObjective`, `starSpeaker`, `starBook`, `starRoutes`, `northPanelKey` | [quest-experience.test.js](../../tests/quest-experience.test.js) |
 | [norrveil.css](../../src/expeditions/norrveil/norrveil.css) | 28 | 0 / 1 | — | — |
@@ -478,7 +478,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 | [orsava-map.js](../../src/expeditions/orsava/orsava-map.js) | 144 | 5 / 1 | `drawSun`, `sunPlaces` | — |
 | [orsava-masonry.js](../../src/expeditions/orsava/orsava-masonry.js) | 148 | 0 / 3 | `gold`, `copper`, `bronze`, `jade`, `ink`, `lapis`, `ash`, `ivory`, `flame`, `ice`, `circle`, `signs`, `ring`, `sun`, `dome`, `minaret`, `arch`, `lantern` | — |
 | [orsava-obstacles.js](../../src/expeditions/orsava/orsava-obstacles.js) | 129 | 1 / 8 | `desertWidth`, `desertHeight`, `hallWidth`, `insideSun`, `market`, `terraces`, `stalls`, `obelisks`, `shards`, `sunObstacles`, `shadowRoute` | — |
-| [orsava-plan.js](../../src/expeditions/orsava/orsava-plan.js) | 31 | 0 / 15 | `ORSAVA`, `KILN`, `COURT`, `sunCenters`, `sunWidths`, `orsavaZone`, `inOrsava`, `stops`, `sunRegion` | [milestone-steps.js](../../tests/milestone-steps.js) +6 |
+| [orsava-plan.js](../../src/expeditions/orsava/orsava-plan.js) | 31 | 0 / 15 | `ORSAVA`, `KILN`, `COURT`, `sunCenters`, `sunWidths`, `orsavaZone`, `inOrsava`, `stops`, `sunRegion` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +7 |
 | [orsava-temples.js](../../src/expeditions/orsava/orsava-temples.js) | 483 | 5 / 1 | `temples` | — |
 | [orsava-ui.js](../../src/expeditions/orsava/orsava-ui.js) | 198 | 5 / 2 | `bargeButton`, `sunPrompt`, `sunTask`, `sunObjective`, `compassSpeaker`, `compassBook`, `compassRoutes`, `sunPanelKey` | [quest-experience.test.js](../../tests/quest-experience.test.js) |
 | [orsava.css](../../src/expeditions/orsava/orsava.css) | 58 | 0 / 1 | — | — |
@@ -502,7 +502,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 | [othrys-ironwork.js](../../src/expeditions/othrys/othrys-ironwork.js) | 72 | 0 / 3 | `brass`, `iron`, `bronze`, `limestone`, `slate`, `tiles`, `brick`, `scarlet`, `ice`, `gold`, `tau`, `gear`, `arch`, `lamp`, `inlay` | — |
 | [othrys-map.js](../../src/expeditions/othrys/othrys-map.js) | 163 | 4 / 1 | `drawOthrys`, `ridgePlaces` | — |
 | [othrys-obstacles.js](../../src/expeditions/othrys/othrys-obstacles.js) | 97 | 1 / 6 | `sides`, `markets`, `othrysWidth`, `insideOthrys`, `othrysLots`, `othrysObstacles`, `gates`, `galleries` | [othrys-terrain.test.js](../../tests/othrys-terrain.test.js) |
-| [othrys-plan.js](../../src/expeditions/othrys/othrys-plan.js) | 117 | 2 / 21 | `OTHRYS`, `FORGE`, `AXIS`, `othrysCenters`, `othrysWidths`, `othrysZone`, `rail`, `chart`, `stations`, `othrysRegion`, `STARFALL_SECONDS`, `starfallAt`, `ribs`, `gap`, `sheltered`, `impactRadius`, `impactsAt`, `landingsAt` | [monster-coverage.test.js](../../tests/monster-coverage.test.js) +9 |
+| [othrys-plan.js](../../src/expeditions/othrys/othrys-plan.js) | 117 | 2 / 21 | `OTHRYS`, `FORGE`, `AXIS`, `othrysCenters`, `othrysWidths`, `othrysZone`, `rail`, `chart`, `stations`, `othrysRegion`, `STARFALL_SECONDS`, `starfallAt`, `ribs`, `gap`, `sheltered`, `impactRadius`, `impactsAt`, `landingsAt` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +10 |
 | [othrys-starfall.js](../../src/expeditions/othrys/othrys-starfall.js) | 219 | 3 / 1 | `starfall` | [othrys-terrain.test.js](../../tests/othrys-terrain.test.js) |
 | [othrys-terrain.js](../../src/expeditions/othrys/othrys-terrain.js) | 39 | 1 / 6 | `ramp`, `district`, `ridge`, `track`, `chalk`, `othrysHeight` | — |
 | [othrys-ui.js](../../src/expeditions/othrys/othrys-ui.js) | 230 | 5 / 2 | `ridgeClock`, `ridgeTask`, `ridgePrompt`, `ridgeObjective`, `ridgeSpeaker`, `ridgeBook`, `ridgeRoutes`, `ridgeSignature`, `ridgeUpdate` | [othrys-steps.js](../../tests/othrys-steps.js) |
@@ -521,7 +521,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 | [rift-sites.js](../../src/expeditions/rifts/rift-sites.js) | 7 | 0 / 4 | `riftSites` | [attunement.test.js](../../tests/attunement.test.js) |
 | [rift-ui.js](../../src/expeditions/rifts/rift-ui.js) | 240 | 7 / 1 | `sigil`, `nearRift`, `activeRift`, `recommended`, `approach`, `riftPanel`, `updateRiftPanel`, `riftHud` | — |
 | [rift.css](../../src/expeditions/rifts/rift.css) | 601 | 0 / 1 | — | — |
-| [rifts.js](../../src/expeditions/rifts/rifts.js) | 326 | 4 / 10 | `RIFT_TOUCH`, `RIFT_RANGE`, `RIFT_COOLDOWN`, `ASCENSION_LEVEL`, `rifts`, `riftAt`, `mayAscend`, `riftLevel`, `inRift`, `riftProfile`, `startRift`, `riftPayout`, `skipRiftTime`, `tickRifts`, `validRifts`, `riftVolley` | [ascent-browser.mjs](../../tests/ascent-browser.mjs) +10 |
+| [rifts.js](../../src/expeditions/rifts/rifts.js) | 326 | 4 / 10 | `RIFT_TOUCH`, `RIFT_RANGE`, `RIFT_COOLDOWN`, `ASCENSION_LEVEL`, `rifts`, `riftAt`, `mayAscend`, `riftLevel`, `inRift`, `riftProfile`, `startRift`, `riftPayout`, `skipRiftTime`, `tickRifts`, `validRifts`, `riftVolley` | [ascent-browser.mjs](../../tests/ascent-browser.mjs) +11 |
 
 <a id="group-25"></a>
 
@@ -538,7 +538,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 | [selka-halls.js](../../src/expeditions/selka/selka-halls.js) | 295 | 7 / 1 | `alarmBounds`, `hall` | [selka-art.test.js](../../tests/selka-art.test.js) |
 | [selka-map.js](../../src/expeditions/selka/selka-map.js) | 110 | 4 / 1 | `drawSelka`, `riverPlaces` | — |
 | [selka-obstacles.js](../../src/expeditions/selka/selka-obstacles.js) | 96 | 2 / 6 | `selkaWidth`, `insideSelka`, `selkaLots`, `selkaObstacles`, `cedars`, `surveyPoles` | [selka-art.test.js](../../tests/selka-art.test.js) |
-| [selka-plan.js](../../src/expeditions/selka/selka-plan.js) | 47 | 2 / 21 | `SELKA`, `MILL`, `ROOT`, `selkaCenters`, `selkaWidths`, `selkaZone`, `cutter`, `reeds`, `selkaRegion`, `SURGE_SECONDS`, `waterPhase`, `waterLevel`, `flooded` | [characters.test.js](../../tests/characters.test.js) +11 |
+| [selka-plan.js](../../src/expeditions/selka/selka-plan.js) | 47 | 2 / 21 | `SELKA`, `MILL`, `ROOT`, `selkaCenters`, `selkaWidths`, `selkaZone`, `cutter`, `reeds`, `selkaRegion`, `SURGE_SECONDS`, `waterPhase`, `waterLevel`, `flooded` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +12 |
 | [selka-roots.js](../../src/expeditions/selka/selka-roots.js) | 139 | 2 / 1 | `cedarRoots` | — |
 | [selka-terrain.js](../../src/expeditions/selka/selka-terrain.js) | 34 | 0 / 6 | `SELKA`, `VALLEY_RADIUS`, `ramp`, `bankHeight`, `selkaHeight` | [selka-art.test.js](../../tests/selka-art.test.js) +1 |
 | [selka-ui.js](../../src/expeditions/selka/selka-ui.js) | 168 | 4 / 2 | `riverTask`, `riverObjective`, `riverPrompt`, `riverSpeaker`, `riverBook`, `riverRoutes`, `riverSignature`, `riverUpdate` | — |
@@ -557,7 +557,7 @@ Follow the plan and encounter rules before the map, interface and scenery.
 |---|---:|---:|---|---|
 | [vault-signs.js](../../src/expeditions/vaults/vault-signs.js) | 57 | 3 / 1 | `vaultSigns` | — |
 | [vault-ui.js](../../src/expeditions/vaults/vault-ui.js) | 53 | 4 / 3 | `vaultJournal`, `vaultRoutes`, `vaultDestination` | [long-roads.test.js](../../tests/long-roads.test.js) +1 |
-| [vaults.js](../../src/expeditions/vaults/vaults.js) | 193 | 3 / 5 | `vaults`, `vaultAt`, `restoreVows`, `applyVows`, `vaultBoss`, `vaultTask`, `vaultInteraction`, `vaultXP`, `vaultAction`, `vaultDefeat`, `vaultVolley` | [long-roads.test.js](../../tests/long-roads.test.js) +3 |
+| [vaults.js](../../src/expeditions/vaults/vaults.js) | 193 | 3 / 5 | `vaults`, `vaultAt`, `restoreVows`, `applyVows`, `vaultBoss`, `vaultTask`, `vaultInteraction`, `vaultXP`, `vaultAction`, `vaultDefeat`, `vaultVolley` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +4 |
 
 <a id="group-27"></a>
 
@@ -574,11 +574,11 @@ Czech catalogs, loaded on demand. Check keys and placeholders with npm run check
 | [index.js](../../src/i18n/cs/index.js) | 15 | 13 / 1 | `default` | [languages.test.js](../../tests/languages.test.js) +2 |
 | [journeys.json](../../src/i18n/cs/journeys.json) | 690 | 0 / 1 | — | — |
 | [labels.json](../../src/i18n/cs/labels.json) | 267 | 0 / 1 | — | — |
-| [map.json](../../src/i18n/cs/map.json) | 268 | 0 / 1 | — | — |
+| [map.json](../../src/i18n/cs/map.json) | 270 | 0 / 1 | — | — |
 | [market.json](../../src/i18n/cs/market.json) | 144 | 0 / 1 | — | — |
 | [notices.json](../../src/i18n/cs/notices.json) | 238 | 0 / 1 | — | — |
 | [quests.json](../../src/i18n/cs/quests.json) | 754 | 0 / 1 | — | — |
-| [ring.json](../../src/i18n/cs/ring.json) | 73 | 0 / 1 | — | — |
+| [ring.json](../../src/i18n/cs/ring.json) | 75 | 0 / 1 | — | — |
 | [touch.json](../../src/i18n/cs/touch.json) | 14 | 0 / 1 | — | — |
 | [world.json](../../src/i18n/cs/world.json) | 332 | 0 / 1 | — | — |
 
@@ -597,11 +597,11 @@ English fallback and canonical quest data shared by the client and host.
 | [index.js](../../src/i18n/en/index.js) | 15 | 13 / 1 | `default` | [languages.test.js](../../tests/languages.test.js) +1 |
 | [journeys.json](../../src/i18n/en/journeys.json) | 690 | 0 / 1 | — | — |
 | [labels.json](../../src/i18n/en/labels.json) | 267 | 0 / 1 | — | — |
-| [map.json](../../src/i18n/en/map.json) | 268 | 0 / 1 | — | — |
+| [map.json](../../src/i18n/en/map.json) | 270 | 0 / 1 | — | — |
 | [market.json](../../src/i18n/en/market.json) | 144 | 0 / 1 | — | — |
 | [notices.json](../../src/i18n/en/notices.json) | 238 | 0 / 3 | — | — |
 | [quests.json](../../src/i18n/en/quests.json) | 754 | 0 / 4 | — | — |
-| [ring.json](../../src/i18n/en/ring.json) | 73 | 0 / 1 | — | — |
+| [ring.json](../../src/i18n/en/ring.json) | 75 | 0 / 1 | — | — |
 | [touch.json](../../src/i18n/en/touch.json) | 14 | 0 / 1 | — | — |
 | [world.json](../../src/i18n/en/world.json) | 332 | 0 / 1 | — | — |
 
@@ -624,7 +624,7 @@ main.js orchestrates the browser. rooms.js orchestrates a server room. Follow th
 | File | Lines | Local imports / importers¹ | Exports or test subject | Direct check |
 |---|---:|---:|---|---|
 | [main.js](../../src/main.js) | 2399 | 103 / 0 | — | — |
-| [rooms.js](../../src/rooms.js) | 913 | 23 / 1 | `attachRooms` | [arena-network.test.js](../../tests/arena-network.test.js) +36 |
+| [rooms.js](../../src/rooms.js) | 913 | 23 / 1 | `attachRooms` | [arena-network.test.js](../../tests/arena-network.test.js) +37 |
 
 <a id="group-31"></a>
 
@@ -643,7 +643,7 @@ Input transport, packet representation and reconstruction of nearby state.
 | [party-stream.js](../../src/net/party-stream.js) | 68 | 2 / 1 | `partyBroadcast` | [delivery-gateway.test.js](../../tests/delivery-gateway.test.js) +3 |
 | [reconnect.js](../../src/net/reconnect.js) | 66 | 0 / 1 | `reconnect` | [reconnect.test.js](../../tests/reconnect.test.js) +1 |
 | [scene-delta.js](../../src/net/scene-delta.js) | 127 | 1 / 1 | `sceneDelta` | — |
-| [stream.js](../../src/net/stream.js) | 108 | 1 / 2 | `streamFrame`, `readFrame`, `readState` | [age.test.js](../../tests/age.test.js) +31 |
+| [stream.js](../../src/net/stream.js) | 108 | 1 / 2 | `streamFrame`, `readFrame`, `readState` | [age.test.js](../../tests/age.test.js) +33 |
 
 <a id="group-32"></a>
 
@@ -801,10 +801,11 @@ Meshes and effects for places. Compare with the walkable footprints in world.
 | [granite.js](../../src/render/world/granite.js) | 67 | 1 / 1 | `granite` | — |
 | [grotto.js](../../src/render/world/grotto.js) | 948 | 7 / 1 | `createGrotto` | [streaming.test.js](../../tests/streaming.test.js) |
 | [interiors.js](../../src/render/world/interiors.js) | 776 | 7 / 1 | `furnish`, `furnishSteps` | [houses.test.js](../../tests/houses.test.js) +1 |
-| [marches.js](../../src/render/world/marches.js) | 730 | 8 / 1 | `marchArt` | [march-art.test.js](../../tests/march-art.test.js) |
-| [masonry.js](../../src/render/world/masonry.js) | 536 | 6 / 3 | `stageMasonry`, `masonryKit` | [actor-visibility.test.js](../../tests/actor-visibility.test.js) +14 |
+| [marches.js](../../src/render/world/marches.js) | 739 | 10 / 1 | `marchArt` | [march-art.test.js](../../tests/march-art.test.js) +1 |
+| [masonry.js](../../src/render/world/masonry.js) | 536 | 6 / 3 | `stageMasonry`, `masonryKit` | [actor-visibility.test.js](../../tests/actor-visibility.test.js) +15 |
 | [necropolis.js](../../src/render/world/necropolis.js) | 193 | 1 / 1 | `cryptArt` | [necropolis.test.js](../../tests/necropolis.test.js) |
 | [palace.js](../../src/render/world/palace.js) | 460 | 3 / 2 | `cathedralTheme`, `palace`, `palaceSteps` | — |
+| [practice-art.js](../../src/render/world/practice-art.js) | 46 | 0 / 1 | `practiceInlay` | — |
 | [ruin-sightlines.js](../../src/render/world/ruin-sightlines.js) | 129 | 1 / 4 | `ruinVisibility`, `stoneVisibility`, `meshFade`, `ruinSections`, `coverRuins` | [ruin-sightlines.test.js](../../tests/ruin-sightlines.test.js) +1 |
 | [skyline.js](../../src/render/world/skyline.js) | 147 | 0 / 4 | `lanternTower`, `upperKeep`, `flyingButtresses` | — |
 | [squall.js](../../src/render/world/squall.js) | 165 | 3 / 2 | `weatherEffects`, `precipitation`, `forkedLightning` | [weather-quality.test.js](../../tests/weather-quality.test.js) |
@@ -837,7 +838,7 @@ Admission, durable storage, privacy, social features, commerce and output schedu
 | [market.js](../../src/server/market.js) | 225 | 4 / 3 | `validMarket`, `refreshMarket`, `market` | [checkpoint-writer.test.js](../../tests/checkpoint-writer.test.js) +3 |
 | [moderate.js](../../src/server/moderate.js) | 42 | 4 / 0 | — | — |
 | [moderation.js](../../src/server/moderation.js) | 141 | 0 / 5 | `acceptableContent`, `validSafety`, `validReports`, `pruneSafety`, `reportPlayer`, `moderate` | [moderation.test.js](../../tests/moderation.test.js) +2 |
-| [party-store.js](../../src/server/party-store.js) | 558 | 14 / 3 | `REALM_BYTES`, `partyStore`, `enterParty`, `depart`, `commitClan`, `changeClan` | [account-scale.mjs](../../tests/account-scale.mjs) +51 |
+| [party-store.js](../../src/server/party-store.js) | 558 | 14 / 3 | `REALM_BYTES`, `partyStore`, `enterParty`, `depart`, `commitClan`, `changeClan` | [account-scale.mjs](../../tests/account-scale.mjs) +52 |
 | [progress-commit.js](../../src/server/progress-commit.js) | 156 | 1 / 2 | `advancePending`, `pauseNotice`, `SAVE_MS`, `writeCheckpoint`, `appendProgress`, `progressPending`, `PROGRESS_PAUSE_MS`, `waitForAdmission`, `discardCommands`, `pauseOverdue`, `commitProgress`, `retryProgress` | [progress-isolation.test.js](../../tests/progress-isolation.test.js) +3 |
 | [realm-backup.js](../../src/server/realm-backup.js) | 231 | 3 / 0 | `backup` | [commons.test.js](../../tests/commons.test.js) +3 |
 | [realm-clock.js](../../src/server/realm-clock.js) | 32 | 0 / 2 | `STEP_MS`, `realmClock`, `deliveryDue` | [behaviour.test.js](../../tests/behaviour.test.js) +3 |
@@ -845,7 +846,7 @@ Admission, durable storage, privacy, social features, commerce and output schedu
 | [realm-input.js](../../src/server/realm-input.js) | 57 | 2 / 2 | `acceptInput`, `inputForStep`, `withAck` | [gateway-steps.js](../../tests/gateway-steps.js) +7 |
 | [realm-ops.js](../../src/server/realm-ops.js) | 322 | 1 / 2 | `opsFile`, `intervalMs`, `stallShape`, `saveShape`, `realmMetrics`, `readiness`, `realmOps` | [observation-steps.js](../../tests/observation-steps.js) +5 |
 | [realm-ownership.js](../../src/server/realm-ownership.js) | 32 | 0 / 1 | `MageOwners` | [realm-ownership.test.js](../../tests/realm-ownership.test.js) |
-| [realm-stream.js](../../src/server/realm-stream.js) | 431 | 8 / 1 | `privateEvent`, `visibleEffect`, `publicMage`, `worldNews`, `publicEnemy`, `publicBolt`, `realmBroadcast` | [avara.test.js](../../tests/avara.test.js) +34 |
+| [realm-stream.js](../../src/server/realm-stream.js) | 431 | 8 / 1 | `privateEvent`, `visibleEffect`, `publicMage`, `worldNews`, `publicEnemy`, `publicBolt`, `realmBroadcast` | [arena-coverage.test.js](../../tests/arena-coverage.test.js) +36 |
 | [region-stream.js](../../src/server/region-stream.js) | 66 | 2 / 2 | `regionState`, `publicScope`, `regionFrames` | — |
 | [return-tickets.js](../../src/server/return-tickets.js) | 36 | 0 / 1 | `returnTickets` | [reconnect.test.js](../../tests/reconnect.test.js) |
 | [review-inbox.js](../../src/server/review-inbox.js) | 29 | 1 / 2 | `reviewInbox` | [commons.test.js](../../tests/commons.test.js) |
@@ -853,7 +854,7 @@ Admission, durable storage, privacy, social features, commerce and output schedu
 | [static-site.js](../../src/server/static-site.js) | 111 | 0 / 1 | `cacheableAsset`, `staticSite` | [accessibility-browser.mjs](../../tests/accessibility-browser.mjs) +17 |
 | [trade.js](../../src/server/trade.js) | 185 | 2 / 4 | `checkTrades`, `trade`, `trading`, `tradePartner` | [market.test.js](../../tests/market.test.js) +1 |
 | [tunnel.js](../../src/server/tunnel.js) | 52 | 0 / 1 | `openTunnel` | — |
-| [world-zones.js](../../src/server/world-zones.js) | 41 | 2 / 2 | `sceneZone`, `streamZone`, `encounter`, `worldZones`, `siegePriority` | [districts.test.js](../../tests/districts.test.js) +2 |
+| [world-zones.js](../../src/server/world-zones.js) | 41 | 2 / 2 | `sceneZone`, `streamZone`, `encounter`, `worldZones`, `siegePriority` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +3 |
 
 <a id="group-38"></a>
 
@@ -863,10 +864,10 @@ Where things are, where you may walk, and how to get there.
 
 | File | Lines | Local imports / importers¹ | Exports or test subject | Direct check |
 |---|---:|---:|---|---|
-| [arena.js](../../src/world/arena.js) | 12 | 0 / 12 | `ring`, `arenaZone`, `inArena` | [arena-network.test.js](../../tests/arena-network.test.js) +4 |
-| [boroughs.js](../../src/world/boroughs.js) | 116 | 0 / 20 | `districts`, `districtAtX`, `gateNear`, `gateAtPoint`, `localShop`, `wardExit`, `gateActions`, `wardPlan` | [district-network.test.js](../../tests/district-network.test.js) +12 |
+| [arena.js](../../src/world/arena.js) | 29 | 2 / 13 | `ring`, `arenaZone`, `localCourt`, `arenaAt`, `inArena` | [arena-coverage.test.js](../../tests/arena-coverage.test.js) +8 |
+| [boroughs.js](../../src/world/boroughs.js) | 116 | 0 / 20 | `districts`, `districtAtX`, `gateNear`, `gateAtPoint`, `localShop`, `wardExit`, `gateActions`, `wardPlan` | [district-network.test.js](../../tests/district-network.test.js) +13 |
 | [cave-floor.js](../../src/world/cave-floor.js) | 57 | 1 / 3 | `caveWidth`, `insideCave`, `caveRocks`, `registerCaveRocks` | — |
-| [caverns.js](../../src/world/caverns.js) | 45 | 1 / 14 | `FALLS`, `CAVES`, `elders`, `caveAt`, `fallAt`, `caveMask`, `registerCliffs` | [cascade.test.js](../../tests/cascade.test.js) +15 |
+| [caverns.js](../../src/world/caverns.js) | 45 | 1 / 14 | `FALLS`, `CAVES`, `elders`, `caveAt`, `fallAt`, `caveMask`, `registerCliffs` | [boss-coverage.test.js](../../tests/boss-coverage.test.js) +16 |
 | [climate.js](../../src/world/climate.js) | 187 | 12 / 10 | `skyNames`, `bloodMoon`, `weatherAmount`, `climate` | [age.test.js](../../tests/age.test.js) +8 |
 | [fallbanks.js](../../src/world/fallbanks.js) | 56 | 1 / 4 | `basins`, `riverbed`, `unobstructed`, `caveTrail` | [cascade.test.js](../../tests/cascade.test.js) +4 |
 | [frontier-roads.js](../../src/world/frontier-roads.js) | 82 | 0 / 1 | `outerRoads` | — |
@@ -874,16 +875,17 @@ Where things are, where you may walk, and how to get there.
 | [geography.js](../../src/world/geography.js) | 103 | 1 / 8 | `roomShift`, `FORMER_LIMIT`, `LIMIT`, `moveOldPosition`, `migrateHero`, `migrateMarchPosition`, `migrateMarchHero`, `upgradeMap` | [escarpment.test.js](../../tests/escarpment.test.js) +2 |
 | [grove.js](../../src/world/grove.js) | 193 | 7 / 29 | `sectorSize`, `trunkRadius`, `graniteRadius`, `stream`, `grove`, `blockers` | [contact-route.js](../../tests/contact-route.js) +3 |
 | [houses.js](../../src/world/houses.js) | 101 | 2 / 17 | `BUILDINGS`, `insideHouse`, `registerHouses` | [camera.test.js](../../tests/camera.test.js) +12 |
-| [hunting.js](../../src/world/hunting.js) | 46 | 1 / 8 | `huntingGrounds`, `huntingTrails`, `huntingGroundAt`, `meadow` | [district-steps.js](../../tests/district-steps.js) +8 |
-| [land.js](../../src/world/land.js) | 271 | 32 / 23 | `SITES`, `roads`, `trail`, `clear`, `river`, `height`, `terrainHeight`, `naturalHeight`, `actorRadius`, `obstacle`, `walkable`, `clearShot` | [abyss.test.js](../../tests/abyss.test.js) +46 |
-| [march-gates.js](../../src/world/march-gates.js) | 49 | 2 / 9 | `marchGates`, `marchActions`, `roadSign`, `marchDoor`, `marchVillage`, `marchShop` | [continent-streaming.test.js](../../tests/continent-streaming.test.js) +8 |
-| [marches.js](../../src/world/marches.js) | 547 | 2 / 18 | `monumentX`, `marches`, `marchAt`, `frontiers`, `marchPlan`, `marchWalkable`, `marchHeight`, `marchPath`, `overland`, `marchFeatures` | [continent-network.test.js](../../tests/continent-network.test.js) +15 |
+| [hunting.js](../../src/world/hunting.js) | 51 | 1 / 8 | `huntingGrounds`, `huntingTrails`, `huntingGroundAt`, `meadow` | [district-steps.js](../../tests/district-steps.js) +9 |
+| [land.js](../../src/world/land.js) | 271 | 32 / 23 | `SITES`, `roads`, `trail`, `clear`, `river`, `height`, `terrainHeight`, `naturalHeight`, `actorRadius`, `obstacle`, `walkable`, `clearShot` | [abyss.test.js](../../tests/abyss.test.js) +50 |
+| [march-gates.js](../../src/world/march-gates.js) | 49 | 2 / 9 | `marchGates`, `marchActions`, `roadSign`, `marchDoor`, `marchVillage`, `marchShop` | [continent-streaming.test.js](../../tests/continent-streaming.test.js) +9 |
+| [marches.js](../../src/world/marches.js) | 552 | 3 / 19 | `monumentX`, `marches`, `marchAt`, `frontiers`, `marchPlan`, `marchWalkable`, `marchHeight`, `marchPath`, `overland`, `marchFeatures` | [continent-network.test.js](../../tests/continent-network.test.js) +22 |
 | [market-life.js](../../src/world/market-life.js) | 285 | 1 / 1 | `workers`, `workerPosition` | [market-life.test.js](../../tests/market-life.test.js) |
-| [necropolis.js](../../src/world/necropolis.js) | 201 | 0 / 5 | `necropolis`, `walkableCrypt`, `cryptPath` | [necropolis.test.js](../../tests/necropolis.test.js) |
+| [necropolis.js](../../src/world/necropolis.js) | 201 | 0 / 5 | `necropolis`, `walkableCrypt`, `cryptPath` | [monster-coverage.test.js](../../tests/monster-coverage.test.js) +1 |
 | [palace-plan.js](../../src/world/palace-plan.js) | 115 | 0 / 9 | `palaceFloors`, `cathedralFloors`, `palacePillars`, `palaceHeight`, `insideFloor`, `boundary`, `palaceEdges`, `cathedralEdges`, `registerPalace` | [camera.test.js](../../tests/camera.test.js) +1 |
-| [paths.js](../../src/world/paths.js) | 300 | 17 / 4 | `pathTo`, `followGuide`, `walkGuide` | [abyss.test.js](../../tests/abyss.test.js) +29 |
-| [places.js](../../src/world/places.js) | 123 | 10 / 47 | `LIMIT`, `VILLAGES`, `CASTLES`, `DUNGEONS`, `INTERIORS`, `ROOMS`, `buildingAt`, `doorAt`, `WILDS`, `regionAt`, `WAYPOINTS`, `interiorAt`, `entrance`, `throne`, `bossPoint`, `wingPoint`, `atExit`, `areaId` | [abyss.test.js](../../tests/abyss.test.js) +74 |
+| [paths.js](../../src/world/paths.js) | 300 | 17 / 4 | `pathTo`, `followGuide`, `walkGuide` | [abyss.test.js](../../tests/abyss.test.js) +30 |
+| [places.js](../../src/world/places.js) | 123 | 10 / 47 | `LIMIT`, `VILLAGES`, `CASTLES`, `DUNGEONS`, `INTERIORS`, `ROOMS`, `buildingAt`, `doorAt`, `WILDS`, `regionAt`, `WAYPOINTS`, `interiorAt`, `entrance`, `throne`, `bossPoint`, `wingPoint`, `atExit`, `areaId` | [abyss.test.js](../../tests/abyss.test.js) +75 |
 | [plan.js](../../src/world/plan.js) | 387 | 2 / 9 | `marketHouses`, `wards`, `houses`, `cityRoads`, `cityClearance`, `districtAt`, `stalls`, `villageLamps`, `gatePiers`, `gateFires`, `depthFloors`, `depthEdges`, `blueprint`, `courtStandards`, `registerBuildings` | [cities.test.js](../../tests/cities.test.js) +3 |
+| [practice-sites.js](../../src/world/practice-sites.js) | 9 | 0 / 4 | `practiceSite` | [practice-art.test.js](../../tests/practice-art.test.js) +1 |
 | [ranges.js](../../src/world/ranges.js) | 111 | 3 / 3 | `tracks`, `uplift`, `beacons`, `plinths` | [highlands.test.js](../../tests/highlands.test.js) +2 |
 | [stories.js](../../src/world/stories.js) | 358 | 5 / 8 | `speakers`, `storyProps`, `stories`, `restoreStories`, `storyMask`, `storyProgress`, `speakerAt`, `speakerLabel`, `deliveriesFor`, `storyTargets`, `storyInteraction`, `activeStory`, `validStoryAction`, `storyAction`, `storyKill`, `storyVisit` | [city-party.mjs](../../tests/city-party.mjs) +5 |
 | [streets.js](../../src/world/streets.js) | 195 | 4 / 5 | `walks`, `wardWalker`, `streetPosition`, `streetPeople`, `passerby` | [age.test.js](../../tests/age.test.js) +6 |
@@ -913,6 +915,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [ancients.test.js](../../tests/ancients.test.js) | 104 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [motion.js](../../src/render/motion/motion.js) | — |
 | [animation-profile.mjs](../../tests/animation-profile.mjs) | 83 | 0 / 0 | — | — |
 | [appearance.test.js](../../tests/appearance.test.js) | 43 | 2 / 0 | [actors.js](../../src/render/actors/actors.js), [sim.js](../../src/core/sim.js) | — |
+| [arena-coverage.test.js](../../tests/arena-coverage.test.js) | 141 | 6 / 0 | [sim.js](../../src/core/sim.js), [arena.js](../../src/core/arena.js), [open-combat.js](../../src/core/open-combat.js) | — |
 | [arena-network.test.js](../../tests/arena-network.test.js) | 66 | 3 / 0 | [rooms.js](../../src/rooms.js), [arena.js](../../src/world/arena.js) | — |
 | [arena.test.js](../../tests/arena.test.js) | 333 | 8 / 0 | [party-store.js](../../src/server/party-store.js), [sim.js](../../src/core/sim.js), [arena.js](../../src/core/arena.js) | — |
 | [art-lab.mjs](../../tests/art-lab.mjs) | 125 | 0 / 0 | — | — |
@@ -932,8 +935,9 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [avara-steps.js](../../tests/avara-steps.js) | 158 | 7 / 0 | `avaraSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [avara-terrain.test.js](../../tests/avara-terrain.test.js) | 196 | 11 / 0 | [land.js](../../src/world/land.js), [lens-clearance.js](../../src/render/lens-clearance.js), [masonry.js](../../src/render/world/masonry.js) | — |
 | [avara.test.js](../../tests/avara.test.js) | 659 | 10 / 0 | [realm-stream.js](../../src/server/realm-stream.js), [packed.js](../../src/net/packed.js), [stream.js](../../src/net/stream.js) | — |
-| [behaviour.test.js](../../tests/behaviour.test.js) | 315 | 59 / 0 | [actors.js](../../src/render/actors/actors.js), [inspection.js](../../src/render/inspection.js), [control-channel.js](../../src/net/control-channel.js) | — |
+| [behaviour.test.js](../../tests/behaviour.test.js) | 317 | 60 / 0 | [actors.js](../../src/render/actors/actors.js), [inspection.js](../../src/render/inspection.js), [control-channel.js](../../src/net/control-channel.js) | — |
 | [bestiary.test.js](../../tests/bestiary.test.js) | 122 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
+| [boss-coverage.test.js](../../tests/boss-coverage.test.js) | 554 | 19 / 0 | [sim.js](../../src/core/sim.js), [almanac.js](../../src/core/almanac.js), [land.js](../../src/world/land.js) | — |
 | [bride.test.js](../../tests/bride.test.js) | 105 | 1 / 0 | [actors.js](../../src/render/actors/actors.js) | — |
 | [brine-steps.js](../../tests/brine-steps.js) | 114 | 5 / 0 | `brineSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [browser.mjs](../../tests/browser.mjs) | 334 | 1 / 0 | [sim.js](../../src/core/sim.js) | — |
@@ -1040,7 +1044,9 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [horizon-steps.js](../../tests/horizon-steps.js) | 182 | 9 / 0 | `horizonSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [housekeeping.test.js](../../tests/housekeeping.test.js) | 91 | 1 / 0 | — | — |
 | [houses.test.js](../../tests/houses.test.js) | 101 | 6 / 0 | [houses.js](../../src/world/houses.js), [land.js](../../src/world/land.js), [stories.js](../../src/world/stories.js) | — |
+| [hunt-guards.test.js](../../tests/hunt-guards.test.js) | 156 | 2 / 0 | [sim.js](../../src/core/sim.js), [almanac.js](../../src/core/almanac.js) | — |
 | [hunting-browser.mjs](../../tests/hunting-browser.mjs) | 142 | 2 / 0 | [sim.js](../../src/core/sim.js), [hunting.js](../../src/world/hunting.js) | — |
+| [hunting-pursuit.test.js](../../tests/hunting-pursuit.test.js) | 52 | 3 / 0 | [sim.js](../../src/core/sim.js), [hunting.js](../../src/world/hunting.js), [land.js](../../src/world/land.js) | — |
 | [hunting-steps.js](../../tests/hunting-steps.js) | 43 | 2 / 0 | `huntingSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [hunting-ui.test.js](../../tests/hunting-ui.test.js) | 61 | 5 / 0 | [places.js](../../src/world/places.js), [sim.js](../../src/core/sim.js), [expansion.js](../../src/client/expansion.js) | — |
 | [hunting.test.js](../../tests/hunting.test.js) | 173 | 11 / 0 | [sim.js](../../src/core/sim.js), [almanac.js](../../src/core/almanac.js), [stream.js](../../src/net/stream.js) | — |
@@ -1099,7 +1105,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [mobile-safety-browser.mjs](../../tests/mobile-safety-browser.mjs) | 180 | 0 / 0 | — | — |
 | [mobile-startup-browser.mjs](../../tests/mobile-startup-browser.mjs) | 121 | 1 / 0 | [static-site.js](../../src/server/static-site.js) | — |
 | [moderation.test.js](../../tests/moderation.test.js) | 140 | 5 / 0 | [account-deletion.js](../../src/server/account-deletion.js), [citizens.js](../../src/server/citizens.js), [moderation.js](../../src/server/moderation.js) | — |
-| [monster-coverage.test.js](../../tests/monster-coverage.test.js) | 324 | 19 / 0 | [sim.js](../../src/core/sim.js), [almanac.js](../../src/core/almanac.js), [ascent.js](../../src/core/ascent.js) | — |
+| [monster-coverage.test.js](../../tests/monster-coverage.test.js) | 670 | 25 / 0 | [sim.js](../../src/core/sim.js), [almanac.js](../../src/core/almanac.js), [realm-stream.js](../../src/server/realm-stream.js) | — |
 | [monster-render-browser.mjs](../../tests/monster-render-browser.mjs) | 104 | 0 / 0 | — | — |
 | [monster-render-cases.js](../../tests/monster-render-cases.js) | 81 | 11 / 0 | `troops`, `rankAt`, `monster`, `monsterLooks`, `cueFor` | [monster-render.test.js](../../tests/monster-render.test.js) |
 | [monster-render.test.js](../../tests/monster-render.test.js) | 109 | 2 / 0 | [ascent.js](../../src/core/ascent.js) | — |
@@ -1138,6 +1144,12 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [people.test.js](../../tests/people.test.js) | 99 | 3 / 0 | [streets.js](../../src/world/streets.js), [actors.js](../../src/render/actors/actors.js), [motion.js](../../src/render/motion/motion.js) | — |
 | [pilgrimage.test.js](../../tests/pilgrimage.test.js) | 156 | 4 / 0 | [sim.js](../../src/core/sim.js), [caverns.js](../../src/world/caverns.js), [pilgrimage.js](../../src/core/pilgrimage.js) | — |
 | [play-viewport.test.js](../../tests/play-viewport.test.js) | 57 | 2 / 0 | [play-viewport.js](../../src/client/play-viewport.js) | — |
+| [practice-art.test.js](../../tests/practice-art.test.js) | 53 | 4 / 0 | [marches.js](../../src/world/marches.js), [practice-sites.js](../../src/world/practice-sites.js), [marches.js](../../src/render/world/marches.js) | — |
+| [practice-duels.test.js](../../tests/practice-duels.test.js) | 166 | 7 / 0 | [sim.js](../../src/core/sim.js), [arena.js](../../src/core/arena.js), [marches.js](../../src/world/marches.js) | — |
+| [practice-map-browser.mjs](../../tests/practice-map-browser.mjs) | 72 | 4 / 0 | [sim.js](../../src/core/sim.js), [marches.js](../../src/world/marches.js), [practice-sites.js](../../src/world/practice-sites.js) | — |
+| [practice-map.test.js](../../tests/practice-map.test.js) | 100 | 6 / 0 | [marches.js](../../src/client/marches.js), [chart.js](../../src/client/chart.js), [marches.js](../../src/world/marches.js) | — |
+| [practice-network.test.js](../../tests/practice-network.test.js) | 101 | 5 / 0 | [rooms.js](../../src/rooms.js), [party-store.js](../../src/server/party-store.js), [arena.js](../../src/world/arena.js) | — |
+| [practice-steps.js](../../tests/practice-steps.js) | 63 | 3 / 0 | `practiceSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [presence.test.js](../../tests/presence.test.js) | 86 | 6 / 0 | [presence.js](../../src/client/presence.js), [sim.js](../../src/core/sim.js), [stream.js](../../src/net/stream.js) | — |
 | [prism.test.js](../../tests/prism.test.js) | 62 | 4 / 0 | [prism.js](../../src/expeditions/dhoram/prism.js), [actors.js](../../src/render/actors/actors.js), [dhoram-plan.js](../../src/expeditions/dhoram/dhoram-plan.js) | — |
 | [progress-crash.test.js](../../tests/progress-crash.test.js) | 76 | 1 / 0 | [party-store.js](../../src/server/party-store.js) | — |
@@ -1155,7 +1167,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [raid-steps.js](../../tests/raid-steps.js) | 44 | 2 / 0 | `dawn`, `raidSteps` | [behaviour.test.js](../../tests/behaviour.test.js) +1 |
 | [realm-backup.test.js](../../tests/realm-backup.test.js) | 193 | 4 / 0 | [sim.js](../../src/core/sim.js), [citizens.js](../../src/server/citizens.js), [party-store.js](../../src/server/party-store.js) | — |
 | [realm-capacity.mjs](../../tests/realm-capacity.mjs) | 699 | 15 / 0 | [places.js](../../src/world/places.js), [control-channel.js](../../src/net/control-channel.js), [rooms.js](../../src/rooms.js) | — |
-| [realm-client.js](../../tests/realm-client.js) | 69 | 2 / 0 | `enter`, `finishRaid` | [arena-network.test.js](../../tests/arena-network.test.js) +13 |
+| [realm-client.js](../../tests/realm-client.js) | 69 | 2 / 0 | `enter`, `finishRaid` | [arena-network.test.js](../../tests/arena-network.test.js) +14 |
 | [realm-endurance.test.js](../../tests/realm-endurance.test.js) | 420 | 3 / 0 | [sim.js](../../src/core/sim.js), [places.js](../../src/world/places.js) | — |
 | [realm-ladder.mjs](../../tests/realm-ladder.mjs) | 82 | 2 / 0 | `trialIssues`, `runTrials` | [realm-ladder.test.js](../../tests/realm-ladder.test.js) |
 | [realm-ladder.test.js](../../tests/realm-ladder.test.js) | 48 | 3 / 0 | — | — |
@@ -1169,7 +1181,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [reconnect-browser.mjs](../../tests/reconnect-browser.mjs) | 85 | 2 / 0 | [rooms.js](../../src/rooms.js), [static-site.js](../../src/server/static-site.js) | — |
 | [reconnect.test.js](../../tests/reconnect.test.js) | 99 | 2 / 0 | [return-tickets.js](../../src/server/return-tickets.js), [reconnect.js](../../src/net/reconnect.js) | — |
 | [recovery-browser.mjs](../../tests/recovery-browser.mjs) | 118 | 1 / 0 | [rooms.js](../../src/rooms.js) | — |
-| [recovery-drill.test.js](../../tests/recovery-drill.test.js) | 416 | 4 / 0 | [barter.js](../../src/core/barter.js), [reconnect.js](../../src/net/reconnect.js), [party-store.js](../../src/server/party-store.js) | — |
+| [recovery-drill.test.js](../../tests/recovery-drill.test.js) | 417 | 4 / 0 | [barter.js](../../src/core/barter.js), [reconnect.js](../../src/net/reconnect.js), [party-store.js](../../src/server/party-store.js) | — |
 | [recovery.test.js](../../tests/recovery.test.js) | 187 | 4 / 0 | [citizens.js](../../src/server/citizens.js), [characters.js](../../src/server/characters.js), [market.js](../../src/server/market.js) | — |
 | [region-steps.js](../../tests/region-steps.js) | 36 | 4 / 0 | `regionSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [region-stream.test.js](../../tests/region-stream.test.js) | 140 | 5 / 0 | [sim.js](../../src/core/sim.js), [othrys-plan.js](../../src/expeditions/othrys/othrys-plan.js), [eirn-plan.js](../../src/expeditions/eirn/eirn-plan.js) | — |
@@ -1193,7 +1205,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [rig-construction.test.js](../../tests/rig-construction.test.js) | 98 | 6 / 0 | [actors.js](../../src/render/actors/actors.js), [mesh-buffer.js](../../src/render/actors/mesh-buffer.js), [quadruped.js](../../src/render/actors/quadruped.js) | — |
 | [rig-profile.mjs](../../tests/rig-profile.mjs) | 98 | 0 / 0 | — | — |
 | [rig-work-steps.js](../../tests/rig-work-steps.js) | 56 | 2 / 0 | `rigWorkSteps`, `runColdRig` | [behaviour.test.js](../../tests/behaviour.test.js) +1 |
-| [ring-browser.mjs](../../tests/ring-browser.mjs) | 138 | 2 / 0 | [rooms.js](../../src/rooms.js), [static-site.js](../../src/server/static-site.js) | — |
+| [ring-browser.mjs](../../tests/ring-browser.mjs) | 147 | 2 / 0 | [rooms.js](../../src/rooms.js), [static-site.js](../../src/server/static-site.js) | — |
 | [ring-steps.js](../../tests/ring-steps.js) | 170 | 8 / 0 | `ringSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [river-motion.test.js](../../tests/river-motion.test.js) | 90 | 4 / 0 | [actors.js](../../src/render/actors/actors.js), [river-finish.js](../../src/render/actors/river-finish.js), [river-motion.js](../../src/render/motion/river-motion.js) | — |
 | [rooms.test.js](../../tests/rooms.test.js) | 578 | 3 / 0 | [places.js](../../src/world/places.js), [party-store.js](../../src/server/party-store.js), [rooms.js](../../src/rooms.js) | — |

@@ -1,6 +1,8 @@
 {
   "map.roadGate": "Volná krajina · Vesnice a loviště",
   "map.byRoad": "Po silnici {distance} m",
+  "map.practiceArena": "Tréninková aréna · {distance} m",
+  "map.practiceMenu": "Tréninková aréna · Otevřít PvP",
   "map.roadTitle": "Cesty krajinou",
   "map.fields": "Loviště",
   "map.hamlets": "Obchodní vesnice",

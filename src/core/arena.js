@@ -1,4 +1,4 @@
-import { arenaZone, inArena, ring } from '../world/arena.js'
+import { arenaAt, arenaZone, inArena, ring } from '../world/arena.js'
 import { walkable } from '../world/land.js'
 import { LIMIT } from '../world/places.js'
 import { jumpDelay, tickLeap } from './leap.js'
@@ -105,7 +105,7 @@ const available = (w, p) =>
   !(w.war?.phase === 'siege' && w.war.roster.includes(p.id))
 
 function visit(w, p, enter, events, landing) {
-  if (enter ? !inVale(p) : !inArena(p)) return notice(events, p, 'Visit the ring from the open Vale.')
+  if (enter ? !inVale(p) : arenaAt(p) !== ring) return notice(events, p, 'Visit the ring from the open Vale.')
   if (!available(w, p) || dueling(p)) return notice(events, p, 'Finish fighting and land before travelling.')
   if (p.duel) endDuel(w, p, events, 'Challenge withdrawn.')
   const from = position(p)
@@ -126,7 +126,20 @@ function visit(w, p, enter, events, landing) {
   })
 }
 
-function begin(w, p, z) {
+// Allocate matching north/south starts without stacking pairs. The first
+// pair stands on the two inlaid marks. Later pairs share the same range.
+// Fifteen columns and seven rows accommodate all 100 simultaneous pairs.
+const lanes = [0,-8,8,-4,4,-12,12,-2,2,-6,6,-10,10,-14,14]
+function reserveStart(w, court) {
+  const taken = new Set()
+  for (const p of Object.values(w.players))
+    if (dueling(p) && p.duel.court === court) taken.add(p.duel.start)
+  let i = 0
+  while (taken.has(i)) i++
+  return i
+}
+
+function begin(w, p, z, start) {
   const { hp, mp, cd, safe, hurt, combat, frozen, jumpReady, weaveUntil, potionCd, signatureCd } = p
   originals.set(p, {
     ...position(p),
@@ -158,7 +171,12 @@ function begin(w, p, z) {
     potionCd: 0,
     signatureCd: 0,
   })
-  if (p.duel.mode === 'ring') Object.assign(p, { x: ring.x, z, yaw: z > 0 ? Math.PI : 0 })
+  if (p.duel.mode === 'ring') {
+    const site = arenaAt(p)
+    p.duel.start = start
+    const row = [0,-3,3,-2,2,-1,1][Math.floor(start/lanes.length)] ?? 0
+    Object.assign(p, { x: site.x + lanes[start%lanes.length], z: site.z + z + row, yaw: z > 0 ? Math.PI : 0 })
+  }
 }
 
 export function endDuel(w, p, events, message, winner) {
@@ -205,7 +223,8 @@ export function tickDuel(w, p, events, stepStart = w.time) {
     !q.hp ||
     w.won ||
     modeAt(p) !== duel.mode ||
-    modeAt(q) !== duel.mode
+    modeAt(q) !== duel.mode ||
+    (duel.mode === 'ring' && (arenaAt(p) !== arenaAt(q) || arenaAt(p)?.name !== duel.court))
   )
     return endDuel(w, p, events, 'Duel cancelled.')
   if (w.time >= duel.until)
@@ -234,11 +253,13 @@ export function duelAction(w, p, action, events, landing) {
       p === q ||
       q.duel ||
       modeAt(q) !== mode ||
+      (mode === 'ring' && arenaAt(p) !== arenaAt(q)) ||
       distance(p, q) > 15
     )
       return warn('Choose an available mage within 15 m in the Vale or the ring.')
     nextOffer.set(p, w.time + 8)
     const terms = { id: ++w.serial, mode, until: w.time + 30, starts: 0 }
+    if (mode === 'ring') terms.court = arenaAt(p).name
     p.duel = { ...terms, peer: q.id, name: q.name, phase: 'sent' }
     q.duel = { ...terms, peer: p.id, name: p.name, phase: 'received' }
     return notice(
@@ -259,7 +280,8 @@ export function duelAction(w, p, action, events, landing) {
   if (q.duel.phase !== 'sent' || !available(w, p) || !available(w, q) || distance(p, q) > 15)
     return endDuel(w, p, events, 'Mages must be free and within 15 m.')
   w.bolts = w.bolts.filter((b) => b.owner !== p.id && b.owner !== q.id)
-  begin(w, p, 5.5)
-  begin(w, q, -5.5)
+  const start = p.duel.mode === 'ring' ? reserveStart(w, p.duel.court) : undefined
+  begin(w, p, 5.5, start)
+  begin(w, q, -5.5, start)
   for (const mage of [p, q]) notice(events, mage, 'Duel begins in 3 seconds.')
 }

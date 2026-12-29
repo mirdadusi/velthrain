@@ -1,6 +1,8 @@
 {
   "map.roadGate": "Open road · Villages and hunting grounds",
   "map.byRoad": "{distance} m by road",
+  "map.practiceArena": "Practice arena · {distance} m",
+  "map.practiceMenu": "Practice arena · Open PvP",
   "map.roadTitle": "Overland routes",
   "map.fields": "Hunting grounds",
   "map.hamlets": "Trading villages",

@@ -1,6 +1,6 @@
 import { t as tr } from '../i18n/index.js'
 import { rifts, RIFT_RANGE } from '../expeditions/rifts/rifts.js'
-import { marchChart, marchPoints, borderPoints, outerPoints } from './marches.js'
+import { marchChart, marchPoints, borderPoints, outerPoints, practicePoint } from './marches.js'
 import { wardChart, wardPoints, regionGates } from './boroughs.js'
 import { arenaZone, ring as arena } from '../world/arena.js'
 import { finishNow, runSlices } from '../render/slices.js'
@@ -340,6 +340,12 @@ function marker(ctx, x, z, size, kind, done = false, accent) {
     ring(ctx,0,0,.98,fill,.12,ink)
     line(ctx,[[0,-.8],[.49,0],[0,.8],[-.49,0]],.12,ink,true)
     ring(ctx,0,0,.15,ink,.05,ink)
+  } else if (kind === 'practice') {
+    ring(ctx, 0, 0, 1.04, fill, 0.11, ink)
+    for (const sign of [-1, 1]) {
+      line(ctx, [[-0.58 * sign, 0.58], [0.58 * sign, -0.58]], 0.14, ink)
+      line(ctx, [[-0.57 * sign, 0.22], [-0.22 * sign, 0.57]], 0.13, ink)
+    }
   } else if (kind === 'door') {
     ring(ctx, 0, 0, 1.08, fill, 0.1, ink)
     line(
@@ -1275,7 +1281,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
   const places = march ? (
     province ? [...outerPoints(march),...borderPoints(march),{ x:march.cx,z:march.cz,kind:'door',
       accent:'#bfe7d3',name:tr('map.localArea'),label:[0,-1.5],labelSize:0.022 }] :
-    big && !march.island ? marchPoints(march) : [...marchPoints(march),...borderPoints(march),...outerPoints(march)]
+    big && !march.island ? [...marchPoints(march)] : [...marchPoints(march),...borderPoints(march),...outerPoints(march)]
   ) : district ? wardPoints(district) : training ? [] : trip ? trip.places(world,self,big) : deep ? floorPlaces(world, self, big) : falls
     ? waterfallPlaces(shore)
     : c >= 0
@@ -1302,6 +1308,24 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
                   ...cityDoors(),
                   ...waterfallPlaces(shore),
                 ]
+  if (march) {
+    const point = practicePoint(march)
+    if (!big) {
+      // Draw the real boundary even when the player arrow hides the centre.
+      if (Math.hypot(point.x - cx, point.z - cz) <= zoom + point.radius)
+        ring(ctx, X(point), Z(point), point.radius * unit, point.accent + '19', icon * 0.16, point.accent)
+      places.push(point)
+    } else if (province) places.push(point)
+    else {
+      // At central-road scale the west gate and arena centres are less than
+      // two icons apart. Keep the true location and lead to the badge below.
+      const x = X(point), y = Z(point)
+      const callout = { x, y: y + 1.4 * icon }
+      ring(ctx, x, y, point.radius * unit, point.accent + '33', icon * 0.08, point.accent)
+      line(ctx, [[x, y], [callout.x, callout.y]], icon * 0.1, point.accent)
+      places.push({ ...point, callout })
+    }
+  }
   if (city || trip || (!hall && !big)) {
     for (const d of regionGates(self, city ? town : -1)) {
       const pin = { ...d, kind: 'door', accent: d.color, label: [0, 1.7] }
@@ -1351,7 +1375,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
       places.push({...site,kind:'rift',accent:live?.phase==='cooldown'?'#998f82':site.color,label:[[3,-2],[-1,2.1],[-1,-1.7]][j]})
     }
   }
-  const occupied = atlas ? places.map((a) => [X(a), Z(a), icon * 0.84, icon * 0.86]) : []
+  const occupied = atlas ? places.map((a) => [a.callout?.x ?? X(a), a.callout?.y ?? Z(a), icon * 0.84, icon * 0.86]) : []
   const openPost = province ? canvas.dataset?.post : null
   const rim = []
   places.forEach((place) => {
@@ -1429,7 +1453,7 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
         side * (place.labelSize ?? (trip ? 0.022 : atlas ? 0.019 : vault ? 0.022 : city ? 0.028 : 0.026)),
         done,
         accent,
-        side * (place.callout ? 0.26 : atlas ? 0.18 : vault ? 0.179 : city ? 0.334 : 0.305),
+        side * (place.callout && !march ? 0.26 : atlas ? 0.18 : vault ? 0.179 : city ? 0.334 : 0.305),
       )
       if (place.banner)
         caption(ctx, px, py - icon * 1.75, place.banner, side * 0.021, false, '#f8eaca', side * 0.24)

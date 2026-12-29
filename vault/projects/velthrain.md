@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**[World encounters and practice · 0.42.0 local](../evidence/world-0420.md)** links the [test strategy](../guide/world-testing.md), [monster survey](../evidence/monster-coverage.md), [boss calendar](../evidence/boss-coverage.md), [DD-091](../requirements/DD-091-practice.md), [arena catalogue](../design/practice-arenas.md) and [closed-test record](../../mobile/play/closed-test-feedback.md).
+
 **[Mainland scale · 0.41.0](../requirements/DD-090-scale.md)** connects [the area calculation, village circuits and save migration](../design/mainland-scale.md), [regional measurements](../design/marches.md#regional-survey) and [local verification and hosted update](../evidence/mainland-0410.md#hosted-update).
 
 **[The Living Continents · 0.40.0](../requirements/DD-089-continents.md)** links the [route table and authority rules](../design/living-continents.md), [atlas](../design/world-atlas.md), [multiplayer guide](../guide/network.md#cross-a-mainland-border), [save migration](../../tests/march-migration.test.js) and [local verification](../evidence/living-0400.md).

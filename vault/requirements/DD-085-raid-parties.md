@@ -12,6 +12,8 @@ On the public realm, three living mages must strike the same boss within twelve 
 
 Each World Hunt can return every third world day at its usual hour. Other repeatable victories extend their cooldowns in the public realm. Preserve current deadlines in saved games. Solo and invitation campaigns keep their existing fight and return rules.
 
+When a World Hunt boss dies, immediately dismiss that encounter's surviving guards and hostile shots. Dismissal grants no loot or credit. Preserve living guards and wounds across reloads while their boss is alive. Never clear another active hunt.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -36,4 +38,4 @@ Scenario: An arrival consumes a three day slot
 
 ## Verification
 
-[Scenario steps](../../tests/raid-steps.js) · [Group and cooldown tests](../../tests/raid-party.test.js) · [Dungeon runs](../../tests/depths.test.js)
+[Scenario steps](../../tests/raid-steps.js) · [Group and cooldown tests](../../tests/raid-party.test.js) · [Dungeon runs](../../tests/depths.test.js) · [Guard ownership](../../tests/hunt-guards.test.js) · [World distribution](../evidence/boss-coverage.md)

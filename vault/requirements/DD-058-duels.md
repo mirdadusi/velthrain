@@ -26,6 +26,8 @@ Scenario: Field victory
 
 ## Decisions
 
+[DD-091](DD-091-practice.md) extends practice to the ten marches. Keep the original Cinder map and return control usable. Concurrent pairs start at distinct positions and cannot strike one another. See the [outdoor design](../design/practice-arenas.md).
+
 [Implementation guide](../guide/cinder-ring.md)
 
 ## Implementation

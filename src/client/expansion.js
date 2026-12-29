@@ -1,3 +1,4 @@
+import { arenaAt, arenaZone, ring } from '../world/arena.js'
 import { marchAt } from '../world/marches.js'
 import { roadSign, marchVillage, marchShop } from '../world/march-gates.js'
 import { marchRoutes } from './marches.js'
@@ -104,6 +105,8 @@ function locationPrompt(p, w) {
   return null
 }
 export function objective(w, p) {
+  const practice = arenaAt(p)
+  if (practice) return [practice.name,tr('ring.practiceDuels')]
   const march = marchAt(p.x, p.z)
   if (march) {
     const v = marchVillage(p.x, p.z, 42)
@@ -309,7 +312,9 @@ export function atlas(p, w, province = false) {
   const i = interiorAt(p.x, p.z)
   const district = districtAtX(p.x)
   const march = marchAt(p.x, p.z)
-  const routes = march ? marchRoutes(p, march, province) : district ? wardRoutes(p, district) :
+  const routes = arenaZone(p.x)
+    ? `<h3>${ring.name}</h3><p>${tr('ring.practiseFor90SecondsBothMages')}</p><button class="framed" data-do="arena">${tr('ring.practiceDuels')}</button>`
+    : march ? marchRoutes(p, march, province) : district ? wardRoutes(p, district) :
     i === -1
       ? `${gateRoutes(p)}${stairChoices(w, p)}<div class="voyages">${voyageCards(p, atWaystone(p))}</div><h3>${atWaystone(p) ? tr('world.waystones') : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
           const tag =

@@ -7,7 +7,7 @@ import {
 import { bossReturn, raidHit } from './raid-party.js'
 import { expireGroundDrops, placeGroundDrop } from './ground-loot.js'
 import { mageNeighborhood, stationaryTargets } from './battle-grid.js'
-import { arenaZone } from '../world/arena.js'
+import { arenaZone, inArena } from '../world/arena.js'
 import { canTarget, guardRevival, killedBy, openDefeat, rivalId, sheltered, trackAttack } from './open-combat.js'
 import {
   counterPower, dueling, duelAction, endDuel, endedThisStep, frostWard, parryBolt,
@@ -90,6 +90,10 @@ import {
   rankEnemy,
   ranks,
   advanceHunts,
+  huntGuardKind,
+  dismissHunt,
+  restoreHuntGuards,
+  validHuntActor,
   restoreHunts,
   huntLanding,
   worldDay,
@@ -1032,6 +1036,7 @@ function defeat(w, e, events) {
     return
   }
   if (e.hunt != null) {
+    dismissHunt(w, e)
     for (const p of players) if (dist(p, e) <= 25) award(w, p, e, events)
     events.push(event('hunted', e, { name: e.name, hunt: e.hunt }))
     return
@@ -1156,7 +1161,7 @@ function damage(w, a, power, events, source, rival) {
     for (const sign of [-1, 1]) {
       const kind =
         a.hunt != null
-          ? ['wraith', 'archer', 'knight'][a.hunt]
+          ? huntGuardKind(a.hunt)
           : a.dungeon === 0
             ? 'archer'
             : a.dungeon === 1
@@ -1170,6 +1175,7 @@ function damage(w, a, power, events, source, rival) {
         CAVES[a.cave]?.level ?? vaults[a.vault]?.level ?? 5,
       )
       guard.reinforcement = true
+      if (a.hunt != null) guard.huntOwner = a.id
       fieldHealth(guard)
       if (a.vault != null) guard.vault = a.vault
       if (a.cave != null) guard.cave = a.cave
@@ -1269,6 +1275,7 @@ function shoot(w, a, kind, dir, speed, range, power, hue = 0, style = 0, rival) 
     ...(dueling(a) ? { duel: a.duel.id } : sheltered(w, a) ? { practice: true } : {}),
     ...(rival ? { rival } : {}),
     ...(a.rift != null ? { rift: a.rift } : {}),
+    ...(a.huntOwner ? { huntOwner: a.huntOwner } : {}),
     vx: dir.x * speed,
     vz: dir.z * speed,
     life: range / speed,
@@ -1303,6 +1310,14 @@ function blast(w, p, type, target, radius, power, events, hue, style = 0, rival)
     }
     damage(w, e, power, events, p, rival)
   }
+}
+
+// Check each move immediately, even when the last player to act leaves
+// by Blink. The projectile pass must see the match's restored state.
+function cancelIfOutsideCourt(w, p, events) {
+  if (p.duel?.mode !== 'ring' || inArena(p)) return false
+  endDuel(w, p, events, 'Duel cancelled.')
+  return true
 }
 
 const aimRange = Math.max(...SPELLS.map((s) => s.range))
@@ -1370,6 +1385,7 @@ function cast(w, p, input, events, byAim, castAt) {
     }
     p.safe = Math.max(p.safe, 0.5)
     events.push(event('blink', p, from))
+    cancelIfOutsideCourt(w, p, events)
   }
   if (i === 4)
     blast(
@@ -1761,6 +1777,8 @@ function tickPlayer(w, p, input, dt, events, first, byAim) {
   // A wind crossing keeps cooldowns running and owns motion until landing.
   if (p.gust) return advanceFlight(p, dt, events)
   advanceWalking(p, input, dt, w.time)
+  // Stop a combined move and cast from firing a practice shot outside.
+  if (cancelIfOutsideCourt(w, p, events)) return
   const practice = dueling(p)
   // Both the cast and the first swept projectile segment begin at the
   // start of this substep. advanceTime has already moved w.time to its end.
@@ -2140,10 +2158,10 @@ export function step(w, inputs = {}, dt = 1 / 60, phase) {
       }
       const shots = w.bolts
       const survivors = shots.filter((b) => !w.won && tickBolt(w, b, delta, events, pass))
-      // A late hit can end a duel and cancel shots already kept by filter().
+      // A late hit can end a duel or a hunt and cancel shots already kept by filter().
       w.bolts = shots === w.bolts
         ? survivors
-        : survivors.filter((b) => b.duel == null || w.players[b.owner]?.duel?.id === b.duel)
+        : survivors.filter((b) => b.life > 0 && (b.duel == null || w.players[b.owner]?.duel?.id === b.duel))
     }
     phase?.('projectilesMs')
     w.enemies = w.enemies.filter(alive)
@@ -2294,7 +2312,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
         position(e.home) &&
         (!e.patrol || position(e.patrol)) &&
         Object.hasOwn(BESTIARY, e.kind) &&
-        (e.hunt == null || (e.kind === 'warden' && Number.isInteger(e.hunt) && hunts[e.hunt])) &&
+        validHuntActor(e) &&
         (e.reinforcement == null || typeof e.reinforcement === 'boolean') &&
         (e.rank == null || (Number.isInteger(e.rank) && ranks[e.rank])) &&
         (e.vault == null || (Number.isInteger(e.vault) && vaults[e.vault]?.room === interiorAt(e.x, e.z))) &&
@@ -2390,6 +2408,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
     e.home = openSpot(e.home.x, e.home.z)
     if (e.patrol) e.patrol = openSpot(e.patrol.x, e.patrol.z)
   }
+  restoreHuntGuards(restored)
   for (const d of restored.drops) Object.assign(d, openSpot(d.x, d.z))
   // A host must validate every dormant owner before filtering on entry.
   if (!party) {

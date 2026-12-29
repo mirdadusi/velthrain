@@ -133,3 +133,9 @@ Before rollout, compare an ordinary walk and a four-region junction on a physica
 [DD-090](requirements/DD-090-scale.md) sets the mainland footprint at 237.12 km². The [design](design/mainland-scale.md) preserves the central roads, adds 64 trading villages and 192 hunting grounds and keeps terrain work close to the camera. The [local results](evidence/mainland-0410.md) include a 20.215 km coast-to-coast walk and save recovery.
 
 The [hosted test](evidence/mainland-0410.md#hosted-update) opened on 29 December 2026. During this round, compare an extended circuit, a four-region junction and a ferry arrival on a Redmi Pad SE and an iPad. Check frame times and memory at the start and again after returning along the same route. Keep the existing public player cap.
+
+### 0.42.0 · World encounters and practice · local
+
+[DD-091](requirements/DD-091-practice.md) adds a walkable practice court per land. The [three investigations](guide/world-testing.md) cover ordinary spawns, boss distribution and duel isolation. See the [combined results](evidence/world-0420.md) before arranging a physical retest. Check a wounded pack at its pursuit boundary, a second hunt after victory and two simultaneous pairs entering or leaving a circle. Verify save recovery with the earlier hosted build kept available. This step leaves the live game, player limit and Play track unchanged.
+
+For the next balance trial compare travel to marked hunting forks with travel on safe roads, time between eligible public encounters and the number of nearby contributors by level. Investigate rotating regional hunts and rear tomb bosses as separate proposals. Avoid inferring demand or victory rates from staged fights.

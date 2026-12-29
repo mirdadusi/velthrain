@@ -1,5 +1,5 @@
 import { t as tr } from '../i18n/index.js'
-import { inArena } from '../world/arena.js'
+import { arenaAt, inArena, localCourt, ring as cinder } from '../world/arena.js'
 import { canTarget, sheltered } from '../core/open-combat.js'
 import { isFighter } from '../core/siege.js'
 import { clearShot } from '../world/land.js'
@@ -8,7 +8,7 @@ import { esc } from './expansion.js'
 const seconds = (until, w) => Math.max(0, Math.ceil(until - w.time)) + 's'
 const nearby = (w, p) =>
   Object.values(w.players).filter(
-    (q) => p.id !== q.id && q.hp > 0 && Math.hypot(p.x - q.x, p.z - q.z) <= 15 && inArena(p) === inArena(q),
+    (q) => p.id !== q.id && q.hp > 0 && Math.hypot(p.x - q.x, p.z - q.z) <= 15 && arenaAt(p) === arenaAt(q),
   )
 const eligible = (p) => Math.max(Math.abs(p.x), Math.abs(p.z)) <= LIMIT
 const allowed = (w, p, q, blocked) => canTarget(w, p, q) && !blocked?.(q.id)
@@ -59,7 +59,8 @@ export function duelObjective(w, p) {
         : `${tr('ring.duel')} `
     return [title + d.name, d.phase === 'received' ? `${tr('ring.respond')} ` + seconds(d.until, w) : count]
   }
-  if (inArena(p)) return ['The Cinder Ring', tr('ring.duelsReturn')]
+  const site = arenaAt(p)
+  if (site) return [site.name, tr(site === cinder ? 'ring.duelsReturn' : 'ring.practiceDuels')]
   if (p.markUntil > w.time)
     return [`${tr('ring.cinderMark')} ` + seconds(p.markUntil, w), tr('ring.25Damage')]
 }
@@ -68,7 +69,8 @@ export function duelKey(w, p, rival, blocked) {
     p.duel?.id,
     p.duel?.phase,
     p.markUntil > w.time,
-    inArena(p),
+    arenaAt(p)?.name,
+    localCourt(p)?.name,
     eligible(p),
     rival,
     sheltered(w, p),
@@ -76,7 +78,7 @@ export function duelKey(w, p, rival, blocked) {
   ].join('/')
 }
 export function duelPanel(w, p, online, cmd, lore, rival, blocked) {
-  const ring = inArena(p),
+  const ring = arenaAt(p), court = localCourt(p),
     d = p.duel
   const terms = ring ? tr('ring.practiseFor90SecondsBothMages') : tr('ring.aFieldVictoryMarksTheWinner')
   const mark =
@@ -108,7 +110,11 @@ export function duelPanel(w, p, online, cmd, lore, rival, blocked) {
           cmd('duel:decline:' + d.id, tr('ring.decline'))) + open
     )
   }
-  const visit = ring
+  const visit = court
+    ? ring
+      ? lore(tr('ring.walkOut'))
+      : cmd('guide:practice', tr('ring.walkToCourt', { name: court.name }), 'framed')
+    : ring
     ? cmd('duel:leave', tr('ring.returnToTheVale'), 'framed')
     : eligible(p)
     ? cmd('duel:enter', tr('ring.enterTheCinderRing'), 'primary')

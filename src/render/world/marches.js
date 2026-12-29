@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { frontiers, marchAt, marches, marchFeatures, marchHeight, marchPlan, monumentX } from '../../world/marches.js'
+import { practiceSite } from '../../world/practice-sites.js'
+import { practiceInlay } from './practice-art.js'
 import { riverCutter } from '../../expeditions/eirn/eirn-vessels.js'
 import { market, palettes, roofline } from './boroughs.js'
 import { plants } from './wilds.js'
@@ -19,7 +21,7 @@ const indexFor = (i,j) => i%width + (j%width)*width
 
 // One layer per recyclable slot. Paint just the loaded square, including a
 // one-texel guard band so bilinear filtering agrees along shared tile edges.
-function roadBed(b, plan, room) {
+function roadBed(b, plan, room, court) {
   const values = new Uint8Array(layerSize*width*width)
   const map = b.own(new T.DataArrayTexture(values,pixels,pixels,width*width))
   map.format = T.RedFormat
@@ -40,6 +42,10 @@ function roadBed(b, plan, room) {
   for (const p of [...plan.camps,...plan.hunts]) line(p,p,11,155)
   for (const p of plan.gates) line(p,p,16,255)
   for (const p of [...plan.villages,...plan.outposts]) line(p,p,24,255)
+
+  // The court is a permanent extension of the road mask. This also
+  // excludes grass when a tile is recycled on the return journey.
+  line(court,court,court.radius+2,255)
 
   function draw(layer,x0,z0) {
     const base = layer*layerSize
@@ -677,7 +683,8 @@ export function* marchArt(make, room, surface, sky, origin) {
   const palette = palettes[room.index]
   const [, stone,, grass, ridge] = palette
   const frost = climates[room.index][3]/255
-  const bed = roadBed(b, plan, room)
+  const court = practiceSite(room)
+  const bed = roadBed(b, plan, room, court)
   const ground = fieldMaterial(b, surface, grass, bed, room)
   const tiles = yield* terrain(b, room, ground, bed, origin)
   yield* escarpment(b, room, ridge)
@@ -690,6 +697,8 @@ export function* marchArt(make, room, surface, sky, origin) {
     gateMonument(b, gate.x, stone, room.tint)
     yield
   }
+  practiceInlay(b, court)
+  yield
   for (const [j, lot] of plan.buildings.entries()) {
     roofline(b, lot, palette, room.tint, j)
     const stop = plan.villages.findIndex(v => Math.abs(v.x - lot.x) === 34 && Math.abs(v.z - lot.z) < 64)

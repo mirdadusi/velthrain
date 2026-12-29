@@ -1,3 +1,4 @@
+import { practiceSteps } from './practice-steps.js'
 import { scaleSteps } from './scale-steps.js'
 import { continentSteps } from "./continent-steps.js"
 import { marchSteps } from './march-steps.js'
@@ -79,6 +80,7 @@ const steps = {
   ...inspectionSteps,
   ...marchSteps,
   ...continentSteps,
+  ...practiceSteps,
   ...scaleSteps,
   ...districtSteps,
   ...huntingSteps,

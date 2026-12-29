@@ -40,6 +40,12 @@ All intervals are simulation time. Existing deadlines keep their original values
 
 The first Ashwing and Mire Queen slots remain day 1 at 08:00 and 16:00. Nightglass starts day 2 at midnight. In the public world the next eligible slots are days 4, 4 and 5. A surviving boss consumes the next slot. A long clock jump cannot create a duplicate. The [journal](../../src/client/chronicle.js) and spawn loop use the same calendar. A new rift cooldown records the seal time so the [arch animation](../../src/expeditions/rifts/rift-art.js) starts immediately. Old records fall back to their original one-minute duration.
 
+## World Hunt guards
+
+[World Hunts](../../src/core/almanac.js) assign each reinforcement and its arrows the serial of the boss that summoned it. At victory [damage resolution](../../src/core/sim.js) makes surviving guards inert and expires their hostile shots before another impact. Only actual kills grant rewards. A second hunt uses a different owner. Reload keeps a wounded pair with its surviving owner and rejects orphaned units. For older saves infer the stock pair from its kind, level, home, other encounter flags and spawn order. A legacy arrow with neither a tag nor a remaining shooter expires normally.
+
+See the [calendar and room inventory](../evidence/boss-coverage.md) and [ownership regressions](../../tests/hunt-guards.test.js).
+
 ## Verification
 
 Run the [scenarios](../../tests/raid-steps.js), [same-level party and boundary checks](../../tests/raid-party.test.js), [dungeon journeys](../../tests/depths.test.js) and [rift socket recovery](../../tests/rifts.test.js). The nine expedition network tests use three local accounts per host. Two earn quest progression and operate the puzzle. A third casts through the same protocol. A combined run on 28 December 2026 passed 68 tests, including the nine expedition socket tours, the level 1–100 spawn audit, party combat, the calendar, both Vale dungeon journeys and rift recovery. Each of the three hunts fell to three mages at the advertised level using ordinary equipment. The two executable scenarios failed before implementation and passed afterwards. The [client fixture](../../tests/realm-client.js) follows server cue changes and repeats controls if more than one opening is necessary. A public playtest with human coordination and physical devices still needs separate evidence.
