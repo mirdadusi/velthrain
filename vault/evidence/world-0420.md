@@ -60,6 +60,14 @@ The first loopback request preceded readiness. Its retry passed. All 623 hosted 
 
 On the public URL, isolated Chromium and WebKit profiles using the Android and iOS 0.32.0 identifiers loaded `RQRh9Fzy`. Each completed the 60 m guided walk, checked the map and opened the practice panel in a disposable solo campaign. The profiles allowed only GET requests to the game and blocked WebSockets. These are browser results. Human reports and physical devices remain separate checks.
 
+### Safari sign-in update
+
+On 29 December 2026 at 19:32:06 UTC, the hosted game switched to [ed4e6ed](https://github.com/mirdadusi/velthrain/commit/ed4e6ed4af1d92ae98e060b2d1ce326f5979bb0b), still **0.42.0**, with web revision `CX4dgVQQ`. The [sign-in checks](cinder-ring.md#sign-in-form-checks--29-december-2026) cover the change and local rollback. The 1,698 game tests, 21 Relax tests and 10 hosting checks passed locally. The deployment used the existing allowance. GitHub reported no Actions runs for the push. The mobile packages, service definition, routing and Relax menu stayed unchanged.
+
+The first preflight stopped before the switch when the dashboard command returned no output through the current release symlink. Resolve the physical release directory before invoking the dashboard. The retry checked the same build and found an idle realm. The protected one-world backup verified, and the previous release was retained. All 624 deployed files matched the local hashes. The web bundle digest was `8cad48a86d4ccca0780bee1338e002dd774587a068da43f90bdb5556a94dc1bb`.
+
+The HTTPS index, entry module, worker and both language bundles matched. Fresh WebKit (Czech) and Chromium (English) profiles switched from registration to sign-in and reloaded with a synthetic remembered name. Only one current-password field was present. No credentials were submitted. Safari's native password suggestion requires a device check. Three successive five-second samples showed a ready realm, 200 places, 99–100% simulation speed and zero failed writes or automatic restarts. These were idle checks.
+
 ## Android 4200
 
 The hosted update originally reached build 3200 through its shared URL. Its Android version stayed at 0.32.0. Two failing examples in [DD-069](../requirements/DD-069-return-client.md) and [the client tests](../../tests/client-build.test.js) demonstrated the source mismatch. The [version helper](../../mobile/android/version.mjs) now sets the manifest and WebView agent from the package version and rejects version regressions. The existing iOS source still identifies build 3200.
