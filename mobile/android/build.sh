@@ -9,6 +9,7 @@ if [[ $# -gt 1 || ( "$mode" != --apk && "$mode" != --bundle ) ]]; then
     exit 2
 fi
 out="${DD_BUILD_DIR:-$mobile/../mobile-builds}"
+node version.mjs
 node ../../tools/housekeeping.mjs --build
 node ../../tools/notices.mjs --check
 mkdir -p "$out"

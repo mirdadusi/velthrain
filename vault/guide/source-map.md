@@ -11,7 +11,7 @@ status: active
 
 Generated with `npm run guide:write`. Run `npm run guide:check` after moving a file or changing an export.
 
-936 source, configuration and test files. The 494 files in src contain 107535 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
+937 source, configuration and test files. The 494 files in src contain 107535 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
 
 ## Where to start
 
@@ -43,7 +43,7 @@ Start the browser with index.html, serve it through server.js, then inspect buil
 | [Play Velthrain.command](../../Play%20Velthrain.command) | 5 | 0 / 0 | — | — |
 | [compose.yaml](../../compose.yaml) | 21 | 0 / 0 | — | — |
 | [index.html](../../index.html) | 136 | 0 / 0 | — | — |
-| [package.json](../../package.json) | 60 | 0 / 4 | — | [client-build.test.js](../../tests/client-build.test.js) +1 |
+| [package.json](../../package.json) | 60 | 0 / 5 | — | [client-build.test.js](../../tests/client-build.test.js) +1 |
 | [server.js](../../server.js) | 186 | 7 / 0 | — | — |
 | [vite.config.js](../../vite.config.js) | 68 | 0 / 0 | `default` | — |
 
@@ -58,9 +58,10 @@ Android WebView, device options, metadata, packaging and verification.
 | [AndroidManifest.xml](../../mobile/android/AndroidManifest.xml) | 20 | 0 / 0 | — | — |
 | [DeviceSettings.java](../../mobile/android/DeviceSettings.java) | 143 | 0 / 0 | — | — |
 | [GameActivity.java](../../mobile/android/GameActivity.java) | 461 | 0 / 0 | — | — |
-| [build.sh](../../mobile/android/build.sh) | 93 | 0 / 0 | — | — |
+| [build.sh](../../mobile/android/build.sh) | 94 | 0 / 0 | — | — |
 | [theme.xml](../../mobile/android/theme.xml) | 12 | 0 / 0 | — | — |
-| [verify.py](../../mobile/android/verify.py) | 70 | 0 / 0 | — | — |
+| [verify.py](../../mobile/android/verify.py) | 73 | 0 / 0 | — | — |
+| [version.mjs](../../mobile/android/version.mjs) | 45 | 1 / 0 | `playVersion`, `prepare` | [client-build.test.js](../../tests/client-build.test.js) |
 
 <a id="group-3"></a>
 
@@ -955,7 +956,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [city-party.mjs](../../tests/city-party.mjs) | 96 | 5 / 0 | [rooms.js](../../src/rooms.js), [houses.js](../../src/world/houses.js), [places.js](../../src/world/places.js) | — |
 | [clan-save.test.js](../../tests/clan-save.test.js) | 80 | 1 / 0 | [party-store.js](../../src/server/party-store.js) | — |
 | [client-archives.test.js](../../tests/client-archives.test.js) | 54 | 0 / 0 | — | — |
-| [client-build.test.js](../../tests/client-build.test.js) | 58 | 2 / 0 | [mobile-runtime.js](../../src/client/mobile-runtime.js) | — |
+| [client-build.test.js](../../tests/client-build.test.js) | 78 | 3 / 0 | [mobile-runtime.js](../../src/client/mobile-runtime.js) | — |
 | [codex-browser.mjs](../../tests/codex-browser.mjs) | 106 | 1 / 0 | [field-codex.js](../../src/client/codex/field-codex.js) | — |
 | [codex.test.js](../../tests/codex.test.js) | 26 | 2 / 0 | [field-codex.js](../../src/client/codex/field-codex.js), [sim.js](../../src/core/sim.js) | — |
 | [combat-index.test.js](../../tests/combat-index.test.js) | 178 | 4 / 0 | [battle-grid.js](../../src/core/battle-grid.js), [sim.js](../../src/core/sim.js), [places.js](../../src/world/places.js) | — |
@@ -1195,7 +1196,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [responsiveness.test.js](../../tests/responsiveness.test.js) | 356 | 9 / 0 | [mobile-runtime.js](../../src/client/mobile-runtime.js), [control-channel.js](../../src/net/control-channel.js), [realm-input.js](../../src/server/realm-input.js) | — |
 | [restore-steps.js](../../tests/restore-steps.js) | 50 | 3 / 0 | `restoreSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [return-browser.mjs](../../tests/return-browser.mjs) | 123 | 0 / 0 | — | — |
-| [return-steps.js](../../tests/return-steps.js) | 175 | 14 / 0 | `returnSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
+| [return-steps.js](../../tests/return-steps.js) | 189 | 14 / 0 | `returnSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [rewards-integration.test.js](../../tests/rewards-integration.test.js) | 175 | 5 / 0 | [sim.js](../../src/core/sim.js), [places.js](../../src/world/places.js), [almanac.js](../../src/core/almanac.js) | — |
 | [rewards.test.js](../../tests/rewards.test.js) | 185 | 1 / 0 | [rewards.js](../../src/core/rewards.js) | — |
 | [rift-sound.test.js](../../tests/rift-sound.test.js) | 106 | 2 / 0 | [rift-sound.js](../../src/audio/rift-sound.js), [rifts.js](../../src/expeditions/rifts/rifts.js) | — |

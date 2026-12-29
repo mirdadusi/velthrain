@@ -59,3 +59,13 @@ The [browser rollout check](../../tests/release-browser.mjs) accepted the previo
 The first loopback request preceded readiness. Its retry passed. All 623 hosted files matched by SHA-256, including 100 web assets, 502 source files, 19 WebSocket dependency files and two server entry files. The deployed web digest was `9115f929f4ccee25f068356c7815072c8b05063614a42cebfec364a5bfe3308c`. The HTTPS index, entry module and worker matched the local files byte for byte. Three five-second samples showed 100% simulation speed with no warnings, failures or automatic restarts. The realm was empty with 200 seats.
 
 On the public URL, isolated Chromium and WebKit profiles using the Android and iOS 0.32.0 identifiers loaded `RQRh9Fzy`. Each completed the 60 m guided walk, checked the map and opened the practice panel in a disposable solo campaign. The profiles allowed only GET requests to the game and blocked WebSockets. These are browser results. Human reports and physical devices remain separate checks.
+
+## Android 4200
+
+The hosted update originally reached build 3200 through its shared URL. Its Android version stayed at 0.32.0. Two failing examples in [DD-069](../requirements/DD-069-return-client.md) and [the client tests](../../tests/client-build.test.js) demonstrated the source mismatch. The [version helper](../../mobile/android/version.mjs) now sets the manifest and WebView agent from the package version and rejects version regressions. The existing iOS source still identifies build 3200.
+
+On 29 December 2026 JDK 17 and verified bundletool 1.18.3 built and checked a signed Android 0.42.0 bundle with code 4200. Its upload certificate matched 3200. The decoded manifests matched after removing just the two version fields. The application ID, SDK range, permissions and endpoint remain the same. The signed bundle SHA-256 is `d512b14e5fbac24846c49a7104ee72113f06050e1427d12de62959985ddd8020`. It is intentionally excluded from Git.
+
+The [local mixed-client check](../../mobile/checks/cross-platform.mjs) exercised Chromium with the Android 0.42.0 agent and WebKit with iOS 0.32.0. Both reported game 0.42.0, shared a realm, exchanged chat and took a quest. One mage resumed on the other engine. This checks the browser game and version display. A Play-delivered in-place upgrade still needs a device retest. See the [Play instructions](../../mobile/play/README.md#update-existing-closed-testers).
+
+With the Android update included, all 1,697 automated tests passed, including 281 Vaultbench examples. The source guide verified 937 entries. The web bundle digest remained unchanged.

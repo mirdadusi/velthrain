@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { Group } from 'three'
 import { advanceTime, createWorld, join, step } from '../src/core/sim.js'
 import { placeGroundDrop } from '../src/core/ground-loot.js'
@@ -157,6 +158,19 @@ export const returnSteps = {
   },
   'the current game and the 0.31.0 shell are identified separately'(c) {
     assert.deepEqual(c.build, { game: pkg.version, shell: 'iOS 0.31.0' })
+  },
+  'the Android candidate and an installed build 3200'(c) {
+    const source = readFileSync('mobile/android/GameActivity.java', 'utf8')
+    c.android = [source.match(/VelthrainAndroid\/[\d.]+/)[0], 'VelthrainAndroid/0.32.0']
+  },
+  'each opens the same hosted game'(c) {
+    c.reports = c.android.map(clientBuild)
+  },
+  'only the candidate reports the current Android release and the old client keeps its real version'(c) {
+    assert.deepEqual(c.reports, [
+      { game: pkg.version, shell: 'Android ' + pkg.version },
+      { game: pkg.version, shell: 'Android 0.32.0' },
+    ])
   },
   'a returning mage carrying a passage scroll during combat'(c) {
     c.world = createWorld()

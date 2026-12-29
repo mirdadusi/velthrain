@@ -25,6 +25,10 @@ For a performance issue, start with [a frame](guide/frame-time.md). Reproduce on
 
 For a worked graphics example, follow [DD-035](requirements/DD-035-moving-sky.md) through [the light calculation](design/moving-sky.md), [its executable steps](../tests/heavens-steps.js) and [the GPU comparison](../tests/sky-light-browser.mjs). For an example of a proposed world with working practice controls, use [DD-034](requirements/DD-034-sky-trials.md) and [The Moving Heavens](design/moving-heavens.md).
 
+## Android version alignment
+
+When changing the game version, run `node mobile/android/version.mjs --write` and check the Android manifest and WebView identity into the same revision. Run `node mobile/android/version.mjs` before building. Keep old installed versions visible in diagnostics. Record the [Play release](../mobile/play/README.md) separately from the web release, including the track, code and review state.
+
 ## Zero additional cost
 
 Run development and tests on existing equipment. Never add a paid service, a metered overage or a trial with automatic billing. Use an existing host only when its allowance covers compute, storage and transfer for the planned operation. Otherwise run the [local workload](capacity.md#local-endurance) and record what remains unverified.

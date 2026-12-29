@@ -1,6 +1,6 @@
 # Velthrain device settings
 
-In the 0.32.0 (3200) Android and iOS apps, open **Device settings & haptics** from the game menu. Choose **Low**, **Balanced**, **High** or **Ultra** graphics, set game volume and switch combat haptics on or off. Tap **Apply** to save on this device. **Cancel** discards edits. The defaults are Balanced, 45% and haptics on. Feedback depends on device support and system settings.
+In the Android 0.42.0 and iOS 0.32.0 clients, open **Device settings & haptics** from the game menu. The earlier Android 0.32.0 client has the same controls. Choose **Low**, **Balanced**, **High** or **Ultra** graphics, set game volume and switch combat haptics on or off. Tap **Apply** to save on this device. **Cancel** discards edits. The defaults are Balanced, 45% and haptics on. Feedback depends on device support and system settings.
 
 The loading screen shows web page progress. **Reconnect** retries failed loads. The [live game](https://relax.inspaired.tech/velthrain/) must also serve the matching web code for the native menu and feedback to work.
 

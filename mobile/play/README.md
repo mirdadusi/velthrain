@@ -1,16 +1,20 @@
 # Velthrain · Google Play preparation
 
-**Android 0.32.0 (3200)** loads the shared web game. No upload key, Play Console app, testing track or release is created by the build. The developer account owner handles identity and device verification directly with Google.
+**Android 0.42.0 (4200)** loads the shared web game. Building and signing run locally. Neither operation changes a Play track or enrolls anyone.
 
 ## Update existing closed testers
 
-The [hosted game 0.37.4](../../vault/evidence/delivery-0374.md) runs in the existing Android launcher. Keep the installation, app data and test enrollment. No Play upload is part of this web update.
+The [hosted game 0.42.0](../../vault/evidence/world-0420.md#hosted-update) runs in existing launchers. Keep the same app, account, installation, saved data and closed Alpha enrollment.
 
-1. Fully close Velthrain and reopen it online. Look for revision `CAfkr7K0`. In **Settings** verify the game version, web revision and installed client separately. A device with build 3200 should show **Game 0.37.4** and **Client Android 0.32.0**. Build 3100 reports **Client Android 0.31.0**.
+1. Fully close Velthrain and reopen it online. In Settings check **Game 0.42.0** and web revision `RQRh9Fzy`. Build 3200 reports **Client Android 0.32.0**. Build 4200 reports **Client Android 0.42.0**.
 2. Open a saved mage, check the touch layout, rotate the device, switch apps and return to the same session. Record the outcome and both versions in the [feedback log](closed-test-feedback.md). Leave out account details.
 3. For an older launcher, first check which release is available to the enrolled account. Open the [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) and choose **Update** if offered. If the device is enrolled in another track, check [Google's track and version rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) before changing any enrollment.
 
-For a **future native change**, check the latest used code in [Play Console](https://play.google.com/console/). The [submission record](closed-test-feedback.md) already lists build 3200 after 3100. Choose a new unused higher version code and keep the existing app ID, upload key, Alpha track, countries and enrolled testers. Verify the signed bundle, current store materials, privacy disclosures and device results before submitting a release.
+For each Android release, run `node mobile/android/version.mjs --write` after updating the game version. Check the latest uploaded code and use a higher unused number. Keep the same application ID, upload key, existing **closed Alpha** track, lists and countries. Do not pause or replace the test. Review the [track eligibility rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) and [continuous enrollment requirement](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en). Switching into Internal changes eligibility for Alpha. Each tester should stay in their current test. Verify the signed bundle, privacy disclosures and upgrade behavior, then submit only the intended release for review.
+
+### Android 0.42.0 (4200) closed test notes
+
+> Thanks to tester feedback, spell buttons can sit beside Jump, Magic School menus respond faster, and character visibility, weather and movement have been improved. Version 0.42.0 brings the Android launcher in line with the hosted game. All ten lands now have walkable practice arenas. The Cinder Ring map opens correctly, simultaneous duels start apart, and World Hunt guards disappear when their boss falls.
 
 ### Historical closed test notes for Android 0.32.0 (3200)
 

@@ -1,6 +1,7 @@
 """Check the first-party client and bundled notices in APK and AAB outputs."""
 from pathlib import Path
 import struct
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
@@ -34,6 +35,8 @@ def check_manifest(path):
           "build", manifest.get(android + "versionCode"), "target API 36.")
 
 
+# Verify both the build script and the standalone signer before key access.
+subprocess.run(["node", str(Path(__file__).with_name("version.mjs"))], check=True)
 path = Path(sys.argv[1])
 bundle = path.suffix == ".aab"
 prefix = "base/" if bundle else ""
@@ -44,7 +47,7 @@ with zipfile.ZipFile(path) as archive:
     check(b"https://relax.inspaired.tech/velthrain/privacy.html" in dex and
           b"mailto:mirda.dusi@gmail.com" in dex, "privacy and support links")
     agent = "VelthrainAndroid/" + source.get(android + "versionName")
-    check(agent.encode("ascii") in dex, "client version in WebView agent")
+    check(agent.encode("ascii") + b"\0" in dex, "client version in WebView agent")
     check(b"dd-native-settings" in dex and b"VelthrainNative" in dex, "native settings bridge")
     check(b"addJavascriptInterface" not in dex, "unrestricted JavaScript interface")
     names = archive.namelist()
