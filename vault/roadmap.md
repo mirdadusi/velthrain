@@ -134,8 +134,8 @@ Before rollout, compare an ordinary walk and a four-region junction on a physica
 
 The [hosted test](evidence/mainland-0410.md#hosted-update) opened on 29 December 2026. During this round, compare an extended circuit, a four-region junction and a ferry arrival on a Redmi Pad SE and an iPad. Check frame times and memory at the start and again after returning along the same route. Keep the existing public player cap.
 
-### 0.42.0 · World encounters and practice · local
+### 0.42.0 · World encounters and practice
 
-[DD-091](requirements/DD-091-practice.md) adds a walkable practice court per land. The [three investigations](guide/world-testing.md) cover ordinary spawns, boss distribution and duel isolation. See the [combined results](evidence/world-0420.md) before arranging a physical retest. Check a wounded pack at its pursuit boundary, a second hunt after victory and two simultaneous pairs entering or leaving a circle. Verify save recovery with the earlier hosted build kept available. This step leaves the live game, player limit and Play track unchanged.
+[DD-091](requirements/DD-091-practice.md) adds a walkable practice court per land. The [three investigations](guide/world-testing.md) cover ordinary spawns, boss distribution and duel isolation. The [hosted update](evidence/world-0420.md#hosted-update) went live on 29 December 2026 with the existing 200-seat limit. On physical devices check a wounded pack at its pursuit boundary, a second hunt after victory and two simultaneous pairs entering or leaving a circle.
 
 For the next balance trial compare travel to marked hunting forks with travel on safe roads, time between eligible public encounters and the number of nearby contributors by level. Investigate rotating regional hunts and rear tomb bosses as separate proposals. Avoid inferring demand or victory rates from staged fights.

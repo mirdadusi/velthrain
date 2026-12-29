@@ -5,7 +5,7 @@ area: Engineering
 status: active
 ---
 
-# World encounters and practice · 0.42.0 local
+# World encounters and practice · 0.42.0
 
 29 December 2026 · Compared with hosted 0.41.0 at `65c9af1`. The [three investigations](../guide/world-testing.md) used local, disposable worlds. Read their original failures as baseline evidence. No live players, accounts or diagnostic uploads were used.
 
@@ -48,4 +48,14 @@ The full `npm test` run passed 1,695 of 1,695 tests with no skips. This includes
 
 ## Limits and rollback
 
-Local verification cannot establish Android frame times, production capacity, balanced human encounters or Play eligibility. See the [physical retest plan](../../mobile/play/closed-test-feedback.md) and [test strategy](../guide/world-testing.md). For any later deployment, preserve the paired server, client and private save snapshot before admission. Revert all three together if state recovery or encounter isolation fails. The current hosted game remains 0.41.0.
+Local verification cannot establish Android frame times, production capacity, balanced human encounters or Play eligibility. See the [physical retest plan](../../mobile/play/closed-test-feedback.md) and [test strategy](../guide/world-testing.md). For [rollback](../design/release-checks.md#decide-and-operate), preserve the paired server, client and private save snapshot. After new writes, reconcile the latest state before reopening.
+
+## Hosted update
+
+On 29 December 2026 at 12:18:36 UTC [Velthrain](https://relax.inspaired.tech/velthrain/) switched from 0.41.0 to [0.42.0 at dbd4e6d](https://github.com/mirdadusi/velthrain/commit/dbd4e6d714d5ac375fa624dbf63e2a4c1c1ab63f). The normal deployment used the existing allowance. GitHub reported no workflow run for the push. The public route, service definition and Relax menu were identical before the switch. No launcher release or Play metadata change was part of the server rollout.
+
+The [browser rollout check](../../tests/release-browser.mjs) accepted the previous 0.41.0 build after its baseline list was extended. On loopback, Chromium and WebKit updated the worker, rolled back and reapplied the release while preserving an equipped level 20 solo character. The hosting tree matched the recorded source. All 1,695 game tests, 21 Relax tests and 10 hosting checks passed. The idle service stopped, flushed its state and produced a private backup of one world. The incoming loader verified it before activation and again afterwards. The previous program remains available for recovery.
+
+The first loopback request preceded readiness. Its retry passed. All 623 hosted files matched by SHA-256, including 100 web assets, 502 source files, 19 WebSocket dependency files and two server entry files. The deployed web digest was `9115f929f4ccee25f068356c7815072c8b05063614a42cebfec364a5bfe3308c`. The HTTPS index, entry module and worker matched the local files byte for byte. Three five-second samples showed 100% simulation speed with no warnings, failures or automatic restarts. The realm was empty with 200 seats.
+
+On the public URL, isolated Chromium and WebKit profiles using the Android and iOS 0.32.0 identifiers loaded `RQRh9Fzy`. Each completed the 60 m guided walk, checked the map and opened the practice panel in a disposable solo campaign. The profiles allowed only GET requests to the game and blocked WebSockets. These are browser results. Human reports and physical devices remain separate checks.

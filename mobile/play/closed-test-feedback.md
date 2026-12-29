@@ -1,12 +1,18 @@
 # Velthrain Android closed test
 
+## 29 December 2026 · Practice arenas and hunts in 0.42.0
+
+[Velthrain](https://relax.inspaired.tech/velthrain/) now serves [0.42.0](../../vault/evidence/world-0420.md#hosted-update) to existing testers. This hosted update also includes the earlier 0.39, 0.40 and 0.41 journeys.
+
+**Update.** Fully close the app and reopen it online. In Settings check **Game 0.42.0** and revision `RQRh9Fzy`. An installed Android 0.32.0 launcher can run this game. Keep your app data and installation to preserve solo saves.
+
+**Aktualizace.** Aplikaci úplně ukonči a znovu ji spusť s připojením k internetu. V nastavení ověř, že vidíš **Hra 0.42.0** a revizi `RQRh9Fzy`. Hra funguje i v aplikaci pro Android verze 0.32.0. Aplikaci neodinstalovávej ani nemaž její data, jinak můžeš přijít o uloženou sólo hru.
+
+**English.** In The Wold of Lanterns choose **Map → Practice arena** or walk 60 m south of the western gate. Meet a friend inside Lantern Court and start a duel within 15 m. Try yielding and using Blink across the line. Check that you return to your original position and health. Open the map in the Cinder Ring too. Report the game and client versions, location, device and anything that looked wrong.
+
+**Česky.** V oblasti The Wold of Lanterns vyber **Mapa → Tréninková aréna** nebo jdi 60 m na jih od západní brány. V kruhu Lantern Court vyzvi kamaráda na souboj ze vzdálenosti nejvýše 15 m. Zkus se vzdát a v dalším souboji se kouzlem Blink přenést za čáru. Ověř, že se vrátíš na původní místo se stejným zdravím jako před soubojem. Otevři také mapu v Cinder Ring. Pokud něco nefunguje, uveď verzi hry i aplikace, místo a typ zařízení.
+
 ## 29 December 2026 · Mainland testing in 0.41.0
-
-[Velthrain](https://relax.inspaired.tech/velthrain/) now serves [0.41.0](../../vault/evidence/mainland-0410.md#hosted-update) to existing testers. This hosted update includes the earlier 0.39 and 0.40 journeys below. The Play binary is unchanged.
-
-**Update.** Fully close the app and reopen it online. In Settings check **Game 0.41.0** and revision `CQA4M3xh`. The Android launcher can still show 0.32.0. Keep the app installed and preserve its data to keep solo saves.
-
-**Aktualizace.** Aplikaci úplně ukonči a znovu ji spusť s připojením k internetu. V nastavení ověř, že vidíš **Hra 0.41.0** a revizi `CQA4M3xh`. Verze aplikace pro Android může zůstat 0.32.0. Aplikaci neodinstalovávej ani nemaž její data, jinak můžeš přijít o uloženou sólo hru.
 
 **English.** In The Wold of Lanterns, open **Map → Province**, select Briarwatch and walk to the market. Try a nearby hunting fork. Return to the road and reopen the map. Check that the guide still leads to the correct marker and the ground looks the same. Cross Hoarfrost Pass and report any pause, missing road or misplaced marker with the device, graphics setting and nearest village.
 
@@ -212,7 +218,7 @@ A slow reward save in one party previously delayed every room. [The new tests](.
 
 ## 29 December 2026 · What we learned from testers
 
-The current closed test uses Android launcher 0.32.0 (build 3200) with hosted game 0.41.0. Older numbers below describe earlier test rounds. For a fresh test use the update instructions at the top. Keep private messages, addresses, individual participation and raw reports out of this record.
+At the 0.42.0 web rollout the closed test used Android launcher 0.32.0 (build 3200). For a fresh test use the instructions at the top. Keep private messages, addresses, individual participation and raw reports out of this record.
 
 | Source and observation | What changed | What is still open |
 | --- | --- | --- |
@@ -222,11 +228,11 @@ The current closed test uses Android launcher 0.32.0 (build 3200) with hosted ga
 | Direct reports described pauses while walking online, rapidly changing weather, poor visibility and abandoned loot. | Adjusted movement after delayed updates and terrain preparation, extended forecasts, reduced fog and limited dropped items to two minutes. | Movement improved in follow-up feedback. Recheck pauses, fog and item expiry during an extended walk. |
 | A separate iPad browser report described stuck zoom and lost movement controls. Later feedback described unwanted automatic changes to detail. | Revised touch handling and the timing of adaptive rendering. The zoom issue cleared in follow-up. | Repeat the route on iPad. This is separate browser evidence and cannot establish Android performance. |
 
-**Developer work.** Hosting, account saves, recovery drills and synthetic traffic are engineering checks. The expanded world, hunting grounds, trading circuits and raids are design changes available for further testing. The [world audit](../../vault/evidence/world-0420.md), guard cleanup, pack boundary fix and ten outdoor arenas are local 0.42.0 work. No closed-test participant has verified that build in this record.
+**Developer work.** Hosting, account saves, recovery drills and synthetic traffic are engineering checks. The expanded world, hunting grounds, trading circuits and raids are design changes available for further testing. The [world audit](../../vault/evidence/world-0420.md) informed guard cleanup, pack boundary fixes and ten outdoor arenas. These changes are live for testing. Physical retests remain open.
 
-**Next feedback request for the hosted test.** Use the 0.41.0 route at the top. Compare walking the main road with taking a marked hunt fork. Record where enemies first appear, whether a second visitor sees the same pack and what the World Hunts journal shows. Include version, mode, device and time. Only send a diagnostic report if you choose to. Wait for a hosted update before checking the new practice arenas.
+**Next feedback request for the hosted test.** Compare the main road with a marked hunt fork. Record where enemies first appear, whether a second visitor sees the same pack and what the World Hunts journal shows. Include version, mode, device and time. Only send a diagnostic report if you choose to.
 
-**Česky.** Ve verzi 0.41.0 zkus nejprve hlavní cestu a pak odbočku k lovišti. Kde se poprvé objevily příšery? Viděl druhý hráč stejnou skupinu? Co ukazoval přehled světových lovů? Připiš verzi hry, režim, zařízení a čas. Odeslání diagnostiky je dobrovolné. Nové tréninkové arény zatím na serveru nejsou.
+**Česky.** Zkus nejprve hlavní cestu a pak odbočku k lovišti. Kde se poprvé objevily příšery? Viděl druhý hráč stejnou skupinu? Co ukazoval přehled světových lovů? Připiš verzi hry, režim, zařízení a čas. Odeslání diagnostiky je dobrovolné.
 
 ## Draft wording for the Google Play production access application
 

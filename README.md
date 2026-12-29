@@ -4,7 +4,9 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Walk to a practice arena · 0.42.0 local preview
+## Walk to a practice arena · 0.42.0
+
+[Play the hosted test](https://relax.inspaired.tech/velthrain/). Fully close and reopen the game online. Check **Game 0.42.0** and revision `RQRh9Fzy` in Settings. Existing mobile launchers load the new game. Keep app data and browser storage to preserve solo saves.
 
 In The Wold of Lanterns use **Map → Practice arena** or walk 60 m south from the western gate to Lantern Court. Every land has a [named practice circle](vault/design/practice-arenas.md). Meet another online mage within 15 m inside the gold line, press **F2** or tap **Menu → PvP** and issue a challenge. Practice restores your original stats. Walk out to resume open combat. The original Cinder Ring remains available from the Vale.
 
@@ -12,7 +14,7 @@ In The Wold of Lanterns use **Map → Practice arena** or walk 60 m south from t
 
 ## Exploring the mainland · 0.41.0
 
-[Play the hosted test](https://relax.inspaired.tech/velthrain/). Fully close and reopen the game online. Check **Game 0.41.0** and revision `CQA4M3xh` in Settings. Existing mobile launchers load the new game without a store update. Keep your app data and browser storage to preserve solo saves.
+The [0.41.0 journeys](vault/evidence/mainland-0410.md#hosted-update) are also available in 0.42.0.
 
 The eight connected provinces cover **237.12 km²** on the world grid. Eirn and Othrys remain offshore. Visit 64 new trading villages and 192 new hunting grounds. See [the circuit lengths and villages](vault/design/mainland-scale.md#walk-the-new-roads) and [test and rollout results](vault/evidence/mainland-0410.md#hosted-update).
 
