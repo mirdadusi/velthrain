@@ -1,5 +1,13 @@
 # Velthrain Android closed test
 
+## 29 December 2026 · Android 0.42.0 submitted for closed testing
+
+Google Play confirmed the submission of **4200 (0.42.0)** for review on the existing closed Alpha track. Only this release was submitted. At submission 3200 remained available during review. The previous release notes, tester lists, countries, independent Internal test and production were unchanged. See [the feedback-based release notes](README.md#android-0420-4200-closed-test-notes) and [verification record](../../vault/evidence/world-0420.md#android-4200).
+
+**Already in Alpha?** Stay enrolled using the same Google account. When available, use **Update** on the [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) or let automatic updates run. Keep the installation and its data. A new invitation is unnecessary. After updating, check **Game 0.42.0 · Client Android 0.42.0** in Settings. A device on the separate Internal track will keep its existing launcher.
+
+**Už jste v uzavřeném testu Alpha?** Zůstaňte přihlášení ke stejnému účtu Google a neopouštějte test. Jakmile bude aktualizace dostupná, klepněte na [Google Play](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) na **Aktualizovat** nebo počkejte na automatickou aktualizaci. Nová pozvánka není potřeba. Hru neodinstalovávejte a nemažte její data. V nastavení pak ověřte, že hra i aplikace pro Android mají verzi 0.42.0.
+
 ## 29 December 2026 · Practice arenas and hunts in 0.42.0
 
 [Velthrain](https://relax.inspaired.tech/velthrain/) now serves [0.42.0](../../vault/evidence/world-0420.md#hosted-update) to existing testers. This hosted update also includes the earlier 0.39, 0.40 and 0.41 journeys.

@@ -69,3 +69,9 @@ On 29 December 2026 JDK 17 and verified bundletool 1.18.3 built and checked a si
 The [local mixed-client check](../../mobile/checks/cross-platform.mjs) exercised Chromium with the Android 0.42.0 agent and WebKit with iOS 0.32.0. Both reported game 0.42.0, shared a realm, exchanged chat and took a quest. One mage resumed on the other engine. This checks the browser game and version display. A Play-delivered in-place upgrade still needs a device retest. See the [Play instructions](../../mobile/play/README.md#update-existing-closed-testers).
 
 With the Android update included, all 1,697 automated tests passed, including 281 Vaultbench examples. The source guide verified 937 entries. The web bundle digest remained unchanged.
+
+### Google Play review
+
+On 29 December 2026 Google Play accepted one submission for review on the existing closed Alpha track, build 4200. The review preview reported no change to supported devices. The only warning concerned the missing deobfuscation file. The [D8 build](../../mobile/android/build.sh) does not obfuscate with R8 or ProGuard and produces no such mapping. The rollout preview displayed zero active device installations, a separate metric from enrollment. The track remained active and its two lists remained selected after submission. No testers were invited or moved. Internal testing stayed on 3200. Approval and delivery were still pending when this entry was recorded.
+
+For updates, retain the account, test track and package. Google documents [test track eligibility](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en), [continuous enrollment](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) and [app update delivery](https://support.google.com/googleplay/android-developer/answer/9859350?hl=en). Record actual [participant feedback](../../mobile/play/closed-test-feedback.md) separately from developer release notes.
