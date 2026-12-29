@@ -2,7 +2,7 @@
 
 Android **0.42.0 (4200)** and iPhone and iPad **0.32.0 (3200)** retain the application identifier `tech.inspaired.velthrain`. Update through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. Settings shows the downloaded game and installed native client versions separately.
 
-The [0.42.0 update](../vault/evidence/world-0420.md#hosted-update) uses web revision `RQRh9Fzy`. Existing 3200 launchers can load it. After updating to Android 4200, check for **Game 0.42.0** and **Client Android 0.42.0** in Settings. A web update alone cannot change the installed app version. See [the upgrade instructions](play/README.md).
+The [0.42.0 update](../vault/evidence/world-0420.md#hosted-update) uses web revision `CX4dgVQQ`. Existing 3200 launchers can load it. After updating to Android 4200, check for **Game 0.42.0** and **Client Android 0.42.0** in Settings. A web update alone cannot change the installed app version. See [the upgrade instructions](play/README.md).
 
 For a tablet check, open **Settings → Game diagnostics → Local performance test**, start measuring and return to the world. Follow the [one-minute route](../vault/guide/frame-time.md#measure-one-minute-on-a-tablet). The [city and combat results](../vault/evidence/visibility-0341.md) were measured on a Mac. A physical Redmi Pad SE check is still pending.
 

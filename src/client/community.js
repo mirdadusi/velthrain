@@ -1,6 +1,7 @@
 import { languageSelect } from './language.js'
 import { t as tr, message as systemText } from '../i18n/index.js'
 import './community.css'
+import { accountForm } from './account-form.js'
 import { conduct } from './safety-ui.js'
 import { mageChoice } from './mage-choice.js'
 import { esc } from './expansion.js'
@@ -32,39 +33,7 @@ export function gateway(last, login, saved, appearance, accepted, lineage) {
           : ''
         : mageChoice(appearance, tr('entry.newMage'), lineage)
     }
-    <form id="accountForm" method="post" hidden>
-      <label>${
-        login ? tr('entry.accountName') : tr('entry.mageName')
-      }<input id="accountName" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" minlength="3" required placeholder="${tr(
-    'entry.316Characters',
-  )}" value="${esc(last || '')}"></label>
-      <label>${tr('entry.password')}<input id="pass" type="password" name="password" autocomplete="${
-    login ? 'current-password' : 'new-password'
-  }" placeholder="${tr('entry.12128Characters')}" minlength="12" maxlength="128" required></label>
-      ${
-        login
-          ? ''
-          : `<label>${tr(
-              'entry.confirmPassword',
-            )}<input type="password" autocomplete="new-password" id="passAgain" placeholder="${tr(
-              'entry.repeatPassword',
-            )}" maxlength="128" required></label>`
-      }
-      <small>${login ? tr('entry.signInWithYourFirstMage') : tr('entry.yourFirstMageSPublicName')}</small>
-      ${conduct(login && accepted)}
-      <div class="notice" role="alert"></div>
-      <button type="submit" class="primary">${
-        login ? tr('entry.enterRealm') : tr('entry.createEnter')
-      }</button>
-      ${
-        login
-          ? `<button type="submit" class="framed" id="chooseCharacters">${tr(
-              'entry.chooseOrCreateACharacter',
-            )}</button>
-            <button type="button" class="separate" data-do="recovery">${tr('entry.recovery')}</button>`
-          : ''
-      }
-    </form>
+    ${accountForm(login, last, conduct(login && accepted))}
     <a class="onlinePortal" href="${publicGame}?realm=1" ${isLocal ? '' : 'hidden'}>${tr(
     'entry.playOnInspairedTech',
   )}</a>
@@ -78,7 +47,9 @@ export function gateway(last, login, saved, appearance, accepted, lineage) {
 }
 
 export function mountGateway(login, connect) {
-  const form = $('#accountForm'),
+  const form = $(login ? '#loginForm' : '#accountForm'),
+    username = form.querySelector('[autocomplete=username]'),
+    secret = form.querySelector('input[type=password]'),
     census = $('.census')
   function status(s) {
     if (!form.isConnected) return
@@ -91,7 +62,8 @@ export function mountGateway(login, connect) {
     census.classList.toggle('ready', Boolean(available))
     form.hidden = !available
     if (available && !matchMedia('(pointer:coarse)').matches && document.activeElement === $('#panel')) {
-      $(login && $('#accountName').value ? '#pass' : '#accountName').focus({ preventScroll: true })
+      const target = login && username.value ? secret : username
+      target.focus({ preventScroll: true })
     }
     if (!available) $('.gateway .onlinePortal').hidden = false
   }
@@ -101,13 +73,13 @@ export function mountGateway(login, connect) {
     .catch(() => status(null))
   form.onsubmit = (e) => {
     e.preventDefault()
-    const name = $('#accountName').value.trim(),
-      password = $('#pass').value
+    const name = username.value.trim(),
+      password = secret.value
     if (!/^[a-zA-Z][a-zA-Z0-9_-]{2,15}$/.test(name)) {
       $('.notice').textContent = tr('entry.startWithAZUse3')
       return
     }
-    if (!login && password !== $('#passAgain').value) {
+    if (!login && password !== form.querySelector('#passAgain').value) {
       $('.notice').textContent = tr('entry.theTwoPasswordsMustMatch')
       return
     }

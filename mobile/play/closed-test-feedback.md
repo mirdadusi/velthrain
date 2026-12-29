@@ -12,9 +12,9 @@ Google Play confirmed the submission of **4200 (0.42.0)** for review on the exis
 
 [Velthrain](https://relax.inspaired.tech/velthrain/) now serves [0.42.0](../../vault/evidence/world-0420.md#hosted-update) to existing testers. This hosted update also includes the earlier 0.39, 0.40 and 0.41 journeys.
 
-**Update.** Fully close the app and reopen it online. In Settings check **Game 0.42.0** and revision `RQRh9Fzy`. An installed Android 0.32.0 launcher can run this game. Keep your app data and installation to preserve solo saves.
+**Update.** Fully close the app and reopen it online. In Settings check **Game 0.42.0** and revision `CX4dgVQQ`. An installed Android 0.32.0 launcher can run this game. Keep your app data and installation to preserve solo saves.
 
-**Aktualizace.** Aplikaci úplně ukonči a znovu ji spusť s připojením k internetu. V nastavení ověř, že vidíš **Hra 0.42.0** a revizi `RQRh9Fzy`. Hra funguje i v aplikaci pro Android verze 0.32.0. Aplikaci neodinstalovávej ani nemaž její data, jinak můžeš přijít o uloženou sólo hru.
+**Aktualizace.** Aplikaci úplně ukonči a znovu ji spusť s připojením k internetu. V nastavení ověř, že vidíš **Hra 0.42.0** a revizi `CX4dgVQQ`. Hra funguje i v aplikaci pro Android verze 0.32.0. Aplikaci neodinstalovávej ani nemaž její data, jinak můžeš přijít o uloženou sólo hru.
 
 **English.** In The Wold of Lanterns choose **Map → Practice arena** or walk 60 m south of the western gate. Meet a friend inside Lantern Court and start a duel within 15 m. Try yielding and using Blink across the line. Check that you return to your original position and health. Open the map in the Cinder Ring too. Report the game and client versions, location, device and anything that looked wrong.
 

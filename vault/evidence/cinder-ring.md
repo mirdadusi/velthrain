@@ -9,6 +9,16 @@ status: active
 
 [Release guide](../guide/cinder-ring.md) · [Executable requirements](../projects/velthrain.md)
 
+## Sign-in form checks · 29 December 2026
+
+[DD-056](../requirements/DD-056-characters.md) now distinguishes registration from [sign-in](../guide/cinder-ring.md#browser-sign-in-and-autofill). The original WebKit run found the same `accountForm` identifier on both screens. The original form already carried the correct autocomplete hint. The check reproduced ambiguous markup. It did not observe the native Safari suggestion.
+
+On isolated loopback builds, [mobile startup](../../tests/mobile-startup-browser.mjs) and [the roster journey](../../tests/roster-browser.mjs) passed in Chrome and Playwright WebKit. They exercised Czech tab changes, a remembered English account, empty password fields after switching, character selection, a rejected password and a successful desktop retry with Enter. The [recovery journey](../../tests/recovery-browser.mjs) also passed in Chrome. Use `WEBKIT_BIN` with the startup and roster scripts to select a local WebKit binary.
+
+A separate copy of the 0.42.0 sources at `b884343` with the sign-in changes passed all 282 behavior scenarios and both WebKit checks. No live credentials were used. The native saved-password menu still needs a Safari check.
+
+The 0.42.0 candidate `CX4dgVQQ` passed 1,698 tests, including the 282 scenarios. The [mixed-client check](../../mobile/checks/cross-platform.mjs) resumed a WebKit mage in Chromium. A temporary copy of the [rollout test](../../tests/release-browser.mjs) required both versions to be 0.42.0 and compared the two distinct entry files. Both engines switched from `RQRh9Fzy`, rolled back and reapplied the update with the same level 20 solo save, equipment and talents. The first Chromium run reported a local clock warning during the full suite. An isolated repeat finished without warnings.
+
 ## Two different measurements
 
 Local production builds on an Apple M2 Pro, Chrome 159 using ANGLE Metal, 1440 × 900 CSS pixels, DPR 2, High preset, automatic shadows and adaptive resolution. These measurements include driver and scheduler noise. They are individual observations on one machine.

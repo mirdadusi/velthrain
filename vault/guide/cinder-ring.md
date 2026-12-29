@@ -13,7 +13,7 @@ Use [the Vaultbench project](../projects/velthrain.md) to start with a behaviour
 
 [DD-054](../requirements/DD-054-streaming.md) and [DD-055](../requirements/DD-055-detail.md) cover the work that fits in a frame. At 60 Hz one frame has about 16.7 ms to process input, update poses, submit rendering work and allow the browser to present it. A complex building can stall even a one-player session.
 
-1. [The browser entry](../../src/main.js) requests the renderer when a player focuses the account form, except in data-saver mode. The player can still read privacy information or delete an account without starting WebGL. The map draws in slices. A solo save supplies its own arrival position. Before online sign-in succeeds the browser can only anticipate Sanctuary.
+1. [The browser entry](../../src/main.js) requests the renderer on input in either account form, except in data-saver mode. The player can still read privacy information or delete an account without starting WebGL. The map draws in slices. A solo save supplies its own arrival position. Before online sign-in succeeds the browser can only anticipate Sanctuary.
 2. [The slice runner](../../src/render/slices.js) calls a generator until it consumes its time budget, then sends a message to schedule another browser task. A generator preserves its local variables at each yield. If travel beats preparation, finish the same generator synchronously. Publishing half a buffer could draw a wall with missing triangles.
 3. [Terrain](../../src/render/terrain-cache.js) prioritises the visible region, reserves space for incoming tiles, and uses spare capacity for common waystone landings. The limit stays at 42 tiles. See [terrain streaming](../design/terrain-streaming.md) for the shared worker deadline, immediate landing fallback and cancellation rules. On eviction, release both the land mesh and the water geometry attached to it. Forest sectors store typed arrays and drop older sectors outside their retention radius. [Street residents](../../src/render/world/city.js) can retire after eight seconds away. Their meshes release shared outfit references through the existing byte-limited pattern cache.
 4. [Architecture](../../src/render/world/architecture.js) builds a nearby interior on approach. Large halls retain the two most recent entries. Permanent city plots and story interiors have their own fixed identities. Completed batches can compile against the same lights, tone mapping and render target as the real scene while still detached. [The view](../../src/render/view.js) also prepares the first mage and approaching merchants. The GPU driver can still do work on the first actual draw.
@@ -22,6 +22,21 @@ Use [the Vaultbench project](../projects/velthrain.md) to start with a behaviour
 ### Cache ownership
 
 [Vite](../../vite.config.js) derives a SHA-256 revision for each public material. [The static server](../../src/server/static-site.js) checks the exact URL shape, byte limit and revision of the actual bytes. [The worker](../../public/vale-worker.js) may retain up to 16 matching material requests of 1.5 MiB each and 32 generated bundles of 1 MiB each if a proxy rewrites immutable headers. The maximum combined response body allowance is 56 MiB per scope. The browser manages its own HTTP cache separately. A digest mismatch, private or no-store response, redirect, partial range, signed-in API call or invitation must never become a worker entry. Stale versions leave in insertion order. Do not clear the browser profile to fix rendering problems. It can contain solo saves and private party keys.
+
+## Browser sign-in and AutoFill
+
+[DD-056](../requirements/DD-056-characters.md) covers the original mage name across entry and character selection. The browser may have a saved password even when Velthrain has no local `dd.accountName`. In that case select **Sign in** from the initial registration screen. A remembered name opens sign-in directly.
+
+The [gateway](../../src/client/community.js) mounts one [account form](../../src/client/account-form.js) at a time. Registration and sign-in used to share their form and field identifiers. Safari could suggest generating a password on sign-in even with the current-password hint. Keep distinct form names, IDs, field names and labels across the two screens. Follow [Apple’s AutoFill guidance](https://developer.apple.com/documentation/safari-developer-tools/autofill) and [sign-in form guidance](https://web.dev/articles/sign-in-form-best-practices).
+
+| Selection | Browser fields | Result |
+| --- | --- | --- |
+| Sign in | `loginForm` with `username` and one `current-password` | **Sign in and play** or Enter resumes the last mage. **Your characters** authenticates before showing the roster. |
+| Create account | `accountForm` with `username` and two `new-password` hints | Check matching passwords and realm rules before requesting registration. |
+
+[Panel changes](../../src/main.js) discard the previous inputs. Carry only the public name through tab changes, a failed login or [account recovery](safe-return.md). Keep password values out of the markup, browser storage, URLs and diagnostics. The browser decides which saved credentials to offer.
+
+For a native check on macOS and iOS, use a test account saved for the game host. Select **Sign in** from **Create account**, then try a fresh visit with a remembered name. Focus the password field and confirm Safari offers the saved account. Switch back to registration and check that generation is available there. Keep passwords and AutoFill menus out of captures.
 
 ## One person, several mages
 

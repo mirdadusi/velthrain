@@ -3,6 +3,7 @@ import { createWorld, join, step } from '../src/core/sim.js'
 import { characterList } from '../src/server/characters.js'
 import { sweepContact } from '../src/core/leap.js'
 import { firstSteps } from '../src/client/first-steps.js'
+import { accountForm } from '../src/client/account-form.js'
 import { shadowSize } from '../src/render/frame-budget.js'
 import { renderScale } from '../src/client/mobile-runtime.js'
 import { finishNow } from '../src/render/slices.js'
@@ -31,6 +32,29 @@ function finishDuel({ w, a, b }) {
   assert.equal(a.duel, undefined)
 }
 export const ringSteps = {
+  'a registration form for the first mage'(c) {
+    c.register = accountForm(false, 'Willow', '')
+    assert.equal(c.register.match(/autocomplete="new-password"/g)?.length, 2)
+    assert.doesNotMatch(c.register, /current-password/)
+  },
+  'the player selects Sign in'(c) {
+    c.login = accountForm(true, 'Willow', '')
+  },
+  'the browser sees distinct forms and only one current password on sign-in'({ register, login }) {
+    const identity = html => [...html.matchAll(/<(?:form|input)\b[^>]*>/g)].map(([tag]) => {
+      const { id, name } = Object.fromEntries([...tag.matchAll(/\b(id|name)="([^"]*)"/g)].map(m => m.slice(1)))
+      assert.ok(id && name, tag)
+      return { id, name }
+    })
+    const created = identity(register)
+    for (const field of identity(login)) {
+      assert.ok(!created.some(other => other.id === field.id || other.name === field.name))
+    }
+    assert.match(login, /<input[^>]*autocomplete="username"[^>]*value="Willow"/)
+    assert.equal(login.match(/type="password"/g)?.length, 1)
+    assert.match(login, /autocomplete="current-password"/)
+    assert.doesNotMatch(login, /new-password|passAgain/)
+  },
   'a plot with a partially prepared arch'(c) {
     c.log = []
     c.job = (function* () {

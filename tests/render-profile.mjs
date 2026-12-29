@@ -74,7 +74,7 @@ function install({ name, quality }) {
   }
   requestAnimationFrame(frame)
   addEventListener('submit', event => {
-    if (event.target.id === 'accountForm') window.submitted = performance.now()
+    if (event.target.id === 'loginForm') window.submitted = performance.now()
   }, true)
   addEventListener('click', event => {
     const action = event.target.closest('button')?.dataset.do
@@ -127,9 +127,9 @@ function observeRealm(page) {
 async function startup(page, url, password) {
   await page.goto(url)
   await page.waitForSelector('.census.ready')
-  await page.fill('#pass', password)
+  await page.fill('#current-password', password)
   if (await page.locator('#conduct').isVisible()) await page.check('#conduct')
-  await page.click('#accountForm .primary')
+  await page.click('#loginForm .primary')
   await page.waitForSelector('.scenic #heroName')
   await page.waitForSelector('#loading', { state: 'hidden' })
   return page.evaluate(async () => {

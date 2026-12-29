@@ -161,7 +161,7 @@ try {
   await cs.selectOption('#language', 'en')
   await cs.click('#applyLanguage')
   await cs.waitForSelector('html[lang=en] .census.ready')
-  assert.equal(await cs.inputValue('#accountName'), 'Friends')
+  assert.equal(await cs.inputValue('#username'), 'Friends')
   assert.equal(await cs.inputValue('#language'), 'en')
   assert.deepEqual(errors, [])
   console.log(

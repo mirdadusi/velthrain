@@ -169,7 +169,7 @@ The ferry to Eirn, barge to Orsava and icebreaker to Norrveil are open. Find all
 | How do gestures and the frame report work? | [DD-053 · Keep movement and feedback consistent](../requirements/DD-053-handling.md) |
 | What gets prepared before entry? | [DD-054 · Prepare the next scene during exploration](../requirements/DD-054-streaming.md) |
 | How can players control the GPU budget? | [DD-055 · Keep player control of rendering detail](../requirements/DD-055-detail.md) |
-| How do saves and account identity interact? | [DD-056 · Keep four mages under one identity](../requirements/DD-056-characters.md) |
+| How do saves and account identity interact? | [DD-056 · Keep four mages under one identity](../requirements/DD-056-characters.md) · [Sign-in and AutoFill](../guide/cinder-ring.md#browser-sign-in-and-autofill) |
 | How do I practise and avoid a low arrow? | [DD-057 · Offer an optional in-world guide and timed jumps](../requirements/DD-057-first-steps.md) |
 | Which players can exchange damage? | [DD-058 · Fight by consent and train in the Cinder Ring](../requirements/DD-058-duels.md) |
 | Keep loading responsive through the first visible frame | [DD-059](../requirements/DD-059-arrival.md) |

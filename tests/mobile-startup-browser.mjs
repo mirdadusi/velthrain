@@ -84,8 +84,29 @@ try {
   assert.equal(await cs.evaluate(probe), 'ready')
   assert.equal(await cs.inputValue('#language'), 'cs')
   if (!ios) assert.deepEqual(await cs.evaluate(() => window.deviceCommands), ['sync'])
+  // Test the DOM contract with synthetic values. Native Keychain prompts are outside Playwright.
+  const credentials = page => page.locator('.gateway form').evaluate(form => ({
+    id: form.id, name: form.name,
+    username: form.querySelector('[autocomplete=username]').value,
+    passwords: [...document.querySelectorAll('input[type=password]')].map(field => [
+      field.autocomplete, field.form === form, field.value === '',
+    ]),
+  }))
+  const registration = await credentials(cs)
+  assert.deepEqual(registration.passwords, [['new-password', true, true], ['new-password', true, true]])
+  await cs.fill('#accountName', 'Willow')
+  await cs.fill('#pass', 'registration-only')
   await cs.click('[data-do=login]')
-  await cs.waitForSelector('#accountForm:not([hidden]) #chooseCharacters')
+  await cs.waitForSelector('.gateway form:not([hidden]) #chooseCharacters')
+  const login = await credentials(cs)
+  assert.notEqual(login.id, registration.id, 'Sign-in must not reuse the registration form ID')
+  assert.notEqual(login.name, registration.name)
+  assert.equal(login.username, 'Willow')
+  assert.deepEqual(login.passwords, [['current-password', true, true]])
+  await cs.fill('[autocomplete=current-password]', 'sign-in-only')
+  await cs.click('[data-do=register]')
+  await cs.waitForSelector('.census.ready')
+  assert.deepEqual(await credentials(cs), { ...registration, username: 'Willow' })
   await cs.close()
 
   const en = await visit('en-US')
@@ -95,6 +116,10 @@ try {
   assert.equal(await en.evaluate(() => window.launchProbe), true)
   await en.waitForSelector('html[data-startup=ready][lang=en] .census.ready')
   assert.equal(czechRequests, 0)
+  await en.evaluate(() => localStorage.setItem('dd.accountName', JSON.stringify('Willow')))
+  await en.reload()
+  await en.waitForSelector('.census.ready')
+  assert.deepEqual(await credentials(en), login)
   await en.goto(url + '?menu=1')
   await en.waitForSelector('html[data-startup=ready] #enter')
   assert.equal(await en.locator('#veil').isVisible(), false)

@@ -58,11 +58,11 @@ const shot = async (p, id) =>
 const see = async (p, selector, hasText) => p.locator(selector).filter({ hasText }).first().waitFor()
 async function enter(p, name, register = true) {
   if (!register) await p.click('[data-do=login]')
-  await p.fill('#accountName', name)
-  await p.fill('#pass', password)
+  await p.fill('.gateway [autocomplete=username]', name)
+  await p.fill(register ? '#pass' : '#current-password', password)
   if (register) await p.fill('#passAgain', password)
   await p.check('#conduct')
-  await p.click('#accountForm button')
+  await p.click('.gateway form .primary')
   await see(p, '#heroName', name)
 }
 try {

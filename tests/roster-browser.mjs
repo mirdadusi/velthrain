@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import { attachRooms } from '../src/rooms.js'
 import { staticSite } from '../src/server/static-site.js'
 
@@ -26,7 +26,9 @@ let browser
 try {
   http.listen(0, '127.0.0.1')
   await once(http, 'listening')
-  browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
+  browser = process.env.WEBKIT_BIN
+    ? await webkit.launch({ executablePath: process.env.WEBKIT_BIN })
+    : await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
   const page = await browser.newPage({
     isMobile: true,
     hasTouch: true,
@@ -41,8 +43,8 @@ try {
     await page.tap('[data-do=pause]')
     await page.tap('[data-do=switchMage]')
     await page.waitForSelector('.census.ready')
-    assert.equal(await page.inputValue('#accountName'), 'Juniper')
-    await page.fill('#pass', password)
+    assert.equal(await page.inputValue('#username'), 'Juniper')
+    await page.fill('#current-password', password)
     await page.tap('#chooseCharacters')
     await page.waitForSelector('[data-mage-slot="0"]')
     await fits()
@@ -75,15 +77,32 @@ try {
   await fits()
   await page.tap('.gateway [data-do=login]')
   await page.waitForSelector('.census.ready')
-  assert.equal(await page.inputValue('#accountName'), 'Juniper')
-  assert.equal(await page.inputValue('#pass'), '')
-  await page.fill('#pass', password)
+  assert.equal(await page.inputValue('#username'), 'Juniper')
+  assert.equal(await page.inputValue('#current-password'), '')
+  await page.fill('#current-password', password)
   await page.tap('#chooseCharacters')
   await page.tap('[data-mage-slot="0"]')
   await see('#heroName', 'Juniper')
+  // Simulate a returning player on a desktop with no local account name.
+  const desktop = await browser.newPage({ locale: 'en-US' })
+  desktop.on('pageerror', err => errors.push(err.message))
+  await page.close()
+  await desktop.goto('http://127.0.0.1:' + http.address().port + '/')
+  await desktop.click('[data-do=login]')
+  await desktop.waitForSelector('#loginForm:not([hidden])')
+  await desktop.fill('#username', 'Juniper')
+  await desktop.check('#conduct')
+  await desktop.fill('#current-password', randomUUID())
+  await desktop.press('#current-password', 'Enter')
+  await desktop.locator('#loginForm .notice').filter({ hasText: 'Check your account name and password.' }).waitFor()
+  assert.equal(await desktop.inputValue('#username'), 'Juniper')
+  assert.equal(await desktop.inputValue('#current-password'), '')
+  await desktop.fill('#current-password', password)
+  await desktop.press('#current-password', 'Enter')
+  await desktop.locator('#heroName').filter({ hasText: 'Juniper' }).waitFor()
   assert.deepEqual(errors, [])
   console.log(
-    'Passed portrait and landscape roster, name retry, alternate appearance, sign-out and original character restore.',
+    'Passed mobile roster, sign-out, original character restore and desktop sign-in retry with Enter.',
   )
 } finally {
   await browser?.close()

@@ -420,6 +420,7 @@ const social = community(state, send, toast, control.reset, (person) => {
 })
 const shared = () => !!state.world?.publicRealm
 const gate = (key) => ['register', 'login'].includes(key)
+const accountNameField = () => $('#loginForm #username, #accountName')
 function vista(on, initial = false) {
   if (!state.world || !state.view || state.panel) return
   control.reset()
@@ -552,7 +553,7 @@ function open(key, returnTo = '') {
   show('#veil', !!key)
   $('#home').classList.toggle('realmFirst', gate(key))
   const panel = $('#panel')
-  const entered = $('#accountName')?.value
+  const entered = accountNameField()?.value
   panel.replaceChildren()
   if (!key) return
   let heading = '',
@@ -1279,7 +1280,7 @@ function home(message = '') {
   profile.reset()
   timing.reset()
   const menu = shared() ? 'login' : gate(state.panel) ? state.panel : 'coop'
-  const enteredName = $('#accountName')?.value
+  const enteredName = accountNameField()?.value
   if (self()) {
     persist()
     if (!online()) saved = state.world
@@ -1299,7 +1300,7 @@ function home(message = '') {
   show('#loading', false)
   titleLabel()
   open(message ? menu : '')
-  if (message && enteredName && $('#accountName')) $('#accountName').value = enteredName
+  if (message && enteredName && accountNameField()) accountNameField().value = enteredName
   if (message) put('.notice', message)
 }
 // Start the public renderer download while the user is entering credentials.
@@ -1308,7 +1309,7 @@ function home(message = '') {
 let rendererModule
 const loadRenderer = () => rendererModule ??= import('./render/view.js')
 document.addEventListener('input', (event) => {
-  if (rendererModule || navigator.connection?.saveData || !event.target.matches('#accountForm input')) return
+  if (rendererModule || navigator.connection?.saveData || !event.target.matches(':is(#accountForm, #loginForm) input')) return
   loadRenderer().catch(() => { rendererModule = null })
   prepareChart()
 })

@@ -141,9 +141,9 @@ async function tour(i) {
   await page.reload()
   await page.waitForSelector('.census.ready')
   if (i) {
-    await page.fill('#pass', 'Prism and key 39')
+    await page.fill('#current-password', 'Prism and key 39')
     await page.check('#conduct')
-    await page.click('#accountForm button')
+    await page.click('#loginForm button')
   } else await click('enter')
   await ready('Enter ' + cave.name)
   await see('#goal', cave.name)

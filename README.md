@@ -6,7 +6,7 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 ## Walk to a practice arena · 0.42.0
 
-[Play the hosted test](https://relax.inspaired.tech/velthrain/). Fully close and reopen the game online. Check **Game 0.42.0** and revision `RQRh9Fzy` in Settings. Existing mobile launchers load the new game. Keep app data and browser storage to preserve solo saves.
+[Play the hosted test](https://relax.inspaired.tech/velthrain/). Fully close and reopen the game online. Check **Game 0.42.0** and revision `CX4dgVQQ` in Settings. Existing mobile launchers load the new game. Keep app data and browser storage to preserve solo saves.
 
 In The Wold of Lanterns use **Map → Practice arena** or walk 60 m south from the western gate to Lantern Court. Every land has a [named practice circle](vault/design/practice-arenas.md). Meet another online mage within 15 m inside the gold line, press **F2** or tap **Menu → PvP** and issue a challenge. Practice restores your original stats. Walk out to resume open combat. The original Cinder Ring remains available from the Vale.
 
@@ -224,7 +224,7 @@ City gates, dungeons and the first visible frame now prepare geometry and GPU re
 
 To train with a friend, both enter the ring, move within 15 m, and issue and accept a challenge. You have 30 seconds to accept, three seconds to get ready and 90 seconds to fight. Health, mana and cooldowns return to their pre-duel values. There is no loot, XP or penalty in training. In a consensual field duel in the open Vale, a finishing blow marks the winner’s account for two minutes and reduces outgoing damage by 25% outside training and sieges. Decline an invitation or yield from the same menu.
 
-**Characters.** Sign in with the first mage’s name. Choose **Choose or create a character** for up to four mages per public account, or enter normally to resume the last one. Use **Menu → Switch character** to sign out and choose again. Each mage has separate progress, gear, gold and market receipts. Friends, clan, blocks, restrictions and the limit of one active connection stay with the account. Account deletion covers every public mage. Solo journeys and private parties keep their existing saves.
+**Characters.** Select **Sign in** and use your first mage’s name and existing password. On a new device you may see **Create account** first, even if your password manager knows the account. **Sign in and play** resumes your last character. **Your characters** lets you choose or create up to four mages per public account. Use **Menu → Switch character** to sign out and choose again. Each mage has separate progress, gear, gold and market receipts. Friends, clan, blocks, restrictions and the limit of one active connection stay with the account. Account deletion covers every public mage. Solo journeys and private parties keep their existing saves.
 
 **Settings** adds separate scene resolution and shadow controls. Start with 100% and automatic shadows. Try 75% for a slower device, or 125% up to the device and pixel limits. Adaptive resolution is optional. [Developer guide](vault/guide/cinder-ring.md) · [Measurements and limitations](vault/evidence/cinder-ring.md).
 

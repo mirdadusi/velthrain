@@ -6,7 +6,7 @@
 
 The [hosted game 0.42.0](../../vault/evidence/world-0420.md#hosted-update) runs in existing launchers. Keep the same app, account, installation, saved data and closed Alpha enrollment.
 
-1. Fully close Velthrain and reopen it online. In Settings check **Game 0.42.0** and web revision `RQRh9Fzy`. Build 3200 reports **Client Android 0.32.0**. Build 4200 reports **Client Android 0.42.0**.
+1. Fully close Velthrain and reopen it online. In Settings check **Game 0.42.0** and web revision `CX4dgVQQ`. Build 3200 reports **Client Android 0.32.0**. Build 4200 reports **Client Android 0.42.0**.
 2. Open a saved mage, check the touch layout, rotate the device, switch apps and return to the same session. Record the outcome and both versions in the [feedback log](closed-test-feedback.md). Leave out account details.
 3. For an older launcher, first check which release is available to the enrolled account. Open the [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) and choose **Update** if offered. If the device is enrolled in another track, check [Google's track and version rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) before changing any enrollment.
 

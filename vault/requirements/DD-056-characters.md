@@ -10,9 +10,16 @@ status: active
 
 The original login and social identity survive a switch. Dormant characters keep their own progress and must remain private.
 
+On **Sign in**, offer a password manager one account name and one existing password, even after visiting **Create account**. Only the public name may carry over. Registration needs two new-password fields. Both ways to sign in authenticate the same account, whether the player resumes or opens the roster.
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A returning player switches from registration to sign-in
+  Given a registration form for the first mage
+  When the player selects Sign in
+  Then the browser sees distinct forms and only one current password on sign-in
+
 Scenario: Old checkpoint
   Given a legacy public mage without slots
   When the owner opens the character list
@@ -26,12 +33,12 @@ Scenario: Private roster
 
 ## Decisions
 
-[Implementation guide](../guide/cinder-ring.md)
+[Implementation guide](../guide/cinder-ring.md) · [Browser sign-in and AutoFill](../guide/cinder-ring.md#browser-sign-in-and-autofill)
 
 ## Implementation
 
-[server/characters.js](../../src/server/characters.js) · [server/party-store.js](../../src/server/party-store.js) · [client/roster.js](../../src/client/roster.js)
+[Account forms](../../src/client/account-form.js) · [Gateway](../../src/client/community.js) · [Panel transitions](../../src/main.js) · [server/characters.js](../../src/server/characters.js) · [server/party-store.js](../../src/server/party-store.js) · [client/roster.js](../../src/client/roster.js)
 
 ## Verification
 
-[Steps](../../tests/ring-steps.js) · [characters.test.js](../../tests/characters.test.js) · [roster-browser.mjs](../../tests/roster-browser.mjs) · [Measurements](../evidence/cinder-ring.md)
+[Steps](../../tests/ring-steps.js) · [characters.test.js](../../tests/characters.test.js) · [Mode changes and remembered names](../../tests/mobile-startup-browser.mjs) · [roster-browser.mjs](../../tests/roster-browser.mjs) · [Recovery](../../tests/recovery-browser.mjs) · [Measurements](../evidence/cinder-ring.md)
