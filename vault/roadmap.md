@@ -132,4 +132,4 @@ Before rollout, compare an ordinary walk and a four-region junction on a physica
 
 [DD-090](requirements/DD-090-scale.md) sets the mainland footprint at 237.12 km². The [design](design/mainland-scale.md) preserves the central roads, adds 64 trading villages and 192 hunting grounds and keeps terrain work close to the camera. The [local results](evidence/mainland-0410.md) include a 20.215 km coast-to-coast walk and save recovery.
 
-Before rollout, compare an extended circuit, a four-region junction and a ferry arrival on a Redmi Pad SE and an iPad. Check frame times and memory at the start and again after returning along the same route. Keep the existing public player cap.
+The [hosted test](evidence/mainland-0410.md#hosted-update) opened on 29 December 2026. During this round, compare an extended circuit, a four-region junction and a ferry arrival on a Redmi Pad SE and an iPad. Check frame times and memory at the start and again after returning along the same route. Keep the existing public player cap.

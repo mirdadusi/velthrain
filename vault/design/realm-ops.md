@@ -32,7 +32,9 @@ On the production host the [dashboard](../../src/server/realm-dashboard.js) ship
 ssh -t GAME_HOST 'cd /srv/relax-dark-dance/current && sudo -n -u relax-dark-dance /usr/bin/node src/server/realm-dashboard.js --data-dir /var/lib/relax-dark-dance --watch'
 ```
 
-If systemd isolates the dynamic user’s state directory, an authorized administrator can run the packaged reader against the same directory using `sudo -n /usr/bin/node /srv/relax-dark-dance/current/src/server/realm-dashboard.js --data-dir /var/lib/relax-dark-dance --json`. Keep file and directory permissions private.
+If systemd isolates the dynamic user’s state directory, an authorized administrator can run the packaged reader against the same directory using `sudo -n /usr/bin/node "$(readlink -f /srv/relax-dark-dance/current)/src/server/realm-dashboard.js" --data-dir /var/lib/relax-dark-dance --json`. Keep file and directory permissions private.
+
+Resolve the release symlink before invoking a reader or backup tool by absolute path. On the host, Node can resolve the module to the physical release but leave the command argument pointing at the symlink. The entry point then returns with code zero and no report. Require a fresh, parseable report or verified generation as well as a successful exit.
 
 One-shot exit codes are 0 for ready, 1 for ready with warnings, 2 for unavailable or critical and 64 for incorrect arguments. A job that polls the JSON should examine both the exit code and alert lists. Watch mode refreshes every five seconds until interrupted. The server logs alert changes and recovery. No alerts leave the machine automatically.
 
@@ -174,7 +176,7 @@ sudo -n /usr/bin/node src/server/realm-backup.js verify \
 No job is installed automatically. After a successful manual rehearsal, a host administrator can schedule the same create command using a restricted systemd service and timer or the authorized backup operator's crontab. For example, this runs every six hours at minute 17 in host local time.
 
 ```text
-17 */6 * * * /usr/bin/node /srv/relax-dark-dance/current/src/server/realm-backup.js create --data-dir /var/lib/relax-dark-dance --backup-dir /var/backups/velthrain --keep 3
+17 */6 * * * cd /srv/relax-dark-dance/current && /usr/bin/node src/server/realm-backup.js create --data-dir /var/lib/relax-dark-dance --backup-dir /var/backups/velthrain --keep 3
 ```
 
 Check the destination mount before writing. Run away from upgrades and peak play. Monitor the job's exit and the age of the last verified generation separately from the dashboard. A six-hour interval can lose six hours of changes even if every job succeeds, and longer when a run fails. Set the interval and retention to the accepted loss window, private data policy and available storage. A same-host generation cannot protect against loss of that host. Keep a separately protected off-host copy and rehearse a restore from it before promising a recovery time.

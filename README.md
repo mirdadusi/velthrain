@@ -4,9 +4,11 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Exploring the mainland · 0.41.0 local preview
+## Exploring the mainland · 0.41.0
 
-The eight connected provinces cover **237.12 km²** on the world grid. Eirn and Othrys remain offshore. Visit 64 new trading villages and 192 new hunting grounds. See [the circuit lengths and villages](vault/design/mainland-scale.md#walk-the-new-roads) and [local test results](vault/evidence/mainland-0410.md).
+[Play the hosted test](https://relax.inspaired.tech/velthrain/). Fully close and reopen the game online. Check **Game 0.41.0** and revision `CQA4M3xh` in Settings. Existing mobile launchers load the new game without a store update. Keep your app data and browser storage to preserve solo saves.
+
+The eight connected provinces cover **237.12 km²** on the world grid. Eirn and Othrys remain offshore. Visit 64 new trading villages and 192 new hunting grounds. See [the circuit lengths and villages](vault/design/mainland-scale.md#walk-the-new-roads) and [test and rollout results](vault/evidence/mainland-0410.md#hosted-update).
 
 From The Wold of Lanterns open **Map → Province → Briarwatch**. Follow the road north to trade or expand the hunts beside Briarwatch and pick one of three forks. Return to **Central road** to see the original villages up close. **World atlas** shows the eight provinces at one scale, with separate magnified island insets.
 

@@ -7,7 +7,7 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
-**[Mainland scale · 0.41.0](../requirements/DD-090-scale.md)** connects [the area calculation, village circuits and save migration](../design/mainland-scale.md), [regional measurements](../design/marches.md#regional-survey) and [local verification](../evidence/mainland-0410.md).
+**[Mainland scale · 0.41.0](../requirements/DD-090-scale.md)** connects [the area calculation, village circuits and save migration](../design/mainland-scale.md), [regional measurements](../design/marches.md#regional-survey) and [local verification and hosted update](../evidence/mainland-0410.md#hosted-update).
 
 **[The Living Continents · 0.40.0](../requirements/DD-089-continents.md)** links the [route table and authority rules](../design/living-continents.md), [atlas](../design/world-atlas.md), [multiplayer guide](../guide/network.md#cross-a-mainland-border), [save migration](../../tests/march-migration.test.js) and [local verification](../evidence/living-0400.md).
 

@@ -9,7 +9,7 @@ status: active
 
 [DD-090](../requirements/DD-090-scale.md) · [Decision](../design/mainland-scale.md) · [Regional survey](../design/marches.md#regional-survey)
 
-This candidate runs locally. Node v26.15.1 built `assets/index-CQA4M3xh.js`. The source fingerprint is `345acf4aa448296c1007abd904ab92eeb120d9c88ffb819c81d34c65fccfaf42`. Existing local dependencies, browser binaries and isolated test worlds cover these checks. No change was made to hosting, mobile store releases, fees or public admission.
+The [hosted update](#hosted-update) followed the local qualification below. Node v26.15.1 built `assets/index-CQA4M3xh.js`. The source fingerprint is `345acf4aa448296c1007abd904ab92eeb120d9c88ffb819c81d34c65fccfaf42`. Existing local dependencies, browser binaries and isolated test worlds cover these checks. The local checks used no production saves.
 
 ## How to reproduce the measurements
 
@@ -38,4 +38,16 @@ A deterministic simulation started at the Vale pier and followed the road throug
 
 ## Limits
 
-Local tests do not establish device frame rates or host capacity. Revisit the dense forest, the junction of four regions and a cold ferry arrival on a physical Redmi Pad SE and iPad. Record frame timing and memory after leaving the junction. The 200-player limit stays unchanged. Restore matching old data together with the old client and host for a rollback.
+Local tests do not establish device frame rates or host capacity. Revisit the dense forest, the junction of four regions and a cold ferry arrival on a physical Redmi Pad SE and iPad. Record frame timing and memory after leaving the junction. The 200-player limit stays unchanged. Follow the [recovery procedure](../design/release-checks.md#decide-and-operate) before considering a rollback. Once players have made new progress, preserve and reconcile the latest state.
+
+## Hosted update
+
+On 29 December 2026 [Velthrain](https://relax.inspaired.tech/velthrain/) moved directly from 0.38.0 to [0.41.0 at 078b3db](https://github.com/mirdadusi/velthrain/commit/078b3dbba17c27c65f6c60abc9bf857d106b47f2) for another round of testing. This is the first hosted version containing [the districts and tombs](districts-0390.md) and [the land and ferry network](living-0400.md). The existing allowance covered the deployment. The GitHub push required no runner, and no store binary, paid capacity, proxy configuration or admission limit changed.
+
+The deployment repeated all 1,571 game tests, 21 Relax tests and 10 integration and retention checks. The realm was idle and the operator dashboard had no alerts. After the service stopped, the previous loader created a private backup of one world. The incoming loader verified it before the switch and again afterwards. The previous runtime and restricted backup are available for [recovery](../design/release-checks.md#decide-and-operate).
+
+The first loopback probe reached the service while it was starting. Its automatic retry passed. The service became active at 11:38:27 UTC with zero automatic restarts. SHA-256 checks matched all 100 web files, 500 source files, 19 WebSocket dependency files, the server entry point and the package manifest. The web bundle digest is `1daef43ff70548a39422663c89d6d137abb415b01239e2d975243bc9749f5d53`. The HTTPS index, entry module and worker also matched byte for byte.
+
+- A Czech Chromium profile using the Android 0.32.0 launcher identifier reopened under the existing 0.38.0 worker. It loaded `CQA4M3xh` and retained a local storage marker. A fresh English WebKit profile using the iOS 0.32.0 identifier opened the same revision. Neither opened a multiplayer socket.
+- A separate isolated browser played solo on the public URL. The [atlas journey](../../tests/world-atlas-browser.mjs) checked all ten lands, the area, village and hunt selection, the Othrys route and zoom. Closing the map preserved the saved mage. This run allowed only GET requests.
+- Three successive five-second private samples showed 99%, 100% and 101% simulation speed with no warnings or failures. The realm was empty. These measurements cover startup and idle health only. The limit remains 200. Physical device performance, group play and extended observation still need [tester feedback](../../mobile/play/closed-test-feedback.md#29-december-2026--mainland-testing-in-0410).
