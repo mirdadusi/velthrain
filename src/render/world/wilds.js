@@ -5,6 +5,7 @@ import { weatherAmount } from '../../world/climate.js'
 import { contactFooting } from './contact.js'
 import { riftSites } from '../../expeditions/rifts/rift-sites.js'
 import { finishNow } from '../slices.js'
+import { requestSurface, size } from './wild-surface.js'
 import { granite } from './granite.js'
 import { biome } from '../../world/frontier.js'
 import * as THREE from 'three'
@@ -19,52 +20,16 @@ const PI2 = Math.PI * 2
 const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v))
 const offset = (a, r, y = 0) => new V(Math.cos(a) * r, y, Math.sin(a) * r)
 
-// Seamless striations. Bark uses the same noise field as the stone, stretched
-// along the grain and folded into ridges with deep, dark cracks.
-function* surface(wood) {
-  const rand = stream(wood ? 10167 : 22388)
-  const noise = new Float32Array(65536)
-  for (let i = 0; i < noise.length; i++) noise[i] = rand()
-  yield
-  const lattice = (x, y, w, h) => {
-    x *= w
-    y *= h
-    const ix = Math.floor(x),
-      iy = Math.floor(y)
-    const a = ix & (w - 1),
-      b = (ix + 1) & (w - 1)
-    const c = (iy & (h - 1)) * 256,
-      d = ((iy + 1) & (h - 1)) * 256
-    const fx = x - ix,
-      fy = y - iy
-    return (
-      (noise[c + a] * (1 - fx) + noise[c + b] * fx) * (1 - fy) +
-      (noise[d + a] * (1 - fx) + noise[d + b] * fx) * fy
-    )
-  }
-  const size = 256
-  const pixels = new Uint8ClampedArray(size * size * 4)
-  for (let i = 0; i < size * size; ++i) {
-    if (i % 8192 === 0) yield
-    const x = (i % size) / size,
-      y = Math.floor(i / size) / size
-    const grain = rand()
-    const fissure = lattice(x, y, 4, 8) * 0.6 + lattice(x, y, 16, 16) * 0.28 + lattice(x, y, 64, 32) * 0.12
-    const u = x + fissure * (wood ? 0.105 : 0.17)
-    const v = y + fissure * 0.07
-    const bands = lattice(u, v, 32, wood ? 4 : 32) * 0.65 + lattice(u, v, 128, wood ? 16 : 128) * 0.35
-    const grooves = Math.abs(bands - 0.45)
-    const crack = clamp((0.07 - grooves) * 14)
-    const lichen = clamp((lattice(u, v, 16, 16) * 0.53 + grain * 0.22 + fissure * 0.25 - 0.63) * 7)
-    const light = wood
-      ? 76 + 60 * bands + artValues.barkGrain * grain - 54 * crack - 26 * fissure
-      : 68 + 55 * fissure + 33 * bands + artValues.rockGrain * grain + 28 * (Math.abs(fissure - 0.56) < 0.015) - 25 * crack
-    pixels[i * 4] = light + (wood ? 9 : -5) + 10 * lichen
-    pixels[i * 4 + 1] = light + artValues.lichenGreen * lichen
-    pixels[i * 4 + 2] = light - (wood ? 13 : 0) - 26 * lichen
-    pixels[i * 4 + 3] = 255
-  }
-  const t = new THREE.DataTexture(new Uint8Array(pixels.buffer), size, size)
+export function requestWildSurfaces(submit) {
+  const request = wood => requestSurface({
+    kind: 'surface', wood, grain: wood ? artValues.barkGrain : artValues.rockGrain, green: artValues.lichenGreen,
+  }, submit)
+  return { bark: request(true), stone: request(false) }
+}
+
+function* surface(take) {
+  const pixels = yield* take()
+  const t = new THREE.DataTexture(pixels, size, size)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.colorSpace = THREE.SRGBColorSpace
   t.magFilter = THREE.LinearFilter
@@ -718,13 +683,13 @@ export function createWilds(scene, camera, surfaceMap, settings) {
   return finishNow(wildsSteps(scene, camera, surfaceMap, settings))
 }
 
-export function* wildsSteps(scene, camera, surfaceMap, settings) {
+export function* wildsSteps(scene, camera, surfaceMap, settings, maps = requestWildSurfaces()) {
   const focus = { value: new V() },
     hunt = { value: new THREE.Vector4(0, 0, 0, 0) },
     wind = { value: 0, focus, gale: { value: 0 }, precip: { value: new THREE.Vector2() } }
   const plantsMap = plants()
   const leafOptions = { map: plantsMap, alphaTest: 0.31, side: THREE.DoubleSide }
-  const bark = wildMaterial({ map: yield* surface(true) }, wind)
+  const bark = wildMaterial({ map: yield* surface(maps.bark) }, wind)
   const stone = wildMaterial({}, wind, false, surfaceMap)
   // Pine boughs are often viewed almost edge-on. Isolate that tile to
   // prevent high mip levels from picking up the adjacent gold grass tips.
@@ -795,7 +760,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
   const rocks = [6327, 9714, 7731].map((n) => rockBatch(n, false))
   const chips = batch(
     rock(2136, 0),
-    new THREE.MeshLambertMaterial({ map: yield* surface(false), vertexColors: true }),
+    new THREE.MeshLambertMaterial({ map: yield* surface(maps.stone), vertexColors: true }),
     'Shale',
     2700,
   )

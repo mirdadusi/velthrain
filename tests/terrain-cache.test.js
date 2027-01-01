@@ -410,3 +410,20 @@ test('Both waterfall previews keep the first four terrain frames identical to th
   assert.deepEqual(offline.local, [4, 4, 4, 4])
   assert.deepEqual(ready.local, [0, 0, 0, 0])
 })
+
+test('a revised covered spawn supersedes the four early worker requests', async () => {
+  const jobs = []
+  const { patch, live } = terrain(pending(jobs), [{ x: 0, z: 0 }])
+  patch.prefetch(0, 0)
+  assert.equal(jobs.length, 4)
+  assert.equal(live.size, 0)
+  finishNow(patch.prepare(240, 240))
+  assert.ok(live.has('10,10'))
+  assert.ok(!live.has('0,0'))
+  for (const ticket of jobs.slice(0, 4)) {
+    assert.equal(ticket.current(), false)
+    ticket.resolve({ stale: true })
+  }
+  await Promise.resolve()
+  assert.ok(!live.has('0,0'))
+})

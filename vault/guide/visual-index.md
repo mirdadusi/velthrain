@@ -96,7 +96,7 @@ The local 0.44 survey covers 433 files, including all JavaScript and CSS in thes
 | [terrain-cache.js](../../src/render/terrain-cache.js) | `terrainCache` `patch` `prefetch` `plan` `advance` `movePatch` `warm` |
 | [terrain-data.js](../../src/render/terrain-data.js) | `side` `count` `grid` `terrainIndices` `terrainDetail` `normals` `coord` `terrainData` `edge` |
 | [travel-jobs.js](../../src/render/travel-jobs.js) | `destinationWork` |
-| [vertex-normals.js](../../src/render/vertex-normals.js) | `stageNormals` |
+| [vertex-normals.js](../../src/render/vertex-normals.js) | `stageNormals` `accumulate` `normalize` |
 | [view.js](../../src/render/view.js) | `observeImages` `dropMesh` `destroy` `flashLine` `staffTint` `createView` `drawWorld` `distantMage` `mageOptions` `stageArrivalActor` `updateActor` `discardActor` `clearActors` `openingTime` `assemble` `render` |
 | [vista.js](../../src/render/vista.js) **GPU** | `panorama` `update` |
 | [weather.js](../../src/render/weather.js) | `indoors` `orientKey` `atmosphere` |
@@ -190,7 +190,7 @@ The local 0.44 survey covers 433 files, including all JavaScript and CSS in thes
 | [boroughs.js](../../src/render/world/boroughs.js) | `palettes` `iron` `oak` `brass` `slate` `signs` `roofline` `market` `roadArch` `wardArt` |
 | [breakable-art.js](../../src/render/world/breakable-art.js) | `iron` `brass` `dark` `oak` `scale` `ceramic` `clay` `vessel` `lifetime` `capacity` `breakableArt` `add` `batch` `hit` `tick` |
 | [cascade.js](../../src/render/world/cascade.js) **GPU** | `currentStrength` `surfaceCurrent` `ribbonMaterial` `ribbons` `ledgeBlend` `ledgeCover` `waterfallMaterials` `prepareWaterfall` `slabNormals` `stratum` `cliffs` `sprayMaterial` `cataracts` `disturb` `update` |
-| [cavern-batch.js](../../src/render/world/cavern-batch.js) | `batch` `reserve` `grow` `rows` `grid` `finish` |
+| [cavern-batch.js](../../src/render/world/cavern-batch.js) | `batch` `reserve` `grow` `rows` `grid` `finish` `bounds` |
 | [city.js](../../src/render/world/city.js) | `frontage` `tenement` `doorSeal` `steeple` `cathedral` `observatory` `planetarium` `streetLine` `buildWard` `cityZones` `workingPose` `streetLife` `abandon` `tailor` `retire` `update` |
 | [contact.js](../../src/render/world/contact.js) | `contactWeight` `boxContact` `contactFooting` |
 | [discoveries.js](../../src/render/world/discoveries.js) | `gilt` `oak` `lamp` `landmark` `waymarks` `update` |
@@ -215,7 +215,8 @@ The local 0.44 survey covers 433 files, including all JavaScript and CSS in thes
 | [wagon.js](../../src/render/world/wagon.js) | `createWagon` `bronze` `velvet` `driver` |
 | [water-sky.js](../../src/render/world/water-sky.js) **GPU** | `reflectSky` `waterGLSL` |
 | [waystones.js](../../src/render/world/waystones.js) | `waystones` `drum` |
-| [wilds.js](../../src/render/world/wilds.js) **GPU** | `surface` `plantAtlas` `drawPlants` `woodTube` `softShade` `wildMaterial` `createWilds` `wildsSteps` `bridge` `compact` `rockBatch` `shadow` `cellAt` `sightlines` `update` |
+| [wild-surface.js](../../src/render/world/wild-surface.js) | `requestSurface` `surfacePixels` |
+| [wilds.js](../../src/render/world/wilds.js) **GPU** | `requestWildSurfaces` `surface` `plantAtlas` `drawPlants` `woodTube` `softShade` `wildMaterial` `createWilds` `wildsSteps` `bridge` `compact` `rockBatch` `shadow` `cellAt` `sightlines` `update` |
 
 ## World plans
 

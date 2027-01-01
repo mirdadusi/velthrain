@@ -31,8 +31,10 @@ globalThis.MessageChannel = class {
 function digest(root) {
   const hash = createHash('sha256')
   let vertices = 0, indices = 0
+  const grids = []
   root.traverse(({ geometry: g }) => {
     if (!g?.attributes.color) return
+    grids.push([g.attributes.position.count, g.index.count])
     vertices += g.attributes.position.count
     indices += g.index.count
     for (const attr of [g.index, ...Object.keys(g.attributes).sort().map(key => g.attributes[key])]) {
@@ -41,7 +43,7 @@ function digest(root) {
     }
     hash.update(JSON.stringify(g.boundingSphere))
   })
-  return { vertices, indices, sha256: hash.digest('hex') }
+  return { vertices, indices, grids, sha256: hash.digest('hex') }
 }
 const rounded = n => +n.toFixed(2)
 async function run(path, label) {

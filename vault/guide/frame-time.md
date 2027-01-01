@@ -11,6 +11,8 @@ A display refreshing 60 times a second has about 16.7 ms between pictures. A sin
 
 ## First entry and the waterfall
 
+For the [Phase 14 comparison](../evidence/phase-14.md), keep Low fixed and check the same 822 × 494 drawing buffer. Read `arrivalMs` for click to cover removal and `firstDrawMs` for the first draw after each destination update. Neither measures display scanout. Compare the first visit and return separately. Note the installed client and game revision so the hosted build and the development branch stay distinguishable.
+
 Use a fresh browser profile for each [cold-entry comparison](../evidence/candidate-0450.md). Time the click until the cover disappears. Then approach Veilfall and watch the first two draws before entering the cave. In the [travel report](../design/sustained-play.md#read-the-output), compare total links with the most links in one frame interval. A lower peak alone cannot show whether a stutter disappeared.
 
 To reproduce rapid entry, run `CAVE_HOLD_MS=120 ROUNDS=1 npm run profile:travel -- redmi` on a local build. Repeat at 500 ms and with the installed WebKit launcher. Use a fresh process for each first visit. Read Veilfall and the Glass Hollow together. Check the peak interval and links after the interior state arrives, then verify the return and the second cave. The delay belongs to the test driver. It never holds player movement.

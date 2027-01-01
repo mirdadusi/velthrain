@@ -106,11 +106,13 @@ function* chamber(i, materials, focus, clock) {
   root.position.x = cave.cx
   const rng = stream(71523 + i * 91837),
     rand = (a, b) => a + (b - a) * rng()
-  const rocks = batch(),
-    floor = batch(),
-    ceiling = batch(),
-    luminous = batch(),
-    trim = batch()
+  // Vertex and index reservations from tests/cavern-profile.mjs. These
+  // only avoid intermediate copies. The grids still define every count.
+  const rocks = i ? batch(44133, 197988) : batch(45773, 205464),
+    floor = batch(143 * 179, 142 * 178 * 6),
+    ceiling = batch(21085, 104412),
+    luminous = i ? batch(70504, 281988) : batch(70252, 281520),
+    trim = i ? batch(4509, 18792) : batch(5118, 21936)
   const glows = []
   function glow(x, y, z, tint, size, alpha) {
     const sprite = halo(tint, size, alpha)
@@ -135,15 +137,26 @@ function* chamber(i, materials, focus, clock) {
   ]
   // Two shallow, winding channels cut through the rock. They merge in the
   // side grottoes. A high path survives between them and along each branch.
+  // All 143 points along a row share a channel cross-section. The
+  // scattered stones below can sample the same path at arbitrary z.
+  let rowZ, bend, ripple, branch, width
   function path(x, z) {
-    const h = abs(x) - 5.35 - 0.98 * cos(z * 0.51 + i) - 0.68 * sin(z * 0.94)
+    if (rowZ !== z) {
+      rowZ = z
+      bend = 0.98 * cos(z * 0.51 + i)
+      ripple = 0.68 * sin(z * 0.94)
+      branch = 1.6 * (1 - smooth(abs(z + 5), 0.8, 2.1))
+      width = caveWidth(i, z)
+    }
+    const h = abs(x) - 5.35 - bend - ripple
     return min(
-      abs(h) - 1.85 + 1.6 * (1 - smooth(abs(z + 5), 0.8, 2.1)),
-      caveWidth(i, z) - abs(x) - 2,
+      abs(h) - 1.85 + branch,
+      width - abs(x) - 2,
       z + 34.4,
       20 - z,
     )
   }
+  const paint = new T.Color()
   yield* floor.rows(142, 178, (u, v) => {
     const x = (u - 0.5) * 49,
       z = 23 - 61 * v,
@@ -151,7 +164,7 @@ function* chamber(i, materials, focus, clock) {
     const cut = smooth(d + 0.19 * sin(4 * z + x) + 0.31 * cos(2.56 * x - z), -0.42, 0.6)
     const h = -0.28 + 0.346 * cut + 0.018 * sin(3 * x + z * 2) + rand(-0.023, 0.022)
     const shade = (0.33 + cut * 0.69) * rand(0.89, 1.11)
-    const paint = quartz.clone().lerp(bank, 1 - smooth(d, -2, 1.5))
+    paint.copy(quartz).lerp(bank, 1 - smooth(d, -2, 1.5))
     return [x, h, z, paint, x / 4.7, z / 4.7, shade]
   })
   // Columnar basalt with a widening foot, eroded joints, and an irregular
@@ -635,7 +648,7 @@ function* chamber(i, materials, focus, clock) {
 
   // The ceremonial paving is partly buried. Leave the slabs separate so
   // gravel and water can show through the open joints.
-  const paving = batch()
+  const paving = i ? batch(1925, 7392) : batch(2025, 7776)
   for (let j = 0; j < 44; j++) {
     if (j % 8 === 0) yield
     const z = 18.45 - j * 1.14
@@ -773,7 +786,7 @@ function* waters(root, materials) {
   const pool = new T.Mesh(new T.PlaneGeometry(51, 62).rotateX(-PI / 2), materials.water)
   pool.position.set(0, -0.021, -7)
   root.add(pool)
-  const falls = batch()
+  const falls = batch(10 * 33 * 35, 10 * 32 * 34 * 6)
   const spray = []
   const foam = []
   // The grottoes are tied to the same subterranean stream.
@@ -947,7 +960,7 @@ export function createGrotto(scene, camera, warm, prepare) {
 // Shaft density falls to zero at either edge. A slow, wind-driven dust
 // field modulates the occlusion from cracks above the cavern roof.
 function* skylights(root, material, tint) {
-  const b = batch()
+  const b = batch(15 * 15 * 9, 15 * 14 * 8 * 6)
   for (const [x, z, r] of [
     [-2, -3, 3.1],
     [4, -23, 2.4],

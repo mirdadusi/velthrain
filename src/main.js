@@ -1330,7 +1330,7 @@ async function initialize(spawn) {
     const { createView, observeImages } = await loadRenderer()
     const images = observeImages()
     try {
-      const view = await createView($('#realm'), $('#labels'), graphics, performanceReport)
+      const view = await createView($('#realm'), $('#labels'), graphics, performanceReport, spawn)
       await Promise.all([chartReady, view.prepare(spawn, images)])
       state.view = view
     } finally {

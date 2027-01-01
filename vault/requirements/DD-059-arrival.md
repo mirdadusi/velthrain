@@ -12,6 +12,8 @@ Start a high-detail session without blocking on the complete forest, actor or im
 
 ## Acceptance criteria
 
+During [covered entry](../design/renderer-pacing.md#cold-entry-and-cave-previews), prepare bark and stone pixels on the existing device worker. Never wait for those optional replies. A missing, late or unusable result must produce the same texture through the sliced local builder. Preserve the editable grain and lichen controls. Allow four raw tile requests for the expected outdoor spawn while scenery is built. When the confirmed location differs, prepare the confirmed patch and discard obsolete work.
+
 Build the first mage while preparing the ground. On ground failure, discard the unfinished or completed actor and propagate the failure. Keep the final appearance and ground under the cover until both are ready. When approaching a cave, [pace optional material previews](../design/renderer-pacing.md#cold-entry-and-cave-previews) at two samples per frame, reserving both slots for a transparent two-pass surface. Stop on entry or session change. Never delay the crossing for the preview.
 
 On a confirmed entry, keep sound activation in the input gesture and reuse the device rate when synthesizing the hall. Preserve the waveform, mute and unavailable-device behavior. Build the [entry materials](../design/renderer-pacing.md#preparing-the-first-scene) in short tasks and use the same finished texture for portraits and play. When environmental reflections are active, separate their initial work from the full scene compilation. Keep the same images, lights, film, uniforms and draw quality. Do no additional work on a speculative form visit.
@@ -167,6 +169,8 @@ Scenario: A first hit should not require a different debris shader
 [render/loading.js](../../src/render/loading.js) · [render/view.js](../../src/render/view.js) · [render/motion/film.js](../../src/render/motion/film.js)
 
 ## Verification
+
+[Phase 14 cold starts and crossings](../evidence/phase-14.md)
 
 [Phase 13 measurements and limitations](../evidence/candidate-0450.md) · [Approach](../../tests/crossing-steps.js) · [Entry and failure](../../tests/words-steps.js) · [Cave geometry](../../tests/cavern-profile.mjs)
 

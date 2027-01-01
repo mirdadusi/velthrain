@@ -35,6 +35,11 @@ Scenario: Walk across an outdoor tile boundary
   When walking brings new ground into the hidden preload ring
   Then the worker prepares the new ground before a local build begins
 
+Scenario: A different spawn is confirmed while the loading cover is up
+  Given four pending terrain requests under the starting mage
+  When a distant landing replaces the expected starting position
+  Then only the confirmed landing has ground and the original replies are ignored
+
 Scenario: Use the terrain already being prepared
   Given four pending terrain requests under the starting mage
   When the worker replies between two startup slices
@@ -86,6 +91,8 @@ At the mobile title screen [release idle terrain](../design/terrain-streaming.md
 [render/slices.js](../../src/render/slices.js) · [render/terrain-cache.js](../../src/render/terrain-cache.js) · [render/world/architecture.js](../../src/render/world/architecture.js) · [server/static-site.js](../../src/server/static-site.js)
 
 ## Verification
+
+[Phase 14 cold starts and crossings](../evidence/phase-14.md)
 
 [Mobile character return](DD-067-return-loading.md) · [Phase 12 measurements](../evidence/character-return.md)
 

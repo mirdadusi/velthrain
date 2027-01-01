@@ -145,7 +145,7 @@ function flashLine(points, color, width = 0.035) {
 }
 const staffTint = new T.Color()
 
-export async function createView(canvas, labels, settings, report) {
+export async function createView(canvas, labels, settings, report, spawnHint) {
   const reduced = () => settings.mobile && settings.quality < 1
   const constrained = () => compactActors(settings)
   // WebGL fixes multisampling at context creation. Avoid extra color and
@@ -220,7 +220,7 @@ export async function createView(canvas, labels, settings, report) {
     return warmPrograms(group, () => session === arrival && (!retained || retained()))
   }
   const [terrain] = await Promise.all([
-    createRealmAsync(scene, camera, skyView.uniforms, warm, settings),
+    createRealmAsync(scene, camera, skyView.uniforms, warm, settings, { x: spawnHint?.x ?? 0, z: spawnHint?.z ?? 0 }),
     runSlices(stageActorSurfaces(uploads), 2),
   ])
   await yieldTurn()

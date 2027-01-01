@@ -8,7 +8,7 @@ import { height, SITES } from '../world/land.js'
 import { patina } from './patina.js'
 import { groundTiles } from './ground-tiles.js'
 import { flameAt, fireTime } from './world/fire.js'
-import { wildsSteps } from './world/wilds.js'
+import { requestWildSurfaces, wildsSteps } from './world/wilds.js'
 import { coverRuins, ruinSections } from './world/ruin-sightlines.js'
 import { createArchitecture } from './world/architecture.js'
 import { terrainData, terrainIndices } from './terrain-data.js'
@@ -721,19 +721,23 @@ export function createRealm(scene, camera, sky, warm, settings) {
   return finishNow(realmSteps(scene, camera, sky, warm, settings))
 }
 
-export function createRealmAsync(scene, camera, sky, warm, settings) {
-  return runSlices(realmSteps(scene, camera, sky, warm, settings))
+export function createRealmAsync(scene, camera, sky, warm, settings, spawn) {
+  return runSlices(realmSteps(scene, camera, sky, warm, settings, spawn))
 }
 
-function* realmSteps(scene, camera, sky, warm, settings) {
+function* realmSteps(scene, camera, sky, warm, settings, spawn) {
   const outdoors = new T.Group()
   const view = sceneryFrustum(camera, settings)
   scene.add(outdoors)
+  const maps = requestWildSurfaces(spawn ? prepareOnDevice : undefined)
   const land = yield* landscape(outdoors, sky, warm, settings, camera)
+  // Overlap just the worker requests with ruins and trees. The covered
+  // arrival below still owns mesh creation and any change of destination.
+  if (spawn && interiorAt(spawn.x, spawn.z) === -1) land.prefetch(spawn.x, spawn.z)
   yield
   const fort = yield* ruins(scene, settings, camera)
   yield
-  const forest = yield* wildsSteps(outdoors, camera, surface, settings)
+  const forest = yield* wildsSteps(outdoors, camera, surface, settings, maps)
   yield
   const buildings = createArchitecture(scene, surface, halo, glyph, camera, warm, settings, sky)
   let started = false

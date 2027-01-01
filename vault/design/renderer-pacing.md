@@ -121,6 +121,10 @@ The [crowd harness](../../tests/crowd-profile.mjs) can schedule one extra task a
 
 ## Cold entry and cave previews
 
+At [confirmed entry](../requirements/DD-059-arrival.md), use the existing device worker for the two 256-square procedural maps during landscape and ruin construction. Each request carries the surface kind, grain and green contribution. Transfer one RGBA buffer per map. Keep texture creation, mipmaps, ownership and GPU upload on the renderer. If a buffer is unavailable when needed, retire the request and immediately run the same sliced generator. Keep synchronous creation independent of the worker. Leave the eight prefiltered mobile maps and their fallback queue unchanged.
+
+Start the existing four terrain worker slots when the outdoor landscape exists, before ruins and forest assembly. Pass only the confirmed entry coordinates or the usual default origin. Skip interiors. Replan before consuming tiles if the location changes. Keep the existing fallback deadline and leave the shader preview on its frame boundary.
+
 The [loading helpers](../../src/render/loading.js) run the first actor generator in cooperative 2 ms tasks while [the view](../../src/render/view.js) waits for terrain. Actor surfaces have already loaded. Only the CPU work overlaps. Wait for ground and actor together before compiling the actor. On a ground error, close pending work at the next slice or dispose the completed actor. Propagate the original error. Keep the existing snapshot, selection and final draw barriers.
 
 At the start of the [chamber](../../src/render/world/grotto.js) generator, prepare the seven actual materials representing ten passes. The floor and marble use the same shader as the rock with different uniforms. Queue five empty meshes carrying the position and normal flags of the finished surfaces. Missing either attribute risks compiling unused variants. The first two groups each pair opaque materials. The final three submit a single transparent material each. Only finished geometry enters the scene. The normal texture sweep still covers late maps, points and sprites.

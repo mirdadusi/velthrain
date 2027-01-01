@@ -1,6 +1,6 @@
 // Device-only source probe. It serves no account API and opens no world.
 // Compare input-thread cost with response time before judging the worker.
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -10,6 +10,11 @@ import assert from 'node:assert/strict'
 const server = createServer(async (req, res) => {
   if (req.url === '/')
     return res.writeHead(200, { 'Content-Type': 'text/html' }).end('<title>Device worker</title>')
+  // The terrain module imports this one JSON source in the unbundled probe.
+  if (req.url === '/src/render/art-edits.json') {
+    const file = await readFile(new URL('../src/render/art-edits.json', import.meta.url))
+    return res.writeHead(200, { 'Content-Type': 'application/json' }).end(file)
+  }
   if (/^\/src\/[A-Za-z0-9_\-/]+\.js$/.test(req.url)) {
     try {
       const file = await readFile(new URL('..' + req.url, import.meta.url))
@@ -22,7 +27,9 @@ server.listen(0, '127.0.0.1')
 await once(server, 'listening')
 let browser
 try {
-  browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
+  browser = process.env.WEBKIT_BIN
+    ? await webkit.launch({ executablePath: process.env.WEBKIT_BIN })
+    : await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
   const page = await browser.newPage()
   const workers = [], errors = []
   page.on('worker', w => workers.push(w.url()))
@@ -34,6 +41,13 @@ try {
     const { prepareWorldJob } = await import('../src/client/world-preparation.js')
     const { CASTLES, entrance } = await import('../src/world/places.js')
     const { terrainCache } = await import('../src/render/terrain-cache.js')
+    for (const wood of [true, false]) {
+      const job = { kind: 'surface', wood, grain: 49, green: 16 }
+      const pixels = await prepareOnDevice(job, () => true)
+      const local = prepareWorldJob(job)
+      if (pixels?.length !== local.length || !local.every((value, i) => value === pixels[i]))
+        throw Error('Surface pixels differ')
+    }
     const route = routeJob({ x: CASTLES[0].cx + 27, z: -70 }, entrance(0), 0.6)
     const tile = await prepareOnDevice({ kind: 'tile', i: 0, j: 0 }, () => true)
     const prepared = await prepareOnDevice(route, () => true)

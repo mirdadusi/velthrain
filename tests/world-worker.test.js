@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { Worker } from 'node:worker_threads'
 import { once } from 'node:events'
@@ -48,6 +49,7 @@ test('A real worker transfers tile buffers and returns only the requested guide 
     import { parentPort } from 'node:worker_threads'
     globalThis.self = {
       postMessage(data, transfer) {
+        if (data.result instanceof Uint8Array && transfer.length !== 1) throw Error('Missing surface transfer')
         if (data.result.low && transfer.length !== 6) throw Error('Missing terrain detail transfers')
         parentPort.postMessage(data, transfer)
         if (transfer.some(b => b.byteLength)) throw Error('Vertex arrays were copied')
@@ -61,6 +63,18 @@ test('A real worker transfers tile buffers and returns only the requested guide 
   const tile = { kind: 'tile', i: 1, j: -1 }
   worker.postMessage({ id: 1, job: tile })
   assert.deepEqual((await once(worker, 'message'))[0], { id: 1, result: prepareWorldJob(tile) })
+  // The original generator's bytes for fixed workshop settings.
+  for (const [wood, grain, hash] of [
+    [true, 42, '495c76ec3540f97edd811077187ab4879191e1a770599e5c48704d5541300f43'],
+    [false, 50, 'd0f73d53a0720782de33a6bdc03365b38f12d64d0ac03fc9729c940a8bb42a92'],
+  ]) {
+    const job = { kind: 'surface', wood, grain, green: 18 }
+    worker.postMessage({ id: 3, job })
+    const [{ result }] = await once(worker, 'message')
+    assert.equal(createHash('sha256').update(result).digest('hex'), hash)
+    assert.deepEqual(result, prepareWorldJob(job))
+    assert.notDeepEqual(result, prepareWorldJob({ ...job, grain: grain + 10, green: 12 }))
+  }
   const start = { x: CASTLES[0].cx + 27, z: -70, name: 'Private' }
   const goal = { ...entrance(0), metadata: () => {} }
   const job = routeJob(start, goal, 0.6)
@@ -172,4 +186,33 @@ test('Four prefetched tiles feed the foreground. An unready teleport uses the lo
   patch(240, 240)
   assert.ok(stale.every(job => !job.current()))
   assert.ok(live.find(t => t.i === 10 && t.j === 10 && t.visible && !t.prepared))
+})
+
+test('a surface takes only ready pixels and never waits on the worker', async () => {
+  const { requestSurface } = await import('../src/render/world/wild-surface.js')
+  const { finishNow } = await import('../src/render/slices.js')
+  const job = { kind: 'surface', wood: true, grain: 52, green: 12 }
+  const expected = prepareWorldJob(job)
+  const ready = requestSurface(job, async () => expected)
+  await Promise.resolve()
+  const first = ready().next()
+  assert.equal(first.done, true)
+  assert.equal(first.value, expected)
+  const late = Promise.withResolvers()
+  let current
+  const take = requestSurface(job, (_, active) => {
+    current = active
+    return late.promise
+  })
+  const local = take()
+  assert.equal(local.next().done, false)
+  assert.equal(current(), false)
+  late.resolve(new Uint8Array(expected.length))
+  await Promise.resolve()
+  assert.deepEqual(finishNow(local), expected)
+  for (const result of [undefined, new Uint8Array(4), new Float32Array(expected.length)]) {
+    const fallback = requestSurface(job, async () => result)
+    await Promise.resolve()
+    assert.deepEqual(finishNow(fallback()), expected)
+  }
 })

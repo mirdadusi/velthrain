@@ -7,8 +7,21 @@ export function* stageNormals(g) {
   const pos = g.attributes.position.array
   const indices = g.index.array
   const normals = new Float32Array(pos.length)
-  for (let i = 0; i < indices.length; i += 3) {
-    if (i && i % 24576 === 0) yield
+  const block = 8192 * 3
+  for (let start = 0; start < indices.length; start += block) {
+    if (start) yield
+    accumulate(pos, indices, normals, start, Math.min(start + block, indices.length))
+  }
+  for (let start = 0; start < normals.length; start += block) {
+    if (start) yield
+    normalize(normals, start, Math.min(start + block, normals.length))
+  }
+  g.setAttribute('normal', new BufferAttribute(normals, 3))
+}
+
+// Keep suspension points outside the two tight numeric loops.
+function accumulate(pos, indices, normals, start, end) {
+  for (let i = start; i < end; i += 3) {
     const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3
     const x = pos[c] - pos[b], y = pos[c + 1] - pos[b + 1], z = pos[c + 2] - pos[b + 2]
     const u = pos[a] - pos[b], v = pos[a + 1] - pos[b + 1], w = pos[a + 2] - pos[b + 2]
@@ -23,13 +36,14 @@ export function* stageNormals(g) {
     normals[c + 1] += ny
     normals[c + 2] += nz
   }
-  for (let i = 0; i < normals.length; i += 3) {
-    if (i && i % 24576 === 0) yield
+}
+
+function normalize(normals, start, end) {
+  for (let i = start; i < end; i += 3) {
     const x = normals[i], y = normals[i + 1], z = normals[i + 2]
     const scale = 1 / (Math.sqrt(x * x + y * y + z * z) || 1)
     normals[i] *= scale
     normals[i + 1] *= scale
     normals[i + 2] *= scale
   }
-  g.setAttribute('normal', new BufferAttribute(normals, 3))
 }

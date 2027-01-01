@@ -11,7 +11,7 @@ status: active
 
 Generated with `npm run guide:write`. Run `npm run guide:check` after moving a file or changing an export.
 
-1023 source, configuration and test files. The 515 files in src contain 110616 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
+1024 source, configuration and test files. The 516 files in src contain 110723 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
 
 ## Where to start
 
@@ -201,8 +201,8 @@ Inputs, dialogs, maps, marketplace displays and navigation. These modules ask th
 | [walk-planner.js](../../src/client/walk-planner.js) | 53 | 5 / 1 | `routeJob`, `planWalk` | [march-walk.test.js](../../tests/march-walk.test.js) +2 |
 | [war-ui.js](../../src/client/war-ui.js) | 136 | 4 / 1 | `warPanel`, `updateWar` | — |
 | [world-jobs.js](../../src/client/world-jobs.js) | 64 | 1 / 2 | `worldJobs`, `prepareOnDevice` | [terrain-cache.test.js](../../tests/terrain-cache.test.js) +2 |
-| [world-preparation.js](../../src/client/world-preparation.js) | 11 | 5 / 1 | `prepareWorldJob` | [terrain-cache.test.js](../../tests/terrain-cache.test.js) +2 |
-| [world-worker.js](../../src/client/world-worker.js) | 8 | 1 / 1 | — | — |
+| [world-preparation.js](../../src/client/world-preparation.js) | 13 | 6 / 1 | `prepareWorldJob` | [terrain-cache.test.js](../../tests/terrain-cache.test.js) +2 |
+| [world-worker.js](../../src/client/world-worker.js) | 9 | 1 / 1 | — | — |
 
 <a id="group-10"></a>
 
@@ -685,17 +685,17 @@ Follow view.js into the camera, lighting, scene construction and frame updates.
 | [portrait-uploads.js](../../src/render/portrait-uploads.js) | 39 | 2 / 1 | `uploadPortrait` | [school-portrait.test.js](../../tests/school-portrait.test.js) |
 | [presentation.js](../../src/render/presentation.js) | 50 | 0 / 1 | `present` | [frame-steps.js](../../tests/frame-steps.js) +2 |
 | [probe.js](../../src/render/probe.js) | 34 | 0 / 2 | `reflectionProbe` | [heavens-light.test.js](../../tests/heavens-light.test.js) |
-| [realm.js](../../src/render/realm.js) | 790 | 19 / 13 | `glowMap`, `halo`, `glyph`, `surface`, `warmGround`, `startGround`, `createRealm`, `createRealmAsync` | [streaming-profile.mjs](../../tests/streaming-profile.mjs) +3 |
+| [realm.js](../../src/render/realm.js) | 794 | 19 / 13 | `glowMap`, `halo`, `glyph`, `surface`, `warmGround`, `startGround`, `createRealm`, `createRealmAsync` | [streaming-profile.mjs](../../tests/streaming-profile.mjs) +3 |
 | [shadow-programs.js](../../src/render/shadow-programs.js) | 58 | 0 / 1 | `prepareShadows` | [loading.test.js](../../tests/loading.test.js) |
 | [shadow-target.js](../../src/render/shadow-target.js) | 36 | 0 / 2 | `configureShadows`, `ensureShadowTarget` | [asset-steps.js](../../tests/asset-steps.js) +1 |
 | [sky-clouds.js](../../src/render/sky-clouds.js) | 105 | 1 / 5 | `cloudGLSL`, `windOffsets`, `cloudAlong` | — |
 | [sky-cycle.js](../../src/render/sky-cycle.js) | 27 | 3 / 3 | `skyCycle` | [heavens-light.test.js](../../tests/heavens-light.test.js) +2 |
 | [sky-shader.js](../../src/render/sky-shader.js) | 133 | 1 / 1 | `skyFragment` | — |
-| [slices.js](../../src/render/slices.js) | 93 | 0 / 28 | `finishNow`, `runSlices`, `stagedScene` | [actor-pressure.test.js](../../tests/actor-pressure.test.js) +34 |
+| [slices.js](../../src/render/slices.js) | 93 | 0 / 28 | `finishNow`, `runSlices`, `stagedScene` | [actor-pressure.test.js](../../tests/actor-pressure.test.js) +35 |
 | [terrain-cache.js](../../src/render/terrain-cache.js) | 235 | 0 / 1 | `terrainCache` | [camera.test.js](../../tests/camera.test.js) +6 |
 | [terrain-data.js](../../src/render/terrain-data.js) | 148 | 3 / 3 | `terrainIndices`, `terrainDetail`, `terrainData` | [hunting.test.js](../../tests/hunting.test.js) +6 |
 | [travel-jobs.js](../../src/render/travel-jobs.js) | 29 | 0 / 1 | `destinationWork` | [crossing-steps.js](../../tests/crossing-steps.js) |
-| [vertex-normals.js](../../src/render/vertex-normals.js) | 35 | 0 / 3 | `stageNormals` | — |
+| [vertex-normals.js](../../src/render/vertex-normals.js) | 49 | 0 / 3 | `stageNormals` | — |
 | [view.js](../../src/render/view.js) | 1855 | 74 / 1 | `assets`, `observeImages`, `createView` | — |
 | [vista.js](../../src/render/vista.js) | 115 | 8 / 1 | `panorama` | [weather-quality.test.js](../../tests/weather-quality.test.js) |
 | [visual-values.json](../../src/render/visual-values.json) | 274 | 0 / 43 | — | [visual-bindings.test.js](../../tests/visual-bindings.test.js) +2 |
@@ -807,7 +807,7 @@ Meshes and effects for places. Compare with the walkable footprints in world.
 | [boroughs.js](../../src/render/world/boroughs.js) | 178 | 5 / 3 | `palettes`, `roofline`, `market`, `wardArt` | — |
 | [breakable-art.js](../../src/render/world/breakable-art.js) | 264 | 2 / 1 | `breakableArt` | [frame-steps.js](../../tests/frame-steps.js) +2 |
 | [cascade.js](../../src/render/world/cascade.js) | 939 | 8 / 1 | `surfaceCurrent`, `cataracts` | [cascade.test.js](../../tests/cascade.test.js) +4 |
-| [cavern-batch.js](../../src/render/world/cavern-batch.js) | 72 | 2 / 1 | `batch` | [travel-preparation.test.js](../../tests/travel-preparation.test.js) |
+| [cavern-batch.js](../../src/render/world/cavern-batch.js) | 113 | 2 / 1 | `batch` | [travel-preparation.test.js](../../tests/travel-preparation.test.js) |
 | [city.js](../../src/render/world/city.js) | 755 | 13 / 5 | `frontage`, `doorSeal`, `lancet`, `cityZones`, `walks`, `streetLife` | [cities.test.js](../../tests/cities.test.js) +1 |
 | [contact.js](../../src/render/world/contact.js) | 26 | 0 / 5 | `contactWeight`, `boxContact`, `contactFooting` | — |
 | [discoveries.js](../../src/render/world/discoveries.js) | 114 | 3 / 1 | `waymarks` | — |
@@ -816,7 +816,7 @@ Meshes and effects for places. Compare with the walkable footprints in world.
 | [fire.js](../../src/render/world/fire.js) | 71 | 1 / 4 | `turbulence`, `flameAt`, `fireTime` | — |
 | [fork-art.js](../../src/render/world/fork-art.js) | 105 | 2 / 1 | `forkArt` | — |
 | [granite.js](../../src/render/world/granite.js) | 67 | 1 / 1 | `granite` | — |
-| [grotto.js](../../src/render/world/grotto.js) | 996 | 7 / 1 | `createGrotto` | [streaming.test.js](../../tests/streaming.test.js) |
+| [grotto.js](../../src/render/world/grotto.js) | 1009 | 7 / 1 | `createGrotto` | [streaming.test.js](../../tests/streaming.test.js) |
 | [ground-art.js](../../src/render/world/ground-art.js) | 30 | 1 / 3 | `grounds`, `applyGround`, `groundMask` | [visual-steps.js](../../tests/visual-steps.js) +1 |
 | [interiors.js](../../src/render/world/interiors.js) | 781 | 10 / 2 | `furnish`, `furnishSteps` | [houses.test.js](../../tests/houses.test.js) +2 |
 | [marches.js](../../src/render/world/marches.js) | 750 | 12 / 1 | `marchArt` | [discoveries.test.js](../../tests/discoveries.test.js) +4 |
@@ -834,7 +834,8 @@ Meshes and effects for places. Compare with the walkable footprints in world.
 | [wagon.js](../../src/render/world/wagon.js) | 759 | 2 / 2 | `createWagon` | [wardrobe.test.js](../../tests/wardrobe.test.js) |
 | [water-sky.js](../../src/render/world/water-sky.js) | 47 | 1 / 6 | `reflectSky` | — |
 | [waystones.js](../../src/render/world/waystones.js) | 96 | 5 / 2 | `waystones` | [world-cover.test.js](../../tests/world-cover.test.js) |
-| [wilds.js](../../src/render/world/wilds.js) | 1091 | 13 / 5 | `plants`, `createWilds`, `wildsSteps` | [forest-transfer.mjs](../../tests/forest-transfer.mjs) +3 |
+| [wild-surface.js](../../src/render/world/wild-surface.js) | 67 | 1 / 2 | `size`, `requestSurface`, `surfacePixels` | [world-worker.test.js](../../tests/world-worker.test.js) |
+| [wilds.js](../../src/render/world/wilds.js) | 1056 | 14 / 5 | `requestWildSurfaces`, `plants`, `createWilds`, `wildsSteps` | [forest-transfer.mjs](../../tests/forest-transfer.mjs) +3 |
 | [world-art.js](../../src/render/world/world-art.js) | 36 | 3 / 6 | `bakeTimelines`, `layouts`, `tiles`, `timelines`, `gain`, `decorate`, `rgba` | [visual-steps.js](../../tests/visual-steps.js) +1 |
 
 <a id="group-37"></a>
@@ -894,7 +895,7 @@ Where things are, where you may walk, and how to get there.
 | [frontier-roads.js](../../src/world/frontier-roads.js) | 82 | 0 / 1 | `outerRoads` | — |
 | [frontier.js](../../src/world/frontier.js) | 246 | 0 / 9 | `reaches`, `farRoads`, `frontierPosts`, `ease`, `biome`, `reachName`, `relief` | [long-roads.test.js](../../tests/long-roads.test.js) |
 | [geography.js](../../src/world/geography.js) | 103 | 1 / 8 | `roomShift`, `FORMER_LIMIT`, `LIMIT`, `moveOldPosition`, `migrateHero`, `migrateMarchPosition`, `migrateMarchHero`, `upgradeMap` | [escarpment.test.js](../../tests/escarpment.test.js) +2 |
-| [grove.js](../../src/world/grove.js) | 193 | 7 / 29 | `sectorSize`, `trunkRadius`, `graniteRadius`, `stream`, `grove`, `blockers` | [contact-route.js](../../tests/contact-route.js) +3 |
+| [grove.js](../../src/world/grove.js) | 193 | 7 / 30 | `sectorSize`, `trunkRadius`, `graniteRadius`, `stream`, `grove`, `blockers` | [contact-route.js](../../tests/contact-route.js) +3 |
 | [houses.js](../../src/world/houses.js) | 101 | 2 / 19 | `BUILDINGS`, `insideHouse`, `registerHouses` | [camera.test.js](../../tests/camera.test.js) +13 |
 | [hunting.js](../../src/world/hunting.js) | 51 | 1 / 8 | `huntingGrounds`, `huntingTrails`, `huntingGroundAt`, `meadow` | [district-steps.js](../../tests/district-steps.js) +9 |
 | [land.js](../../src/world/land.js) | 271 | 32 / 23 | `SITES`, `roads`, `trail`, `clear`, `river`, `height`, `terrainHeight`, `naturalHeight`, `actorRadius`, `obstacle`, `walkable`, `clearShot` | [abyss.test.js](../../tests/abyss.test.js) +55 |
@@ -976,7 +977,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [cache.test.js](../../tests/cache.test.js) | 107 | 1 / 0 | [static-site.js](../../src/server/static-site.js) | — |
 | [camera.test.js](../../tests/camera.test.js) | 225 | 7 / 0 | [camera.js](../../src/render/camera.js), [lens-clearance.js](../../src/render/lens-clearance.js), [masonry.js](../../src/render/world/masonry.js) | — |
 | [cascade.test.js](../../tests/cascade.test.js) | 83 | 4 / 0 | [caverns.js](../../src/world/caverns.js), [fallbanks.js](../../src/world/fallbanks.js), [land.js](../../src/world/land.js) | — |
-| [cavern-profile.mjs](../../tests/cavern-profile.mjs) | 75 | 1 / 0 | [caverns.js](../../src/world/caverns.js) | — |
+| [cavern-profile.mjs](../../tests/cavern-profile.mjs) | 77 | 1 / 0 | [caverns.js](../../src/world/caverns.js) | — |
 | [character-art.test.js](../../tests/character-art.test.js) | 73 | 3 / 0 | [character-art.js](../../src/render/actors/character-art.js) | — |
 | [character-runtime.mjs](../../tests/character-runtime.mjs) | 38 | 0 / 0 | — | — |
 | [characters.test.js](../../tests/characters.test.js) | 257 | 7 / 0 | [sim.js](../../src/core/sim.js), [arena.js](../../src/core/arena.js), [account-deletion.js](../../src/server/account-deletion.js) | — |
@@ -1318,16 +1319,16 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [sustained-profile.test.js](../../tests/sustained-profile.test.js) | 40 | 1 / 0 | — | — |
 | [tablet-actors.test.js](../../tests/tablet-actors.test.js) | 236 | 5 / 0 | [actors.js](../../src/render/actors/actors.js), [approach.js](../../src/render/actors/approach.js), [slices.js](../../src/render/slices.js) | — |
 | [tablet-menus-browser.mjs](../../tests/tablet-menus-browser.mjs) | 153 | 4 / 0 | [rooms.js](../../src/rooms.js), [static-site.js](../../src/server/static-site.js), [citizens.js](../../src/server/citizens.js) | — |
-| [terrain-cache.test.js](../../tests/terrain-cache.test.js) | 412 | 8 / 0 | [world-jobs.js](../../src/client/world-jobs.js), [world-preparation.js](../../src/client/world-preparation.js), [terrain-data.js](../../src/render/terrain-data.js) | — |
+| [terrain-cache.test.js](../../tests/terrain-cache.test.js) | 429 | 8 / 0 | [world-jobs.js](../../src/client/world-jobs.js), [world-preparation.js](../../src/client/world-preparation.js), [terrain-data.js](../../src/render/terrain-data.js) | — |
 | [terrain-pressure.test.js](../../tests/terrain-pressure.test.js) | 151 | 7 / 0 | [sim.js](../../src/core/sim.js), [land.js](../../src/world/land.js), [places.js](../../src/world/places.js) | — |
-| [terrain-steps.js](../../tests/terrain-steps.js) | 123 | 2 / 0 | `terrainSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
+| [terrain-steps.js](../../tests/terrain-steps.js) | 137 | 2 / 0 | `terrainSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [tomb-steps.js](../../tests/tomb-steps.js) | 73 | 2 / 0 | `crypts`, `defenders`, `guardians`, `atRear`, `breakSeals`, `tombSteps` | [behaviour.test.js](../../tests/behaviour.test.js) +2 |
 | [tombs.test.js](../../tests/tombs.test.js) | 397 | 8 / 0 | [sim.js](../../src/core/sim.js), [ascent.js](../../src/core/ascent.js), [stream.js](../../src/net/stream.js) | — |
 | [touch-layout.test.js](../../tests/touch-layout.test.js) | 117 | 1 / 0 | [touch-layout.js](../../src/client/touch-layout.js) | — |
 | [trade-browser.mjs](../../tests/trade-browser.mjs) | 156 | 2 / 0 | [party-store.js](../../src/server/party-store.js), [sim.js](../../src/core/sim.js) | — |
 | [trade.test.js](../../tests/trade.test.js) | 279 | 5 / 0 | [rooms.js](../../src/rooms.js), [party-store.js](../../src/server/party-store.js), [trade.js](../../src/server/trade.js) | — |
 | [traffic.test.js](../../tests/traffic.test.js) | 123 | 3 / 0 | [control-channel.js](../../src/net/control-channel.js), [realm-clock.js](../../src/server/realm-clock.js), [realm-input.js](../../src/server/realm-input.js) | — |
-| [travel-preparation.test.js](../../tests/travel-preparation.test.js) | 161 | 10 / 0 | [caverns.js](../../src/world/caverns.js), [elder-preview.js](../../src/render/actors/elder-preview.js), [houses.js](../../src/world/houses.js) | — |
+| [travel-preparation.test.js](../../tests/travel-preparation.test.js) | 197 | 10 / 0 | [caverns.js](../../src/world/caverns.js), [elder-preview.js](../../src/render/actors/elder-preview.js), [houses.js](../../src/world/houses.js) | — |
 | [travel-profile.mjs](../../tests/travel-profile.mjs) | 464 | 8 / 0 | [sim.js](../../src/core/sim.js), [hunting.js](../../src/world/hunting.js), [realm-stream.js](../../src/server/realm-stream.js) | — |
 | [tree-steps.js](../../tests/tree-steps.js) | 137 | 5 / 0 | `treeSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [trees-browser.mjs](../../tests/trees-browser.mjs) | 145 | 0 / 0 | — | — |
@@ -1355,8 +1356,8 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [world-cover.test.js](../../tests/world-cover.test.js) | 151 | 6 / 0 | [cascade.js](../../src/render/world/cascade.js), [waystones.js](../../src/render/world/waystones.js), [fauna.js](../../src/render/world/fauna.js) | — |
 | [world-routes.test.js](../../tests/world-routes.test.js) | 73 | 6 / 0 | [world-routes.js](../../src/client/atlas/world-routes.js), [sim.js](../../src/core/sim.js), [expedition-ui.js](../../src/expeditions/expedition-ui.js) | — |
 | [world-scale-profile.mjs](../../tests/world-scale-profile.mjs) | 202 | 10 / 0 | [world-plate.js](../../src/client/atlas/world-plate.js), [sim.js](../../src/core/sim.js), [regional-hunts.js](../../src/core/regional-hunts.js) | — |
-| [world-worker-browser.mjs](../../tests/world-worker-browser.mjs) | 90 | 5 / 0 | [world-jobs.js](../../src/client/world-jobs.js), [walk-planner.js](../../src/client/walk-planner.js), [world-preparation.js](../../src/client/world-preparation.js) | — |
-| [world-worker.test.js](../../tests/world-worker.test.js) | 175 | 12 / 0 | [terrain-data.js](../../src/render/terrain-data.js), [terrain-cache.js](../../src/render/terrain-cache.js), [world-jobs.js](../../src/client/world-jobs.js) | — |
+| [world-worker-browser.mjs](../../tests/world-worker-browser.mjs) | 104 | 5 / 0 | [world-jobs.js](../../src/client/world-jobs.js), [walk-planner.js](../../src/client/walk-planner.js), [world-preparation.js](../../src/client/world-preparation.js) | — |
+| [world-worker.test.js](../../tests/world-worker.test.js) | 218 | 14 / 0 | [terrain-data.js](../../src/render/terrain-data.js), [terrain-cache.js](../../src/render/terrain-cache.js), [world-jobs.js](../../src/client/world-jobs.js) | — |
 | [zone-steps.js](../../tests/zone-steps.js) | 140 | 5 / 0 | `zoneSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 
 <a id="group-40"></a>

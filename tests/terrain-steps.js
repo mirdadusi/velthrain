@@ -42,6 +42,20 @@ export const terrainSteps = {
     assert.equal(c.jobs.length, 4)
     c.startup = c.patch.prepare(0, 0)
   },
+  async 'a distant landing replaces the expected starting position'(c) {
+    c.first = c.jobs.slice()
+    finishNow(c.patch.prepare(240, 240))
+    for (const ticket of c.first) ticket.resolve({ stale: true })
+    await Promise.resolve()
+  },
+  'only the confirmed landing has ground and the original replies are ignored'(c) {
+    assert.equal(c.tiles.length, 4)
+    for (const { i, j, visible, data } of c.tiles) {
+      assert.ok(visible && [9, 10].includes(i) && [9, 10].includes(j))
+      assert.equal(data, undefined)
+    }
+    for (const ticket of c.first) assert.equal(ticket.current(), false)
+  },
   async 'the worker replies between two startup slices'(c) {
     c.startup.next()
     c.local = c.tiles.length

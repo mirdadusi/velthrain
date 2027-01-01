@@ -11,6 +11,10 @@ status: active
 
 [Hunting grounds](hunting-grounds.md) expand the continuous landscape to ±432 m. New waystones share the existing travel scheduler and tile pool. [Outer tile tests](../../tests/hunting.test.js) compare every vertex height with the simulation surface and both reduced index buffers with the adjoining tile seam.
 
+## Covered entry
+
+After creating the landscape, offer up to four tiles for the outdoor spawn to the existing worker while building ruins and trees. [Scene startup](renderer-pacing.md#cold-entry-and-cave-previews) still decides when to publish. The confirmed landing replaces an earlier estimate, even if the old location is a popular waystone. Drop its stale worker reservations before waiting for local data. Respect the same 42-tile budget, synchronous fallback and admission checks.
+
 ## Walking across a tile boundary
 
 A two-metre replan can reveal a single missing square just beyond the visible ring. Starting even one local slice claims the square until it finishes. In [the scheduler](../../src/render/terrain-cache.js), offer that hidden square to the worker before calling the local builder. Only a pending request at 46 m or farther can defer work, for at most four frames. Recheck distance each frame. If the tile becomes visible, the worker is unavailable or the wait expires, render from ready buffers or use the existing foreground path. Keep the same terrain density and cache size.

@@ -209,7 +209,7 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
     }
   }
   movePatch.prepare = function* (x, z) {
-    if (previousX === Infinity) plan(x, z)
+    if (previousX !== x || previousZ !== z) plan(x, z, true)
     yield* warm(patch(x, z, 23), () => previousX === x && previousZ === z)
   }
   movePatch.cancelPreview = () => {
