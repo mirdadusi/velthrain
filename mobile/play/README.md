@@ -1,26 +1,26 @@
 # Velthrain · Google Play preparation
 
-**Android 0.45.0 (4500)** is signed locally for the closed Alpha. The last documented submission was 4200. Building and signing run locally. Neither operation changes a Play track or enrolls anyone.
+**Android 0.45.0 (4500)** was submitted for closed Alpha review on 1 January 2027. At submission 4200 was the latest version available to testers. Check the release status in Play Console before reporting an upgrade.
 
 ## Update existing closed testers
 
 The [hosted game 0.45.0](../../vault/evidence/rollout-0450.md) runs in existing launchers. Keep the same app, account, installation, saved data and closed Alpha enrollment.
 
-1. Fully close Velthrain and reopen it online. In Settings check **Game 0.45.0** and web revision `tVsQAa3L`. Build 3200 reports **Client Android 0.32.0**. Build 4200 reports **Client Android 0.42.0**.
+1. Fully close Velthrain and reopen it online. In Settings check **Game 0.45.0** and web revision `tVsQAa3L`. Build 3200 reports **Client Android 0.32.0**. Build 4200 reports **Client Android 0.42.0**. After a successful 4500 update check for **Client Android 0.45.0**.
 2. Open a saved mage, check the touch layout, rotate the device, switch apps and return to the same session. Record the outcome and both versions in the [feedback log](closed-test-feedback.md). Leave out account details.
 3. For an older launcher, first check which release is available to the enrolled account. Open the [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) and choose **Update** if offered. If the device is enrolled in another track, check [Google's track and version rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) before changing any enrollment.
 
 For each Android release, run `node mobile/android/version.mjs --write` after updating the game version. Check the latest uploaded code and use a higher unused number. Keep the same application ID, upload key, existing **closed Alpha** track, lists and countries. Do not pause or replace the test. Review the [track eligibility rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) and [continuous enrollment requirement](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en). Switching into Internal changes eligibility for Alpha. Each tester should stay in their current test. Verify the signed bundle, privacy disclosures and upgrade behavior, then submit only the intended release for review.
 
-### Android 0.45.0 (4500) proposed closed test notes
+### Android 0.45.0 (4500) closed test notes
 
-Check that 4500 is unused in Play Console before uploading `mobile-builds/Velthrain-4500-upload.aab`. Match the [release checksum](../../vault/evidence/rollout-0450.md) and review only the intended Alpha change. Verify the review status separately from installation on an enrolled phone.
+The [signed bundle](../../vault/evidence/rollout-0450.md#android) has already been uploaded. Keep code 4500 reserved. Only en-US was configured in this release. The Czech text below is for local testers.
 
 **English**
 
 > Explore new regional encounters and rediscover lost waymarks. Velthrain now prepares your mage while the ground loads and starts preparing cave scenery as you approach. Please try a fresh start, enter the cave near Veilfall and tell us about any pauses.
 
-**Čeština**
+**Čeština pro místní testery**
 
 > Vyzkoušejte nová setkání v jednotlivých krajích a objevte ztracené značky. Hra teď připravuje mága během načítání terénu a začíná chystat jeskyni už při příchodu. Spusťte hru znovu, vstupte do jeskyně u Veilfallu a dejte nám vědět, pokud se hra na chvíli zastaví.
 
