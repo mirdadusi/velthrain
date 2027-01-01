@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { MathUtils } from 'three'
 
 const { damp } = MathUtils
@@ -30,7 +31,7 @@ export function abyssMotion(b, floor) {
     b.hips.position.y -= sink
     b.hips.position.z += plant * 0.058 - 0.029 * support * coil
     b.hips.position.x += 0.049 * lift - 0.024 * plant
-    b.hips.rotation.z += 0.056 * lift - 0.039 * plant
+    b.hips.rotation.z += artValues.abyssLift * lift - 0.039 * plant
     b.spine.rotation.z += 0.026 * plant - 0.043 * lift
     const pivot = free * (hook ? 0.34 : 0.19) * (coil - drive) + 0.108 * recoil
     const bow = free * ((heavy ? 0.273 : 0.172) * drive - 0.114 * coil) - 0.073 * recoil

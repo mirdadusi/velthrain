@@ -15,6 +15,24 @@ test('All deer trails clear obstructions and stay above the riverbed', () => {
   }
 })
 
+test('entry selects the same nearby deer as a live frame and skips distant or indoor animals', () => {
+  const staged = new Scene(), direct = new Scene()
+  const tick = fauna(staged), live = fauna(direct)
+  const hero = { x: -59, z: -138 }, world = { time: 1, players: { me: hero } }
+  assert.equal(tick.prepare(hero, world, 0).next().done, true)
+  assert.equal(tick.prepare({ x: 900, z: 0 }, world, -1).next().done, true)
+  assert.equal(staged.children.length, 3)
+  assert.ok(Array.from(tick.prepare(hero, world, -1)).length > 1)
+  for (const draw of [tick, live]) draw(hero, world, 1, -1, { kind: 'storm' })
+  assert.equal(staged.children.length, 5)
+  for (const [i, mesh] of staged.children.entries()) {
+    const other = direct.children[i]
+    assert.equal(mesh.visible, other.visible)
+    assert.deepEqual(mesh.position, other.position)
+    assert.deepEqual(mesh.geometry.attributes.position.array, other.geometry.attributes.position.array)
+  }
+})
+
 test('The mountain herd follows realm time with planted hooves, while ravens shelter from storms', () => {
   const area = new Scene()
   const tick = fauna(area)

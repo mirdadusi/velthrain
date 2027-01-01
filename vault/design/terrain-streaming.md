@@ -75,3 +75,19 @@ The [next-turn test](../../tests/terrain-cache.test.js) fixes the scheduler cloc
 | Local meshes after 250 stationary frames with a silent worker | 16 | 32 |
 
 The last three rows use separate fixtures. The 18-mesh comparison still calculated **23 tiles in total** in each version. The change moved work off the local fallback path in this schedule. The simulation does not measure a device's worker startup, CPU parallelism, GPU uploads, travel latency or frame rate. The [worker transfer tests](../../tests/world-worker.test.js) separately verify the six transferred arrays in a Node thread. Use the [frame guide](../guide/frame-time.md) for device measurements.
+
+## Mobile session exit
+
+[DD-054](../requirements/DD-054-streaming.md) distinguishes a return to the title screen from a temporary pause or a reconnect. Cancel preview ownership before dropping hidden tiles and unowned actor meshes. Invalidate outstanding worker tickets. Even the same coordinates must cause a new reserve plan. Do not reduce the 42-tile budget, degrade visible meshes or change collision.
+
+[Home](../../src/main.js) requests the extra trim explicitly. [The view](../../src/render/view.js) only applies it for mobile after discarding live actors. The [terrain cache](../../src/render/terrain-cache.js) closes the current iterator, clears destinations, queue and staged ticket identities, then removes only hidden tiles through the normal disposal path. A late reply cannot populate a new ticket with the same coordinates. Resetting the last position makes the next preparation plan from scratch.
+
+[Outfit ownership](../../src/render/actors/pattern-cache.js) follows the base geometry, even for a compact mesh. Release both variants only on idle eviction. A mobile exit drains the idle list once. Subsequent play returns to the 16 MiB idle allowance. Cold rebuilds and uploads on the next visit are a cost of this policy. No per-frame scan or GPU readback is involved. See [repeated returns](../evidence/session-pressure.md).
+
+## Returning to a character
+
+For [DD-067](../requirements/DD-067-return-loading.md), retain at most eight weak references across mobile title exits. Release all idle GPU resources immediately. An exact pattern match may reuse surviving CPU arrays. Ordinary in-game budget eviction must bypass this mechanism. A missing entry rebuilds normally. Never cache the actor, its skeleton, the player's identity or the world.
+
+The [outfit builders](../../src/render/actors/actors.js) already select each pattern by its complete key. A staged look takes ownership synchronously on a hit. A missed lookup builds in slices and still checks for a competing completed job. Only the normal strong map can win that check. The [cache](../../src/render/actors/pattern-cache.js) removes a weak slot on lookup or replacement and drops the oldest key at capacity. Eight entries give room for two sets of body, head and forge decoration plus two other patterns. The limit is a count of lookup keys. None of the mesh bytes are guaranteed to remain available.
+
+Both geometry variants still receive disposal at title exit. The metadata for the compact index, shared attributes and patch grid is keyed by the original geometry in a WeakMap. A surviving base mesh can return to normal ownership and upload again on the next draw. If the geometry is gone, the metadata is collectible too. Unsupported browsers omit the weak slots. The 16 MiB idle limit during play continues to evict outright, even when some outside reference survives. This does not change the terrain policy, appearance keys, quality, simulation or saved data.

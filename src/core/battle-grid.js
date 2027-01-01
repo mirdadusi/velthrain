@@ -35,6 +35,25 @@ export function stationaryTargets(actors, radius) {
   }
 }
 
+// Separation is evaluated in roster order, after each preceding move.
+// The grid holds live references with an 8 m margin. A prior mover can
+// travel 6 m per axis and still leave room for the exact 1.4 m check.
+export function orderedEnemyPass(actors, visit) {
+  const count = actors.length
+  let queries = 0, lookup
+  function candidates(current, point) {
+    // Avoid allocating cells when a large world has few active attackers.
+    if (actors !== current || current.length !== count || ++queries <= 8) return current
+    lookup ??= battleGrid(actors, 8)
+    return lookup(point)
+  }
+  for (const actor of actors) {
+    const x = actor.x, z = actor.z
+    visit(actor, candidates)
+    if (lookup && (Math.abs(actor.x - x) > 6 || Math.abs(actor.z - z) > 6)) lookup = null
+  }
+}
+
 // Mages move as one pass, then stay put during enemy decisions and shots.
 // They have many different threat radii. Insert once per mage and vary the
 // query extent instead of copying a dense crowd into every patrol bucket.

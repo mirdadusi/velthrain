@@ -186,7 +186,8 @@ export function riftHud(w, p, tracking, skills, yaw) {
     live = w.rifts[local]
   const battle = activeRift(live)
   const hidden = isFighter(w, p) || p.hp <= 0
-  trigger.hidden = hidden || interiorAt(p.x, p.z) >= 0
+  const hideTrigger = hidden || interiorAt(p.x, p.z) >= 0
+  if (trigger.hidden !== hideTrigger) trigger.hidden = hideTrigger
   const choice = recommended(p, tracking)
   const chosen = rifts[choice]
   if (trigger.dataset.site !== String(choice)) {
@@ -232,8 +233,9 @@ export function riftHud(w, p, tracking, skills, yaw) {
     progress = (p.weaveUntil - w.time) / WEAVE_WINDOW
     line = mark.name + ' · ' + SPELLS[mark.finisher].name + ' ' + Math.ceil(p.weaveUntil - w.time) + 's'
   }
-  notice.hidden = !line || hidden
-  if (notice.hidden) return
+  const hideNotice = !line || hidden
+  if (notice.hidden !== hideNotice) notice.hidden = hideNotice
+  if (hideNotice) return
   if (notice.firstElementChild.textContent !== line) notice.firstElementChild.textContent = line
   notice.lastElementChild.style.transform = 'scaleX(' + Math.min(1, Math.max(0, progress)) + ')'
   notice.style.setProperty('--flame', hazard ? '#ff8b67' : battle ? site.color : rifts[p.attunement].color)

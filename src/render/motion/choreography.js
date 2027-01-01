@@ -1,3 +1,5 @@
+import { curves, envelope } from '../authored.js'
+import artValues from '../visual-values.json' with { type: 'json' }
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
 
 const { clamp, lerp, smoothstep } = MathUtils
@@ -41,11 +43,11 @@ const gather = [
 // guiding hand clears the staff first, then the shaft describes a longer
 // arc. Keep the release marks above fixed for aiming and spell trails.
 const recovery = [
-  [0.041, 0.026, -0.049, 0.085], // Arc Bolt pulls back for a repeat
-  [0.083, -0.062, 0.039, 0.194], // Fireball carries the throw forward
-  [0.069, -0.083, -0.109, -0.175], // Frost sweeps away from the ribs
-  [0.074, 0.042, -0.064, 0.12], // Blink tucks the shaft behind the hip
-  [0.09, -0.041, 0.103, 0.148], // Tempest draws an overhead arc
+  [artValues.boltRight, artValues.boltLift, artValues.boltForward, artValues.boltRoll], // Arc Bolt pulls back for a repeat
+  [artValues.fireballRight, artValues.fireballLift, artValues.fireballForward, artValues.fireballRoll], // Fireball carries the throw forward
+  [artValues.frostRight, artValues.frostLift, artValues.frostForward, artValues.frostRoll], // Frost sweeps away from the ribs
+  [artValues.blinkRight, artValues.blinkLift, artValues.blinkForward, artValues.blinkRoll], // Blink tucks the shaft behind the hip
+  [artValues.tempestRight, artValues.tempestLift, artValues.tempestForward, artValues.tempestRoll], // Tempest draws an overhead arc
 ]
 
 // Shared scratch space. Solve in torso space so no world matrices or
@@ -230,7 +232,8 @@ export function castingMotion(b) {
     const drift = recovery[spell] ?? recovery[0]
     const clear = smoothstep(t, 0.4, 0.544) * (1 - smoothstep(t, 0.544, 0.806))
     const coast = smoothstep(t, 0.43, 0.618) * (1 - smoothstep(t, 0.618, 0.891))
-    const lag = smoothstep(t, 0.49, 0.675) * (1 - smoothstep(t, 0.675, 0.96))
+    const lag = curves && curves[spell] ? envelope(curves[spell], t)
+      : smoothstep(t, 0.49, 0.675) * (1 - smoothstep(t, 0.675, 0.96))
     for (let i = 0; i < 2; i++) {
       const start = gather[i],
         end = targets[i]

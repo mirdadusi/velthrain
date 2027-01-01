@@ -1,6 +1,10 @@
 # Velthrain mobile clients
 
-Android **0.42.0 (4200)** and iPhone and iPad **0.32.0 (3200)** retain the application identifier `tech.inspaired.velthrain`. Update through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. Settings shows the downloaded game and installed native client versions separately.
+Android sources **0.45.0 (4500)** and iPhone and iPad **0.32.0 (3200)** retain the application identifier `tech.inspaired.velthrain`. Update through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. Settings shows the downloaded game and installed native client versions separately.
+
+The [0.45.0 local candidate](../vault/evidence/candidate-0450.md) keeps the installed app version separate from the downloaded game. Build 4500 is source only.
+
+The [0.44.0 evaluation](../vault/evidence/world-0440.md) and [0.43.0 comparison](../vault/evidence/world-0430.md) are local web builds. Android source alignment does not create a package. No 4300 or 4400 app was submitted in this work. The signed Alpha 4200 and its store testing remain separate. Use the [new tester route](../vault/evidence/world-0440.md#tester-route) for the two gates, trail signs and waymarks.
 
 The [0.42.0 update](../vault/evidence/world-0420.md#hosted-update) uses web revision `CX4dgVQQ`. Existing 3200 launchers can load it. After updating to Android 4200, check for **Game 0.42.0** and **Client Android 0.42.0** in Settings. A web update alone cannot change the installed app version. See [the upgrade instructions](play/README.md).
 
@@ -44,7 +48,7 @@ Use Android 8 or later with an up-to-date System WebView and OpenGL ES 3. From t
 
 ### Google Play candidate
 
-The Android candidate is **0.42.0 (4200)**, with package ID `tech.inspaired.velthrain`. It targets Android 16 (API 36), supports API 26 and later, and loads the live web game. See the [Play checklist](play/README.md) for signing, testing and store materials.
+The submitted Android Alpha is **0.42.0 (4200)**, with package ID `tech.inspaired.velthrain`. It targets Android 16 (API 36), supports API 26 and later, and loads the live web game. See the [Play checklist](play/README.md) for signing, testing and store materials.
 
 Build from the game directory with JDK 17, Android SDK platform 36, build-tools 36, Node.js, Python 3, ZIP and unzip. Set `ANDROID_HOME` to your SDK directory and optionally `BUILD_TOOLS` to the build-tools folder. The script also supports the Xamarin.Android tools on macOS and the [Android 16 public API stubs](https://android.googlesource.com/platform/prebuilts/sdk/+/refs/tags/android-16.0.0_r1/36/public/android.jar) using `ANDROID_JAR`. Provide the decoded jar file. The tested stubs have SHA-256 `738e68485655e955b2703adfdd838f27b62a2f5fc4f95b2ad1be82ca3d7a9f46`.
 

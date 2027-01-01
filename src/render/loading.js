@@ -1,10 +1,51 @@
 import { runSlices } from './slices.js'
 
-// Asset decode, WebGL submissions and shader completion are separate kinds
-// of work. Never spin in a render callback waiting for a GPU command.
-export function yieldTurn() {
-  if (globalThis.scheduler?.yield) return globalThis.scheduler.yield()
-  return new Promise((resolve) => setTimeout(resolve, 0))
+// The rig only needs the selected appearance. Keep its GPU preparation
+// behind the ground barrier, and release a completed rig if the ground fails.
+export async function stageFirstActor(ground, work) {
+  let actor, cancelled = false
+  const built = runSlices(work, 2, () => !cancelled).then(value => {
+    if (cancelled) value?.dispose()
+    else actor = value
+  })
+  try {
+    await Promise.all([ground, built])
+    return actor
+  } catch (error) {
+    cancelled = true
+    actor?.dispose()
+    throw error
+  }
+}
+
+// Nested setTimeouts can add several milliseconds to every queued map.
+// Keep a task boundary for input and paint without waiting on that timer.
+export function yieldTurn(clock = globalThis) {
+  if (clock.scheduler?.yield) return clock.scheduler.yield()
+  return new Promise(resolve => {
+    const { port1, port2 } = new clock.MessageChannel()
+    port1.onmessage = () => {
+      port1.close()
+      port2.close()
+      resolve()
+    }
+    port2.postMessage(null)
+  })
+}
+
+// A resumed audio device can consume the whole submit frame. Let the
+// loading cover paint before context creation, even on a cached entry.
+export function entryFrame(clock = globalThis, limit = 50) {
+  return new Promise(resolve => {
+    const frame = clock.requestAnimationFrame(() => {
+      clearTimeout(timer)
+      resolve(yieldTurn())
+    })
+    const timer = setTimeout(() => {
+      clock.cancelAnimationFrame(frame)
+      resolve()
+    }, limit)
+  })
 }
 
 // A loader can become idle multiple times while the scene is assembled.
@@ -59,9 +100,9 @@ async function shrinkTile(texture, image) {
   texture.needsUpdate = true
 }
 
-export function textureJobs(renderer, reduced = false) {
+export function textureJobs(renderer, reduced = false, clock = globalThis) {
   const submitted = new WeakSet()
-  let queue = Promise.resolve(), failures = []
+  let queue = Promise.resolve(), failures = [], linking
   const enqueue = (texture, batch = failures) => {
     if (
       !texture?.isTexture ||
@@ -79,8 +120,15 @@ export function textureJobs(renderer, reduced = false) {
     const decoded = Promise.resolve().then(() => image.decode?.()).catch(() => {})
     queue = queue.then(async () => {
       await decoded
-      await yieldTurn()
+      await yieldTurn(clock)
       if (compact) await shrinkTile(texture, image)
+      // Limit the burst behind a scene link. The next upload can otherwise
+      // block in the driver even though its own image is already decoded.
+      if (linking && texture.userData?.landscapeTile && texture.image?.width === 1024 &&
+          texture.image.height === 1024 && ++linking.tiles > 2) {
+        await linking.ready
+        await yieldTurn(clock)
+      }
       return renderer.initTexture(texture)
     }).catch(error => {
       // Keep the shared tail usable. Only the drain owning this submission
@@ -105,6 +153,13 @@ export function textureJobs(renderer, reduced = false) {
     if (batch.length) throw batch[0].error
   }
   return {
+    pace(prepared) {
+      // Only entry uses this window. The caller still awaits link failures.
+      const batch = { tiles: 0 }
+      const release = () => { if (linking === batch) linking = undefined }
+      batch.ready = prepared.then(release, release)
+      linking = batch
+    },
     initTexture: (texture) => enqueue(texture),
     stage(root) {
       // Hundreds of parts can use one material. Keep this pass local
@@ -120,6 +175,8 @@ export function textureJobs(renderer, reduced = false) {
         enqueue(m.roughnessMap)
         enqueue(m.metalnessMap)
         enqueue(m.aoMap)
+        enqueue(m.uniforms?.cloudNoise?.value)
+        enqueue(m.uniforms?.flashMap?.value)
       }
       root.traverseVisible((node) => {
         if (Array.isArray(node.material)) node.material.forEach(scan)
@@ -138,6 +195,20 @@ export function* stagePrograms(renderer, programs = [...(renderer.info?.programs
     if (entry.program && entry.isReady?.()) entry.getUniforms?.()
     yield
   }
+}
+
+// The mandatory pass on arrival still covers new or pending programs.
+export function primeBindings(renderer, current, linked, uploads) {
+  const prepared = Promise.resolve(linked).then(() => {
+    if (!current()) return
+    return runSlices(stagePrograms(renderer), 2, current, 4).catch(error => {
+      if (current()) console.warn('Entry bindings', error)
+    })
+  })
+  // Nearby buildings can still be linking when the world link resolves.
+  // Reuse the covered binding pass without waiting on optional previews.
+  uploads?.pace(prepared)
+  return prepared
 }
 
 // Three submits links synchronously inside compileAsync, then polls the
@@ -161,6 +232,16 @@ export function previewPrograms(renderer, compile, warn = error => console.warn(
       // will prepare the material normally when the object comes into view.
       if (current()) warn(error)
     }
+  }
+}
+
+// Each batch has up to two passes. The optional helper owns driver
+// polling and errors, so a slow link cannot delay the following batch.
+export async function previewChamber(samples, prepare, current, frame = requestAnimationFrame) {
+  for (const sample of samples) {
+    await new Promise(frame)
+    if (!current()) return
+    prepare(sample, current)
   }
 }
 

@@ -23,6 +23,8 @@ const lands = [
     ['Redwatch', 9000, -264, 'The Ember Ward', 'Catacombs of the Axis']],
 ]
 const first = 10400, pitch = 300
+// Each district owns twenty consecutive hunting slots in a checkpoint.
+export const districtBase = 1001, districtSize = 20
 export const districts = lands.flatMap(([land, tint, ...towns], i) =>
   towns.flatMap(([settlement, x, z, ward, vault], side) => {
     const index = i * 2 + side, id = index * 2, cx = first + id * pitch

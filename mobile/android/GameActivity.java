@@ -51,6 +51,7 @@ public final class GameActivity extends Activity {
     private WebMessagePort exportPort;
     private WebMessagePort settingsPort;
     private SharedPreferences prefs;
+    private final DevicePressure pressure = new DevicePressure();
     private final DeviceSettings device = new DeviceSettings();
     private AlertDialog sheet;
     private long lastHaptic;
@@ -66,6 +67,7 @@ public final class GameActivity extends Activity {
         setContentView(root);
         prefs = getSharedPreferences("device", MODE_PRIVATE);
         device.load(prefs);
+        pressure.start(this);
         game = new WebView(this);
         game.setBackgroundColor(INK);
         game.setVerticalScrollBarEnabled(false);
@@ -92,7 +94,7 @@ public final class GameActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportZoom(false);
         settings.setUseWideViewPort(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " VelthrainAndroid/0.42.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " VelthrainAndroid/0.45.0");
         CookieManager.getInstance().setAcceptThirdPartyCookies(game, false);
         game.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest q) {
@@ -323,7 +325,7 @@ public final class GameActivity extends Activity {
                     if (device.update(command)) device.save(prefs);
                 } else if (sheet == null && hasWindowFocus() && game.isShown()) {
                     if ("settings".equals(command)) {
-                        sheet = device.dialog(GameActivity.this, () -> {
+                        sheet = device.dialog(GameActivity.this, pressure.snapshot(GameActivity.this), () -> {
                             device.save(prefs);
                             syncSettings();
                         });
@@ -446,6 +448,7 @@ public final class GameActivity extends Activity {
     @Override protected void onPause() { if (game != null) game.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if (game != null) game.onResume(); }
     @Override protected void onDestroy() {
+        pressure.stop();
         cancelProbe();
         cover.removeCallbacks(timeout);
         closeSettingsPort();

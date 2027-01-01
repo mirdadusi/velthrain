@@ -7,6 +7,12 @@ status: active
 
 # How Velthrain runs
 
+## Testing beside the preview
+
+The [editor's All tests task](../../.vscode/tasks.json) runs `npm run test:preview`. Use the same Node test file selection as `npm test`, with two files in flight. On the [development Mac](../evidence/webkit-0440.md#competing-work-on-external-power), this left CPU time available for the game at the expense of suite duration. This limit governs test files only. It cannot reserve processor time or protect against an unrelated job. Keep `npm test` for dedicated runs and CI. Compare both under the [same workload](../capacity.md#isolate-the-bottleneck) and measure the game on its own too. See [DD-027](../requirements/DD-027-repository.md).
+
+## Runtime boundaries
+
 The [0.37 system map](../guide/stability.md) links current browser, worker and service boundaries, [graphics resource ownership](../guide/client-lifetime.md), [admission and persistence](../guide/realm-architecture.md) and [continuous measurement](day-observation.md).
 
 For the reorganized source tree, start with the [0.22 walkthrough and review](../guide/architecture.md). Use the [source map](../guide/source-map.md) to find imports and test coverage. The [Dhoram design](dhoram.md) explains the fifth playable expedition and [timed ward tutorial](../guide/encounters.md) covers the common Selka and Dhoram machinery.

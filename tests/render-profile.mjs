@@ -101,18 +101,22 @@ function observeRealm(page) {
   let id, previous, stats
   page.on('websocket', ws => ws.on('framereceived', ({ payload }) => {
     const message = JSON.parse(payload)
-    if (message.type === 'welcome') id = message.id
+    if (message.type === 'welcome') {
+      id = message.id
+      previous = undefined
+    }
     if (message.type !== 'state') return
+    const point = { x: message.hero.x ?? previous?.x, z: message.hero.z ?? previous?.z }
     if (stats) {
       stats.updates++
       stats.bytes += Buffer.byteLength(payload)
-      if (previous) stats.metres += Math.hypot(message.hero.x - previous.x, message.hero.z - previous.z)
+      if (previous) stats.metres += Math.hypot(point.x - previous.x, point.z - previous.z)
       for (const e of message.events) {
         if ((e[0] === 1 && e[1] === id) || (e.type === 'cast' && e.id === id)) stats.casts++
         if ((e[0] === 0 && e[5] === id) || (e.type === 'hit' && e.source === id)) stats.hits++
       }
     }
-    previous = message.hero
+    previous = point
   }))
   return {
     start() { stats = { updates: 0, bytes: 0, metres: 0, casts: 0, hits: 0 } },

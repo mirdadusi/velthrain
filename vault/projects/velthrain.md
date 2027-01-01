@@ -7,6 +7,48 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**[0.45.0 local web candidate · Phase 13](../evidence/candidate-0450.md)** brings together [regional play](../evidence/world-0440.md), [visual authoring](../requirements/DD-097-visual-sync.md), [first entry](../requirements/DD-059-arrival.md) and [upgrade checks](../design/release-checks.md#local-045-rehearsal). Start with the [rapid entry comparison](../evidence/candidate-0450.md#earlier-cave-preparation), [offline Blender checks](../evidence/candidate-0450.md#workshop-readiness), the [device route](../evidence/candidate-0450.md#device-route) and the remaining release gates.
+
+**[First arrival in the world · 0.44.0](../evidence/snapshot-0440.md)** traces a WebKit pause from the [first snapshot](../requirements/DD-059-arrival.md) through [scene assembly](../design/renderer-pacing.md#assembling-the-selected-spawn). Includes the controlled comparison and [physical device checks](../evidence/snapshot-0440.md#device-checks).
+
+**[Texture uploads and reflection filtering · 0.44.0](../evidence/graphics-entry-0440.md)** links the [entry requirement](../requirements/DD-059-arrival.md) to [first scene preparation](../design/renderer-pacing.md#preparing-the-first-scene), paired graphics traces and [physical device checks](../evidence/graphics-entry-0440.md#device-checks).
+
+**[Loading pauses and time to play · 0.44.0](../evidence/entry-0440.md)** covers the [first scene](../design/renderer-pacing.md#preparing-the-first-scene), paired WebKit and Chrome timings and [physical device checks](../evidence/entry-0440.md#device-checks).
+
+**[First entry · 0.44.0](../evidence/loading-0440.md)** links [DD-059](../requirements/DD-059-arrival.md) to [sound activation and initial reflections](../design/renderer-pacing.md#preparing-the-first-scene), paired browser measurements and physical device checks.
+
+**[CPU scheduling and standing frames · 0.44.0](../evidence/scheduling-0440.md)** connects [DD-027](../requirements/DD-027-repository.md) to the [preview test command](../design/architecture.md#testing-beside-the-preview) and [DD-050](../requirements/DD-050-displays.md) to [exact camera probes](../design/ground-sampling.md#standing-still) and [standing controls](../design/renderer-pacing.md#standing-controls). See [device checks](../evidence/scheduling-0440.md#device-checks).
+
+**[First turns and impacts in WebKit · 0.44.0](../evidence/webkit-0440.md)** covers [DD-059](../requirements/DD-059-arrival.md) and [DD-074](../requirements/DD-074-tree-sightlines.md). See the [loading decision](../design/renderer-pacing.md#first-use-on-a-turn), [test procedure](../guide/frame-time.md#first-turn-and-impact) and [device checks](../evidence/webkit-0440.md#device-checks).
+
+**[CPU pauses and browser timing · 0.44.0](../evidence/timing-0440.md)** covers [DD-006](../requirements/DD-006-capacity.md), [DD-050](../requirements/DD-050-displays.md) and [DD-077](../requirements/DD-077-zones.md). Compare the [host search](../design/world-zones.md#isolated-travellers) and [browser measurements](../guide/frame-time.md#reproduce-the-problem).
+
+**[Lost waymarks · 0.44.0 local evaluation](../evidence/world-0440.md)** links the [two gate approaches](../evidence/hunts-0440.md), [trail signs](../evidence/forks-0440.md), [DD-096](../requirements/DD-096-discoveries.md) and the [32 discoveries](../evidence/discoveries-0440.md), [battle messages](../design/ADR-003-delivery.md#changing-battle-records) and [measured costs](../evidence/performance-0440.md). [English route](../evidence/world-0440.md#tester-route) · [Český postup](../evidence/world-0440.md#český-postup)
+
+**[Returning to a character · Phase 12](../evidence/character-return.md)** · [DD-067](../requirements/DD-067-return-loading.md) · [Mobile reuse](../design/terrain-streaming.md#returning-to-a-character) · [Walkthrough](../guide/safe-return.md#repeat-a-mobile-return)
+
+**[Repeated travel and mobile memory · Phase 11](../evidence/session-pressure.md)** · [DD-050](../requirements/DD-050-displays.md) · [DD-054](../requirements/DD-054-streaming.md) · [Phone walkthrough](../guide/frame-time.md#extend-the-test-to-twenty-minutes)
+
+**[Browser timing and sustained mobile play · Phase 10](../evidence/callback-pacing.md)** · [DD-050](../requirements/DD-050-displays.md) · [Device walkthrough](../guide/frame-time.md#read-the-longest-interval) · [Clock and GPU ownership](../design/renderer-pacing.md#timing-the-longest-interval)
+
+**[Crowded play and frame spikes · Phase 9](../evidence/crowd-pacing.md)** · [DD-050](../requirements/DD-050-displays.md) · [DD-097](../requirements/DD-097-visual-sync.md) · [Reproduce the crowd](../guide/frame-time.md#crowd-and-outfit-changes) · [Read a Blender comparison](../guide/art-compiler.md#reading-the-timings)
+
+**[Production art · Phase 8](../guide/art-compiler.md)** · [DD-097](../requirements/DD-097-visual-sync.md) · [Compiler and budgets](../design/art-compiler.md) · [Browser comparisons](../evidence/art-compiler.md). Check a draft at Low and Ultra before acceptance.
+
+**[World workshop · Phase 7](../guide/world-workshop.md)** · [DD-097](../requirements/DD-097-visual-sync.md) · [Design](../design/world-workshop.md) · [Evidence](../evidence/world-workshop.md). Paint tiles and local terrain, stage modules and lights, and key daylight or the Abyss entrance.
+
+**[Character workshop · Phase 6](../guide/character-workshop.md)** · [DD-097](../requirements/DD-097-visual-sync.md) · [Design](../design/character-workshop.md) · [Measured costs](../evidence/character-workshop.md). Key skeletal actions, sculpt expressions and author replacement staves and chest badges.
+
+**[Blender Workshop · Phase 5](../guide/blender-workshop.md)** · [DD-097](../requirements/DD-097-visual-sync.md) · [Design](../design/blender-workshop.md) · [Local checks](../evidence/blender-workshop.md). Save a draft, compare and play it locally, then accept or undo a reviewed batch.
+
+**[Direct editing in Blender](../guide/direct-art.md)** · [Sliders and colours](../guide/blender-sync.md) · [Control catalogue](../guide/visual-catalogue.md) · [DD-097](../requirements/DD-097-visual-sync.md) · [Design](../design/direct-art.md) · [Local results](../evidence/direct-art.md). Edit bind geometry, paint skin weights, shape wrist recovery and adjust supported material nodes.
+
+**[Visual editing matrix](../guide/visual-editing.md)** · Find [a location or encounter](../guide/visual-worlds.md), [a character, spell or camera](../guide/visual-motion.md), [a source file or asset](../guide/visual-index.md) or [the verification record and proposed tools](../design/visual-authoring.md). Start with [DD-068](../requirements/DD-068-prism.md) before bringing a model into the workshop.
+
+**[World performance · 0.43.0 local](../evidence/performance-0430.md)** covers [DD-008 and the wire format](../design/ADR-003-delivery.md#position-updates-on-the-marches), [DD-077 and public visibility](../design/world-zones.md#looking-up-a-busy-march), [movement and saves](../evidence/simulation-0430.md), [terrain, route times and empty space](../evidence/world-scale-0430.md) and [the verification route](../guide/world-testing.md#measure-an-expanded-world).
+
+**[Regional encounters · 0.43.0 local evaluation](../evidence/world-0430.md)** connects [DD-092 and the rotating schedule](../requirements/DD-092-regional-hunts.md), [DD-093 and the twenty tombs](../requirements/DD-093-tombs.md), [DD-094 and the trading routes](../requirements/DD-094-road-patrols.md) and [DD-095 and the bilingual guide](../requirements/DD-095-regional-guide.md). Follow [one fight](../guide/stability.md#trace-a-regional-fight), [repeat the tests](../guide/world-testing.md#regional-encounters) or [walk the route](../evidence/world-0430.md#tester-route).
+
 **[World encounters and practice · 0.42.0](../evidence/world-0420.md#hosted-update)** links the [test strategy](../guide/world-testing.md), [monster survey](../evidence/monster-coverage.md), [boss calendar](../evidence/boss-coverage.md), [DD-091](../requirements/DD-091-practice.md), [arena catalogue](../design/practice-arenas.md) and [closed-test record](../../mobile/play/closed-test-feedback.md).
 
 **[Mainland scale · 0.41.0](../requirements/DD-090-scale.md)** connects [the area calculation, village circuits and save migration](../design/mainland-scale.md), [regional measurements](../design/marches.md#regional-survey) and [local verification and hosted update](../evidence/mainland-0410.md#hosted-update).
@@ -102,7 +144,7 @@ Earlier releases used **Dark Dance**. The [title decision](../evidence/names.md)
 
 **Reviews of 0.30.0** · [Architecture, game design and mobile versions](../guide/review-030.md) · [Trademark and licensing review](../guide/commercial-readiness.md)
 
-**Art workshop** · [Edit a mage, room and spell](../guide/handcraft.md) · [Adapt external scenes, models and animations](../guide/art-workshop.md) · [Preview a local GLB](../../tools/art-lab.html)
+**Art workshop** · [Use Blender as the 3D editor](../design/blender-workflow.md) · [Edit a mage, room and spell](../guide/handcraft.md) · [Adapt external scenes, models and animations](../guide/art-workshop.md) · [Preview a local GLB](../../tools/art-lab.html)
 
 Board the cliff railway in Yewbridge, [Mireth](../design/mireth.md) for [Othrys](../design/othrys.md). Follow [one wheel lock](../guide/othrys.md) through the game and server. Find [all three routes](../design/moving-heavens.md) under **World Map → Atlas → New Horizons** in the Vale. Every dungeon offers a solo and an assisted rehearsal.
 

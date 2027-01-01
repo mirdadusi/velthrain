@@ -7,6 +7,10 @@ status: active
 
 # ADR 002 · Share the model and animate the response
 
+The [direct editing contract](direct-art.md) permits three weighted joints on existing bind vertices before normals and shelter are calculated. Keep the rig, inverse bind matrices, socket ownership and lower-detail indices intact.
+
+[DD-097](../requirements/DD-097-visual-sync.md) describes the [editable renderer inputs](../guide/visual-catalogue.md). The [authoring process](visual-sync.md) preserves simulation time and attachment ownership.
+
 ## Context
 
 A rigid string stretched during bow draw, a frozen attack could snap to guard, and a raised staff blocked armor in profile. The world and the inspection panel display the same hero.
@@ -14,6 +18,10 @@ A rigid string stretched during bow draw, a frozen attack could snap to guard, a
 ## Decision
 
 Share immutable geometry buffers. Give each actor a skeleton and local transition state. Use a shorter draw range on a separate geometry view during face and armor inspection. Keep the full figure unchanged. Align the corneal surface and eyelids with the same eye rig. Let the hunter’s bow limbs flex on draw. Support the front foot during the strike, blend interruptions from the current pose and start falls from the pose that was hit.
+
+## Painted skin and entry stills
+
+[DD-005](../requirements/DD-005-gear.md) covers two face meshes per appearance. Keep the eight [landmark rows](../../src/render/actors/visages.js) in the same 1774 × 887 coordinate space on both. Pigment follows bind-space coordinates. Eyes and hair have their own geometry. The six [entry stills](../../tools/mage-portraits.mjs) capture the live model under studio lighting. Repainting only a still leaves the moving mage unchanged and the next capture replaces it. Check the [image matrix](../guide/visual-editing.md#image-matrix) and [coverage limits](visual-authoring.md#what-was-checked) before reviewing a replacement.
 
 ## Lifetime of a mirror close-up
 

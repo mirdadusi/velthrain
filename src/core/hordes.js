@@ -1,6 +1,8 @@
 import { huntingGroundAt, huntingGrounds } from '../world/hunting.js'
-import { districtAtX, districts, wardPlan } from '../world/boroughs.js'
+import { districtAtX, districts, wardPlan, districtBase, districtSize } from '../world/boroughs.js'
+import { breakSeal, tickTombs, tombs } from './tombs.js'
 import { marchAt, marches, marchPlan } from '../world/marches.js'
+import { roadPatrols } from '../world/road-patrols.js'
 import { necropolis } from '../world/necropolis.js'
 import { fieldHealth } from './almanac.js'
 
@@ -13,26 +15,29 @@ const formation = [
   [3, -2, 'archer'],
   [4, 2, 'knight'],
 ]
+const scouts = [[0, -1, 'wraith'], [0, 1, 'knight']]
 const laneOffset = 24, pursuit = 48
 const bearings = [[0, -1], [1, 0], [0, 1], [-1, 0]]
 const distance2 = (p, q) => (p.x - q.x) ** 2 + (p.z - q.z) ** 2
 const byGround = new Map(), homes = new Map()
 
-// The original Vale owns 1–100. Keep the two later ranges disjoint even
-// when a district uses only two of its four reserved formations.
-const districtBase = 1001, districtSize = 20
+// The original Vale owns 1–100. Keep the later ranges disjoint even
+// when a district or island has unused slots.
 const marchBase = 2001, marchSize = 40
 const outerBase = 3001, outerSize = 120
+const scoutBase = 5001, scoutSize = 24
+const slotOf = e => e.hunting ?? e.scout
 const catchments = new Map()
 const cellWidth = 2 * pursuit
 const catchment = (x,z) => Math.floor(x/cellWidth)*256 + Math.floor(z/cellWidth)
-function packAt(x, z, first, min, [dx, dz]) {
-  const pack = { x, z, yaw: Math.atan2(-dx, -dz) }
-  pack.slots = formation.map(([depth, side, kind], i) => {
+function packAt(x, z, first, min, [dx, dz], roaming = false) {
+  const pack = { x, z, yaw: Math.atan2(-dx, -dz), wake: roaming ? 36 : 18 }
+  pack.slots = (roaming ? scouts : formation).map(([depth, side, kind], i) => {
     const slot = {
       x: x + dx * depth - dz * side, z: z + dz * depth + dx * side,
       id: first + i, level: min + i, kind, pack,
     }
+    if (roaming) slot.patrol = { x: slot.x - dx * 14, z: slot.z - dz * 14 }
     homes.set(slot.id, slot)
     return slot
   })
@@ -53,10 +58,15 @@ function packsFor(ground) {
     const side = ground.march ? (z < 0 ? 0 : 2) : ground.crypt ? 0 : i === 0 ? 3 : 1
     return packAt(ground.cx + x, z + (ground.cz ?? 0), base + i * formation.length, minLevel ?? ground.minLevel, bearings[side])
   })
+  if (ground.crypt) packs[3].tomb = tombs[ground.index]
   if (ground.march) {
     for (const [i,camp] of plan.hunts.entries()) {
       const first=outerBase+outerSize*ground.index+i*formation.length
       packs.push(packAt(ground.cx+camp.x,ground.cz+camp.z,first,camp.minLevel,bearings[camp.z<0?0:2]))
+    }
+    for (const [i, route] of roadPatrols(ground).entries()) {
+      const first = scoutBase + scoutSize * ground.index + i * scouts.length
+      packs.push(packAt(route.x, route.z, first, route.minLevel, [route.dx, route.dz], true))
     }
     // Register the 48 m pursuit circle in every overlapping 96 m cell.
     // The precise range check still runs before a pack can wake.
@@ -71,7 +81,9 @@ function packsFor(ground) {
 }
 function homeFor(id) {
   if (!Number.isSafeInteger(id)) return
-  const room = id >= outerBase
+  const room = id >= scoutBase
+    ? marches[Math.floor((id-scoutBase)/scoutSize)]
+    : id >= outerBase
     ? marches[Math.floor((id-outerBase)/outerSize)]
     : id >= marchBase
     ? marches[Math.floor((id - marchBase) / marchSize)]
@@ -83,16 +95,29 @@ function homeFor(id) {
 export function fallenHunter(w, slot) {
   w.hordeReturns ??= {}
   w.hordeReturns[slot] = w.time + 35
+  const tomb = homes.get(slot)?.pack.tomb
+  if (tomb) breakSeal(w, tomb, slot)
 }
 
 export function validHordes(w) {
   const seen = new Set()
   for (const e of w.enemies) {
-    if (e.hunting == null) continue
-    const home = homeFor(e.hunting)
-    if (!home || seen.has(e.hunting) || e.level !== home.level ||
+    const id = slotOf(e)
+    if (id == null) {
+      // Only the original Vale patrols can lack a shared slot. Otherwise a
+      // damaged save could register a second copy as a legacy Vale post.
+      if (e.patrol && marchAt(e.home.x, e.home.z)) return false
+      continue
+    }
+    const home = homeFor(id)
+    if (!home || seen.has(id) || e.level !== home.level ||
         e.kind !== home.kind || e.home.x !== home.x || e.home.z !== home.z) return false
-    seen.add(e.hunting)
+    if (home.patrol) {
+      if (e.scout !== id || e.hunting != null || e.post != null || e.site !== -1 ||
+          e.camp != null || e.raid || e.reinforcement || e.dungeon != null || e.castle != null ||
+          e.patrol?.x !== home.patrol.x || e.patrol.z !== home.patrol.z) return false
+    } else if (e.scout != null || e.patrol != null) return false
+    seen.add(id)
   }
   if (w.hordeReturns == null) return true
   return typeof w.hordeReturns === 'object' && !Array.isArray(w.hordeReturns) &&
@@ -121,30 +146,37 @@ export function tickHordes(w, players, previous, spawnFixed) {
       nearest ??= new Map()
       blocked ??= new Set()
       nearest.set(pack, Math.min(nearest.get(pack) ?? Infinity, d))
+      if (pack.tomb && distance2(p, pack.tomb) <= 5 ** 2) blocked.add(pack.tomb)
       if (d <= 14 ** 2)
         for (const slot of pack.slots)
           if (distance2(p, slot) <= 9 ** 2) blocked.add(slot.id)
     }
   }
+  tickTombs(w, nearest, blocked, spawnFixed, packsFor)
   if (!nearest) {
-    if (w.enemies.some(e => e.hunting)) w.enemies = w.enemies.filter(e => !e.hunting)
+    if (w.enemies.some(slotOf)) w.enemies = w.enemies.filter(e => !slotOf(e))
     return
   }
   // Release only abandoned packs beyond pursuit and projectile range.
   for (let i = w.enemies.length - 1; i >= 0; i--) {
-    const slot = w.enemies[i].hunting
+    const slot = slotOf(w.enemies[i])
     if (!slot) continue
     if ((nearest.get(homes.get(slot).pack) ?? Infinity) > pursuit ** 2) w.enemies.splice(i, 1)
     else blocked.add(slot)
   }
   for (const [pack, d] of nearest) {
-    if (d > 18 ** 2) continue
-    for (const { id, level, x, z, kind } of pack.slots) {
+    if (d > pack.wake ** 2) continue
+    for (const { id, level, x, z, kind, patrol } of pack.slots) {
       if (blocked.has(id) || w.hordeReturns?.[id] > w.time) continue
       if (w.hordeReturns) delete w.hordeReturns[id]
       const e = spawnFixed(w, kind, x, z, level)
-      e.hunting = id
-      if (id % 5 === 2 || id % 5 === 3) e.peaceful = true
+      if (patrol) {
+        e.scout = id
+        e.patrol = { ...patrol }
+      } else {
+        e.hunting = id
+        if (id % 5 === 2 || id % 5 === 3) e.peaceful = true
+      }
       e.yaw = pack.yaw
       fieldHealth(e)
     }

@@ -328,13 +328,27 @@ const baselines = process.env.VELTHRAIN_UPGRADE_DRILL === '1' ? [
   ['0.37.5', '74fd0d12b489d3cbdc8ad4a000a2ccfe65fc9528'],
   ['0.38.0', '8d64c1e08829925d24769896cc414c0888d97881'],
   ['0.41.0', '65c9af1a1114f97fafb600e5b2c8dbf6ccb17c8b'],
+  ['0.42.0', 'dbd4e6d714d5ac375fa624dbf63e2a4c1c1ab63f'],
 ] : [['candidate', null]]
 
+// Keep each uncommitted preview paired with its own trusted runtime.
+const previews = new Map()
+if (process.env.VELTHRAIN_UPGRADE_DRILL === '1') {
+  for (const [label, local] of [
+    ['0.43.0', process.env.VELTHRAIN_PREVIEW_BASELINE],
+    ['0.44.0', process.env.VELTHRAIN_PREVIEW_044],
+  ]) {
+    if (!local) continue
+    assert.equal(JSON.parse(readFileSync(join(local, 'package.json'))).version, label)
+    previews.set(label, local)
+    baselines.push([label, null])
+  }
+}
 for (const [label, revision] of baselines)
   test('A failed upgrade from ' + label + ' rolls back before admission and a later crash keeps deletion, rotation and trades',
   { timeout: 30000 }, async t => {
     const { root, launch } = fixture(t)
-    const previous = revision ? previousRelease(root, revision) : game
+    const previous = revision ? previousRelease(root, revision) : previews.get(label) ?? game
     const backups = join(root, 'backups')
     mkdirSync(backups, { mode: 0o700 })
     const before = join(root, 'before')
@@ -350,7 +364,7 @@ for (const [label, revision] of baselines)
     assert.equal(listed.complete, 'list')
     await original.stop()
     const old = generation(previous, before, backups)
-    if (revision) assert.equal(old.version, label)
+    if (revision || previews.has(label)) assert.equal(old.version, label)
 
     // Start the candidate on a disposable copy. Lose the process during
     // preflight with admission still closed to everyone except the test.

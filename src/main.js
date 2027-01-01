@@ -73,6 +73,11 @@ import { isFighter } from './core/siege.js'
 import { warPanel, updateWar } from './client/war-ui.js'
 import { dial, huntJournal, updateJournal, workshop, scrollCase, passage } from './client/chronicle.js'
 import { hunts } from './core/almanac.js'
+import { regionalCurrent } from './core/regional-hunts.js'
+import './client/discoveries.css'
+import { discoverNearby, discoveryJournal } from './client/discoveries.js'
+import { forkPlace, showFork } from './client/fork-guide.js'
+import { regionalTime, regionalReminder, regionalArrival, retireForkWalk, updateEncounterMap } from './client/regional-guide.js'
 import { SCROLL_CAP, scrolls } from './core/rewards.js'
 import { esc, interaction, objective, equipment, trader, book, refreshBook, atlas, dominion } from './client/expansion.js'
 import { districtAt } from './world/plan.js'
@@ -818,7 +823,7 @@ function open(key, returnTo = '') {
   if (key === 'quests') {
     heading = tr('game.villageOaths')
     mode = 'questJournal'
-    body = journalTabs(false) + questJournal(p)
+    body = journalTabs(false) + discoveryJournal() + questJournal(p)
   }
   if (key === 'vows') {
     heading = tr('game.oathsOfTheVaults')
@@ -1165,6 +1170,7 @@ function refreshPanel() {
   if (state.panel === 'hunts') updateJournal(w, self())
   if (state.panel === 'map') {
     drawMap($('#chart'), w, state.me, true, state.view.yaw, townMap)
+    updateEncounterMap(w, ROOMS[interiorAt(self().x, self().z)], self())
     const trip = journeyAt(self())
     if (trip) {
       trip.update(w,self(),put)
@@ -1291,7 +1297,7 @@ function home(message = '') {
   state.code = ''
   token = null
   state.loading = false
-  state.view?.clearActors()
+  state.view?.clearActors({ title: true })
   queue = []
   audio.playing(false)
   show('#play', false)
@@ -1448,7 +1454,7 @@ async function connect(create, importedToken, account) {
     ws.send(
       JSON.stringify(
         account
-          ? { ...account, ...mageLook(prefs), stream: 2, packed: 1, reconnect: 1 }
+          ? { ...account, ...mageLook(prefs), stream: 2, packed: 1, moving: 1, battle: 1, reconnect: 1 }
           : {
               type: 'join',
               partyStream: 3,
@@ -1657,7 +1663,7 @@ function listen(ws, url, citizen, deadline) {
     put('#loadText', tr('game.reconnecting'))
     show('#loading', true)
     const request = citizen
-      ? { type: 'resume', ticket }
+      ? { type: 'resume', ticket, moving: 1, battle: 1 }
       : { type: 'join', code: state.code, token, partyStream: 3 }
     cancelReconnect = reconnect(url, request, (next, welcome) => {
       cancelReconnect = null
@@ -1700,8 +1706,10 @@ function repaint() {
 }
 function startWalk(goal) {
   const p = self()
-  if (Math.hypot(p.x - goal.x, p.z - goal.z) <= goal.range)
-    return toast(goal.name, tr('game.youAreHereUseTTo'))
+  if (Math.hypot(p.x - goal.x, p.z - goal.z) <= goal.range) {
+    if (goal.regionalGuide) return toast(goal.name, regionalArrival(state.world, goal), 4400)
+    return toast(goal.name, goal.kind === 'discovery' ? tr('world.discoveryOpen') : tr('game.youAreHereUseTTo'))
+  }
   planWalk(state, goal, () => toast(tr('game.noClearPath'), tr('game.moveToTheStreetAndTry')))
 }
 function toRift(i) {
@@ -1728,7 +1736,7 @@ function guide(id) {
         ? floorDestination(p, id.slice(5))
         : id.startsWith('vault')
         ? vaultDestination(state.world, p, id.slice(5))
-        : marchGoal(p, id) ?? wardGoal(p, id) ?? voyageTarget(p,id) ?? destination(p, id)
+        : marchGoal(p, id, state.world) ?? wardGoal(p, id) ?? voyageTarget(p,id) ?? destination(p, id)
   open('')
   if (!goal) return toast(tr('game.returnOutside'), tr('game.leaveThroughTheSouthEntranceThen'))
   if (p.combat > 0) return toast(tr('game.finishFightingBeforeUsingAGuide'))
@@ -2128,6 +2136,15 @@ function hud() {
     p = self(),
     me = state.me
   const cap = (x) => Math.ceil(x)
+  if (p.hp > 0) {
+    discoverNearby(p, toast)
+    const retired = retireForkWalk(state)
+    if (retired) toast(tr('world.regionalHunt'), retired, 4400)
+    else if (!p.combat && !state.panel) {
+      const hint = regionalReminder(w, p)
+      if (hint) toast(...hint, 4400)
+    }
+  }
   const threshold = xpFor(p.level)
   const leap = $('#leap')
   const lock = Math.max(0, (p.jumpReady || 0) - w.time)
@@ -2193,7 +2210,8 @@ function hud() {
           : plural('game.enemies',foesLeft),
       ]
     : objective(w, p))
-  $('#quest').dataset.do = state.rival ? 'clearRival' : duel ? 'arena' : lesson ? 'tutorial' : fightingRift
+  const quest = $('#quest')
+  const questAction = state.rival ? 'clearRival' : duel ? 'arena' : lesson ? 'tutorial' : fightingRift
     ? 'rifts'
     : buildingAt(p.x) >= 0 || caveAt(p.x) >= 0 || fallAt(p) >= 0
     ? 'map'
@@ -2204,6 +2222,7 @@ function hud() {
     : room < 0 && !boss && (activeQuest(p) || extra?.[0] === 'Village Quests')
     ? 'quests'
     : 'map'
+  if (quest.dataset.do !== questAction) quest.dataset.do = questAction
   const zone =
     journeyAt(p)?.region(p) ??
     rifts[ring]?.name ??
@@ -2230,17 +2249,20 @@ function hud() {
     $('#boss').classList.toggle('raidWard', raid)
     $('#bossHp').style.width = (boss.hp / boss.maxHp) * 100 + '%'
   }
-  put('#zone', boss?.name || zone)
+  put('#zone', boss?.name || forkPlace(p) || zone)
   const seals = w.seals.filter(Boolean).length
   put(
     '#questTitle',
+    boss?.regional != null ? tr('world.regionalHunt') :
+    boss?.tomb != null ? tr('world.guardian') :
     boss?.hunt != null ? tr('game.worldHunt') : extra?.[0] ?? (seals === 3 ? 'The Black Spire' : tr('game.theThreeSeals')),
   )
   const index = SITES.indexOf(here)
   const guardians = w.enemies.filter((e) => e.site === index).length
   put(
     '#goal',
-    boss?.hunt != null
+    boss?.regional != null ? regionalTime(regionalCurrent(w)) :
+    boss?.hunt != null || boss?.tomb != null
       ? `${tr('game.slay')} ` + boss.name
       : extra?.[1] ??
           (seals === 3
@@ -2262,6 +2284,7 @@ function hud() {
   $('#interact').classList.toggle('walking', !!guide)
   show('#interact', !!interact)
   if (interact) put('#interact span', systemText(interact[1]))
+  showFork($('#interact'), p, state.guide)
   const usingPad = document.body.classList.contains('usingPad')
   const tip = drop
     ? drop.slot === 'potion' && p.potions === 5
@@ -2315,6 +2338,7 @@ function hud() {
 const coveredStep = menuClock()
 let wasInMenu = false
 function frame(now) {
+  const entered = profile.running ? performance.now() : undefined
   requestAnimationFrame(frame)
   const elapsed = (now - frameTime) * 0.001
   let dt = Math.max(0.001, Math.min(0.1, elapsed))
@@ -2346,7 +2370,7 @@ function frame(now) {
   // queued for the next covered frame so a hit or death is never discarded.
   dt = coveredStep(dt, !!state.panel, graphics)
   if (!dt) return
-  const sample = state.panel ? undefined : performanceReport.capture(profile.running ? profile.frame(now, began) : undefined)
+  const sample = state.panel ? undefined : performanceReport.capture(profile.running ? profile.frame(now, entered ?? began) : undefined)
   // A cross-city route follows the road back to the local waystone.
   // Never spend a scroll, skip combat or send a travel action from afar.
   if (state.guide?.transfer && self().hp > 0 && self().combat <= 0 && atWaystone(self()))

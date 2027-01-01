@@ -5,13 +5,19 @@ area: Engineering
 status: active
 ---
 
-# Sharing the exact ground height in a frame
+# Sharing the exact ground height
 
 [DD-050](../requirements/DD-050-displays.md) covers the same view at different display settings. Terrain detail, actor posture, water effects and the camera must agree while a mage crosses a stream, climbs stairs or rides the wind. Repeating the terrain formula for every use costs CPU time on both a tablet and a desktop.
 
 ## What to preserve
 
-Take the raw ground height at the current smoothed horizontal camera target once per frame. Share it through the scenery update. Use the raw number for sightlines and foot ripples. The wind lift and vertical camera smoothing apply later. They must never change where a rock blocks the view or where a foot disturbs water.
+Obtain the raw ground height at the current smoothed horizontal camera target once per frame. Share it through the scenery update. Use the raw number for sightlines and foot ripples. The wind lift and vertical camera smoothing apply later. They must never change where a rock blocks the view or where a foot disturbs water.
+
+## Standing still
+
+Each view keeps up to twelve exact triples of horizontal coordinates and static terrain height in double precision. Start with the target each frame, followed by two optional stair samples and up to nine points towards the lens. Reuse an occupied slot only when both coordinates match. Never round a coordinate or scan other slots. A new view starts empty. If a probe falls outside this budget, sample it directly.
+
+Only the static [terrain function](../../src/world/terrain.js) qualifies. The [camera](../../src/render/camera.js) still tests both wall rays in landscape mode and recomputes aim, damping, water clearance and framing on every frame. Pass moving surfaces directly if introduced in future. [Check both poses](../../tests/ground-sampling.test.js) through a turn, a cut and stairs. A displacement of `Number.EPSILON` from zero must miss the slot. There is no global cache, save entry, network message or change to the frame rate target. See the [0.44 measurements](../evidence/scheduling-0440.md#work-removed).
 
 An actor can reuse that sample only at the identical pair of coordinates. A player walking ahead of the camera or a remote mage between updates needs one fresh terrain sample at the displayed position. In outdoor water the mage’s ground floor is −0.73 m and a monster’s is −0.43 m. Interior floors retain their exact height. Apply wind lift once, then let the existing animation add the jump after interpolation. A scratch vector belongs to one view. No actor, warning or spell may retain it.
 

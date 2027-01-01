@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { height } from '../../world/land.js'
 import { WAYPOINTS } from '../../world/places.js'
-import { glowMap, surface } from '../../render/realm.js'
+import { finishNow } from '../../render/slices.js'
 import { patina, weathering } from '../../render/patina.js'
 import { rifts, RIFT_COOLDOWN, RIFT_RANGE, RIFT_TOUCH } from './rifts.js'
 
@@ -11,6 +11,7 @@ const { sin, cos, PI, hypot } = Math
 const tau = PI * 2
 const { smoothstep, clamp } = T.MathUtils
 const center = 2.34
+const gateRange = 44
 const basalt = [0x9b8270, 0x7d9786, 0xa2b4cb]
 const brass = [0xd0985d, 0xa5ad73, 0xc3d1db]
 
@@ -40,7 +41,7 @@ function masonry(material, focus, type) {
 
 // Wedge-shaped blocks with chipped outer shoulders. One merged draw for
 // stone, one for bronze and one for the gold-and-enamel rune inlays.
-function gate(group, i, rock, metal, light) {
+function* gate(group, i, rock, metal, light) {
   const stone = [],
     trim = [],
     runes = []
@@ -77,6 +78,7 @@ function gate(group, i, rock, metal, light) {
       piece(trim, shard(0.19, 0.42), x, 0.99, f * 0.49)
       piece(runes, shard(0.077, 0.27), x, 0.99, f * 0.625)
     }
+    yield
     // The Bellkeeper's lanterns, the hooked roots of the Maw and a
     // windblown fan of long ice crystals have distinct silhouettes.
     if (i === 0) {
@@ -165,6 +167,7 @@ function gate(group, i, rock, metal, light) {
     }
   }
   for (let n = -9; n <= 9; n++) {
+    if ((n + 9) % 4 === 0) yield
     const a = (n * PI) / 15,
       k = Math.abs(n)
     const r = 2.04 + 0.037 * sin(k * 9 + i),
@@ -202,6 +205,7 @@ function gate(group, i, rock, metal, light) {
     [trim, metal],
     [runes, light],
   ]) {
+    yield
     const mesh = new T.Mesh(mergeGeometries(chunks), material)
     if (material !== light) mesh.castShadow = mesh.receiveShadow = true
     group.add(mesh)
@@ -342,13 +346,12 @@ function footprint(segments, warning) {
   return { mesh, place, uniforms: mesh.material.uniforms }
 }
 
-function createGate(scene, i, focus) {
+function* createGate(scene, i, focus, { surface, glowMap }) {
   const { x, z, color, waypoint } = rifts[i]
   const stone = WAYPOINTS[waypoint]
   const base = new T.Group()
   base.position.set(x, height(x, z), z)
   base.rotation.y = Math.atan2(stone.x - x, stone.z - z)
-  scene.add(base)
   const rock = masonry(
     new T.MeshStandardMaterial({
       color: basalt[i],
@@ -379,12 +382,12 @@ function createGate(scene, i, focus) {
     'stone',
   )
   const arch = new T.Group()
-  gate(arch, i, rock, metal, light)
+  yield* gate(arch, i, rock, metal, light)
+  yield
   const portal = vortex(color)
   const floor = footprint(12, false)
   floor.uniforms.tint.value.set(color)
   floor.place(x, z, 3.8)
-  scene.add(floor.mesh)
   const shards = new T.InstancedMesh(new T.OctahedronGeometry(1), light, 16)
   shards.boundingSphere = new T.Sphere(new T.Vector3(0, center, 0), 4.4)
   const rockPose = new T.Object3D()
@@ -404,6 +407,8 @@ function createGate(scene, i, focus) {
   )
   dust.boundingSphere = new T.Sphere(new T.Vector3(0, center, 0), 6)
   base.add(arch, portal, shards, sparks)
+  // Publish only after the last cancellable construction step.
+  scene.add(base, floor.mesh)
   const uniforms = portal.material.uniforms
   const centre = new T.Vector3(),
     player = new T.Vector3()
@@ -422,7 +427,7 @@ function createGate(scene, i, focus) {
     else if (sealed) descent = 1 - smoothstep(age, 0.32, 1.87)
     else descent = Math.max(0, descent - dt * 1.25) // An abandoned attempt reopens immediately.
     const transition = Math.sin(PI * descent)
-    const visibility = 1 - smoothstep(dist, 29, 44)
+    const visibility = 1 - smoothstep(dist, 29, gateRange)
     floor.mesh.visible = visibility > 0
     floor.uniforms.energy.value =
       visibility *
@@ -505,20 +510,26 @@ function tether(site) {
   return edge
 }
 
-export function riftArt(scene, camera, settings) {
+export function riftArt(scene, camera, settings, textures) {
   const focus = { value: new T.Vector3() }
   const gates = [],
     warnings = []
-  return (hero, world, t, dt, label) => {
+  update.prepare = function* (hero) {
+    for (const [i, site] of rifts.entries()) {
+      if (!gates[i] && hypot(site.x - hero.x, site.z - hero.z) <= gateRange)
+        gates[i] = yield* createGate(scene, i, focus, textures)
+    }
+  }
+  function update(hero, world, t, dt, label) {
     let used = 0
     for (const [i, site] of rifts.entries()) {
       const dist = hypot(site.x - hero.x, site.z - hero.z)
       const state = world.rifts?.[i]
       const fight = state?.phase === 'opening' || state?.phase === 'wave'
-      if (!gates[i] && dist > 44) continue
-      if (!gates[i]) gates[i] = createGate(scene, i, focus)
+      if (!gates[i] && dist > gateRange) continue
+      if (!gates[i]) gates[i] = finishNow(createGate(scene, i, focus, textures))
       const node = gates[i]
-      if (dist < 44) focus.value.set(hero.x, height(hero.x, hero.z) + 1, hero.z)
+      if (dist < gateRange) focus.value.set(hero.x, height(hero.x, hero.z) + 1, hero.z)
       node.update(world.time, camera, state, t, dt, dist, settings.quality >= 1 && !settings.mobile)
       if (node.edge) node.edge.visible = false
       if (dist > 34) continue
@@ -549,6 +560,7 @@ export function riftArt(scene, camera, settings) {
     }
     for (let i = used; i < warnings.length; i++) warnings[i].mesh.visible = false
   }
+  return update
 }
 
 // One instanced draw per strike group. Thorns snag inward as they rise,

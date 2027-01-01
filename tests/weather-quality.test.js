@@ -63,6 +63,33 @@ test('Selka showers ease through rising and falling water without moving the flo
   assert.equal(rain(360), 0)
 })
 
+test('only an outdoor landscape needs the ring and abandoned geometry stays detached', t => {
+  viewport(t)
+  globalThis.matchMedia = () => ({ matches: true })
+  t.after(() => { delete globalThis.matchMedia })
+  const scene = new T.Scene()
+  scene.fog = new T.Fog(0x445566, 8, 35)
+  const sky = panorama(scene, new T.DirectionalLight(), { mobile: true, quality: 1 })
+  const ranges = () => scene.children.filter(m => m.name === 'Outer ranges')
+  assert.equal(sky.prepare(1, 0).next().done, true)
+  assert.equal(sky.prepare(.035, -1).next().done, true)
+  const job = sky.prepare(1, -1)
+  assert.equal(job.next().done, false)
+  job.return()
+  assert.equal(ranges().length, 0)
+  assert.ok(Array.from(sky.prepare(1, -1)).length > 1)
+  assert.equal(ranges().length, 1)
+  const [ring] = ranges()
+  assert.equal(ring.geometry.attributes.position.count, 384 * 29)
+  const camera = new T.PerspectiveCamera(), world = { time: 1 }
+  for (const room of [0, -1]) {
+    sky.update(camera, 1, room, 1, world, climate(world))
+    assert.equal(ring.visible, room < 0)
+    assert.equal(sky.prepare(1, room).next().done, true)
+    assert.deepEqual(ranges(), [ring])
+  }
+})
+
 test('full fog keeps the road visible across weather tiers without exposing the terrain edge', t => {
   viewport(t)
   globalThis.matchMedia = () => ({ matches: true })

@@ -73,9 +73,19 @@ Read [the clock contract](../requirements/DD-001-clock.md), [controls](../../src
 
 During a short write the input path can separately defer up to eight non-input messages per connected peer. A pause or failure discards buffered work. A disconnect releases socket ownership immediately. [Reconnect](../../src/net/reconnect.js) retries only the return request for up to 36 seconds. It never resends a purchase, potion action or password.
 
+## Regional encounters
+
+The shared [simulation](../../src/core/sim.js) owns the [single regional clock](../../src/core/regional-hunts.js), [rear rooms](../../src/core/tombs.js) and [road patrols](../../src/core/hordes.js). At four checks per second, look up the scheduled site and the packs around living visitors. Cross a window boundary before resolving attacks. On a time jump, skip missed starts. A claimed slot survives a new journey. The tomb register and individual patrol deadlines belong to the current journey.
+
+Save the state with the same writer as the mage. Loading verifies owner IDs, posts and guard links. Recover partial damage, remove invalid flanks with their shots and require fresh public last-ward hits. The [view](../design/world-zones.md) carries local actors, a crypt's own seals, world time and a shared victory. A reconnect cannot replay the payment. Run [the restart drill](../../tests/regional-network.test.js) against disposable local accounts. For a downgrade, stop admission and restore a matching earlier save with its earlier host. Reconcile any intervening accepted play before switching back.
+
+On restore derive `regionalFork` from the exact previous home of a surviving 0.43 boss. The calendar shares only its land number. A victory, abandonment, journey restart or expiry must remove it. Send a single null to continuing public views and omit the field in new frames after that. Check [old and new claims](../../tests/regional-upgrade.mjs) before changing any site or clock rule.
+
 ## Who sees the result?
 
 A **baseline** is the last state the sender expects this reader to have reconstructed. A **patch** changes that state. It is safe to omit a value only when the receiver has the right baseline.
+
+The [battle extension](../design/ADR-003-delivery.md#changing-battle-records) belongs to one opted-in reader. Keep detached public war records shared for the broadcast and owner fields private. The recipient merges an active encounter slot, war fields, moving mages and projectiles against its last authoritative frame. After a lost send, selection or resume start from complete state. Check both reader types in the [loopback test](../../tests/motion-network.test.js) and compare [decoded views](../evidence/performance-0440.md#battle-traffic). Signs and waymarks have no network ownership.
 
 ```mermaid
 sequenceDiagram
@@ -94,11 +104,15 @@ sequenceDiagram
 
 1. [Zone selection](../../src/server/world-zones.js) uses the same interior boundaries as simulation. [The broadcaster](../../src/server/realm-stream.js) builds occupied zones once per broadcast. Above 64 mages it groups them in six-metre cells. The shared list keeps up to twelve mages within 48 metres of the cell centre. The search ends after a complete ring fills the list. Previous neighbours get a small preference to reduce flicker.
 2. Same-zone friends within range, duel and trade partners, siege participants and selected encounter roles can add rows. Enemy and projectile visibility use separate rules. A hostile bolt can still matter when its caster is outside the list. [Region clocks](../../src/server/region-stream.js) hide sibling fights. [Crossing tests](../../tests/zone-steps.js) cover changes between views.
-3. [Public patches](../../src/net/scene-delta.js) reuse encoded rows only for compatible prior membership and packing. [Private hero fields](../../src/net/hero-snapshot.js), personal drops and private events are added per recipient. An empty drops array clears the list. Omission retains it. [Party patches](../../src/net/party-stream.js) instead preserve the shared map, all party drops and exact enemy order.
+3. [Public patches](../../src/net/scene-delta.js) reuse encoded rows only for compatible prior membership, effect format and [motion format](../design/ADR-003-delivery.md#position-updates-on-the-marches). [Private hero fields](../../src/net/hero-snapshot.js), personal drops and private events are added per recipient. An empty drops array clears the list. Omission retains it. [Party patches](../../src/net/party-stream.js) instead preserve the shared map, all party drops and exact enemy order.
 4. [Continuity](../../src/net/continuity.js) checks the previous broadcast token and viewer identity. A missed projection requires a full baseline. The [delivery gateway](../../src/server/delivery-gateway.js) stops state delivery at 256 KiB queued, resumes at 64 KiB or less and terminates a still-blocked connection after five seconds. A single state or welcome above 1 MiB closes the connection. Draining restores current state without replaying missed effects.
 5. The client decodes [packed effects](../../src/net/packed.js), then [reconstructs the view](../../src/net/stream.js). Apply removals before replacements. Preserve the previous state long enough for menu and HUD comparisons. Try [three deliveries in memory](network.md#reconstruct-three-deliveries-without-starting-a-server) to see a reset without using a host.
 
 ### Where a state update waited
+
+On a sparse road, [the ordered search](../design/world-zones.md#isolated-travellers) uses a conservative count to avoid empty outer rings. Rebuild that count from the committed population on each broadcast that needs it. Never reuse it for a later tick. The [stall replay](../evidence/timing-0440.md#reading-the-510-ms-sample) can split the slowest cycle by simulation and projection. Receiver gaps require the loopback test.
+
+The [march index](../design/world-zones.md#looking-up-a-busy-march) lasts for one broadcast. The [movement grid](../evidence/simulation-0430.md) lasts for one ordered enemy pass. A hero who walks between cells still gets a full record for a newly visible patrol. Neither grid belongs in a checkpoint. To reproduce the cost and compare all reconstructed views use the [road benchmark](world-testing.md#measure-an-expanded-world).
 
 Compare the client receipt interval with [the host timing record](../design/delivery-timing.md) attached to that same state. The interval between sends belongs to one socket. Simulation and publication counters belong to the room. Preparation includes earlier projections in the same broadcast. A skipped reader can have a long interval even when room work was brief. After reconnect, start timing afresh. Neither absolute timestamps nor a previous socket's queue counters belong in a welcome.
 

@@ -1,3 +1,4 @@
+import artValues from './visual-values.json' with { type: 'json' }
 import { destinationWork } from './travel-jobs.js'
 import { weatherAmount } from '../world/climate.js'
 import * as T from 'three'
@@ -287,6 +288,7 @@ function* landscape(scene, sky, warm, settings, camera) {
     falls(x, z, t, groundY)
     flowing.disturb(x, z, t, groundY)
   }
+  update.trimIdle = movePatch.trimIdle
   update.prefetch = movePatch.prefetch
   update.lightingSamples = falls.lightingSamples
   update.leave = falls.cancel
@@ -668,7 +670,7 @@ function* ruins(scene, settings, camera) {
       }
       light.position.set(f.x, f.y + 0.47, f.z)
       light.color.set(f.color || 0xff8938)
-      light.intensity = (f.power || 35) * (1 + 0.12 * sin(t * 12 + f.x) + 0.07 * sin(t * 21 + f.z))
+      light.intensity = (f.power || 35) * (1 + artValues.torchFlicker * sin(t * 12 + f.x) + 0.07 * sin(t * 21 + f.z))
     }
     let emberCount = 0
     for (const f of flames) {
@@ -695,7 +697,7 @@ function* ruins(scene, settings, camera) {
       points.attributes.position.addUpdateRange(0, emberCount * 3)
       points.attributes.position.needsUpdate = true
     }
-    sanctuary.material.opacity = 0.52 + 0.1 * sin(t * 1.7)
+    sanctuary.material.opacity = 0.52 + artValues.sanctuaryPulse * sin(t * 1.7)
     shrines.forEach(({ seal, flare }, i) => {
       const solved = i === 3 ? world.completed : world.seals[i]
       const locked = i === 3 && !world.seals.every(Boolean)
@@ -764,6 +766,7 @@ function* realmSteps(scene, camera, sky, warm, settings) {
   // Map hover, touch and the travel command all share the same job. Changing
   // destinations cancels old work between slices, never halfway through a mesh.
   let preview, ready
+  update.trimIdle = land.trimIdle
   update.cover = buildings.cover
   update.lightingSamples = land.lightingSamples
   update.cancelPreview = () => {

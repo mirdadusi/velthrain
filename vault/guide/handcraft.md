@@ -7,6 +7,8 @@ status: active
 
 # Edit a mage, a room and a spell by hand
 
+For changes you can make without editing source, start with the [visual editing matrix](visual-editing.md) and [Spellbook walkthrough](visual-motion.md#a-spell-you-can-tune-now).
+
 [Start here](start.md) · [How characters work](characters.md) · [External models, scenes and clips](art-workshop.md)
 
 Velthrain builds these shapes from JavaScript when it needs them. A line in a function can move both ears, a row of metal leaves or a whole circle of floor tiles. These four independent exercises use existing art and leave character stats, collision rules and spell timing alone.
@@ -15,7 +17,7 @@ Velthrain builds these shapes from JavaScript when it needs them. A line in a fu
 
 1. From the game repository root, run `git status --short` and note any edits you already have. Follow [local setup](start.md) if dependencies are missing.
 2. Run `npm run dev`, open [the local game](http://127.0.0.1:4177/) at the port printed in the terminal and enter solo. Use a separate browser profile if you want a fresh save. Find the view described in your chosen exercise and capture it before editing.
-3. In VS Code, search the named function for the line marked `-`. Replace it with the line or lines marked `+`. Omit the markers. Save and reload the page to rebuild cached shapes. Compare the same camera angle, lighting and equipment.
+3. In VS Code, search the linked numeric record or named function for the line marked `-`. Replace it with the line or lines marked `+`. Omit the markers. Save and reload the page to rebuild cached shapes. Compare the same camera angle, lighting and equipment.
 4. Run the exercise's tests in a second terminal. They check geometry and behavior. You judge the silhouette, surface detail and motion. To undo an exercise, replace only its added lines with the original line, reload and inspect `git diff -- src/render`. This preserves unrelated work.
 
 Distances use metres. Y is up, X runs across the body and an unturned actor faces +Z. Angles use radians. The **bind pose** is the shape before the bones move it.
@@ -24,11 +26,11 @@ Distances use metres. Y is up, X runs across the body and an unturned actor face
 
 Open the hero panel, choose **Appearance → Dark elf → Portrait** and rotate the head. Try both **Studio** and **Forge** lighting. Close the preview without choosing **Apply** to keep your saved appearance.
 
-In [dark-elf.js, line 15](../../src/render/actors/dark-elf.js#L15), find `elvenFeatures`. Follow the local function `ear(t, a)`. The first parameter travels from the root at 0 to the point at 1. The second travels around the ear. The two sides use opposite signs of X.
+In [dark-elf.js, line 15](../../src/render/actors/dark-elf.js#L15), find `elvenFeatures`. Follow the local function `ear(t, a)`. The first parameter travels from the root at 0 to the point at 1. The second travels around the ear. The two sides use opposite signs of X. Set **Face and speech → Elf ear reach** in [Blender](blender-sync.md) or change [the source record](../../src/render/visual-values.json) and restart the local server.
 
 ```diff
--    const reach = p.age > 0.85 ? 0.254 : 0.274
-+    const reach = p.age > 0.85 ? 0.254 : 0.262
+-  "elfEarReach": 0.274,
++  "elfEarReach": 0.262,
 ```
 
 Each tip moves 12 mm inward in the bind pose. The root stays put. The copper clasp, gold bands and pendant sample the same surface, so they follow the change. The elder branch stays at 0.254. Check both profiles for hair crossing the ear and a gap where the clasp forks. Try **Woman** and **Man**. Leave the grey skin and amber accents unchanged while comparing shape.
@@ -57,11 +59,11 @@ node --test tests/appearance.test.js tests/likeness.test.js tests/people.test.js
 
 Pause solo play and open **Combat Codex → Tempest → View attack**. This [demonstration](../../src/client/codex/field-codex.js#L42) wears armor 5 even if your own mage has starter gear. Drag to turn the model. Watch the chest when the staff rises.
 
-Find `cuirass` in [cuirass.js, line 33](../../src/render/actors/cuirass.js#L33). Each plate, rivet and leaf uses the same curved surface called `layer`. The value `sweep` controls how far the paired leaves open across that surface. It is a fraction of the plate profile.
+Find `cuirass` in [cuirass.js, line 33](../../src/render/actors/cuirass.js#L33). Each plate, rivet and leaf uses the same curved surface called `layer`. The value `sweep` controls how far the paired leaves open across that surface. It is a fraction of the plate profile. **Equipment → Laurel sweep** changes tiers 5 and 7 together. Only the following tier-specific split needs code.
 
 ```diff
--      const sweep = tier === 5 || tier === 7 ? 0.145 : 0.082
-+      const sweep = tier === 5 ? 0.172 : tier === 7 ? 0.145 : 0.082
+-      const sweep = tier === 5 || tier === 7 ? artValues.laurelSweep : artValues.laurelNarrow
++      const sweep = tier === 5 ? 0.172 : tier === 7 ? artValues.laurelSweep : artValues.laurelNarrow
 ```
 
 Tier 5 gains a wider fan around each rivet. Tier 7 keeps its original sweep. Compare the reflected brass edge from the front and at a grazing angle. The leaves should clear the rolled rim, stay attached as the torso twists and avoid flickering where two surfaces meet. Keep the dark recess behind the metal. Increasing emission would wash out that depth.
@@ -72,15 +74,19 @@ node --test tests/wardrobe.test.js tests/surface-detail.test.js
 
 ## 3. Give Meridian Observatory four compass marks
 
-Use the world map (`M`) to find **Alderwick** and follow the guide to **Meridian Observatory**. Enter with the interaction key (`T`). Look down at the twelve glowing diamonds around the central instrument. Toggle the camera with `U` to check the floor from a lower angle.
+Use the world map (`M`) to find **Alderwick** and follow the guide to **Meridian Observatory**. Enter with the interaction key (`T`). Look down at the twelve glowing diamonds around the central instrument. Toggle the camera with `P` to check the floor from a lower angle. Use `U` to hide or restore the HUD. See [controls](../../src/client/controls.js).
+
+For a uniform width use [the Blender panel or shared source](blender-sync.md). The following separate developer exercise splits the marks into two groups.
 
 In [interiors.js, line 398](../../src/render/world/interiors.js#L398), find `observatory` and the branch `if (j % 8 === 0)`. The floor has 96 divisions. Every eighth division has a diamond. Every twenty-fourth division is a quarter turn.
 
 ```diff
--      box('glow', ice, sin(a) * 7.83, 0.19, cos(a) * 7.83, 0.43, 0.015, 0.43, a + PI / 4)
-+      const size = j % 24 === 0 ? 0.53 : 0.29
-+      box('glow', ice, sin(a) * 7.83, 0.19, cos(a) * 7.83, size, 0.015, size, a + PI / 4)
+-      box('glow', ice, sin(a) * 7.83, 0.19, cos(a) * 7.83, size, 0.015, size, a + PI / 4)
++      const mark = j % 24 === 0 ? size + 0.10 : size - 0.14
++      box('glow', ice, sin(a) * 7.83, 0.19, cos(a) * 7.83, mark, 0.015, mark, a + PI / 4)
 ```
+
+Try this split only with the original 0.43 m baseline in a disposable copy. It intentionally breaks [DD-097](../requirements/DD-097-visual-sync.md) until undone. A permanent split would need its own controls and acceptance criteria.
 
 The [box builder](../../src/render/world/masonry.js#L324) takes a material, tint, centre, width, height, depth and rotation. Only width and depth change. Count four large and eight small ice-blue diamonds. Each should sit inside its bronze backing. Walk from the chart to the prism and telescope, then leave and re-enter. Check that the marks remain aligned and the quest targets stay reachable.
 
@@ -94,11 +100,11 @@ node --test tests/houses.test.js tests/doors.test.js
 
 Open **Combat Codex → Your mage → Fireball**. Choose **½ speed**, drag to a three-quarter view and use **Replay cast**. Pick a fixed point behind the tip so you can judge its sideways travel. Check normal speed too.
 
-In [choreography.js, line 45](../../src/render/motion/choreography.js#L45), find the Fireball row in `recovery`. Its first three numbers move the staff hand right, up and forward. The fourth rolls the wrist.
+In [choreography.js, line 45](../../src/render/motion/choreography.js#L45), find the Fireball row in `recovery`. Its first three numbers move the staff hand right, up and forward. The fourth rolls the wrist. Use [the study](blender-sync.md#rehearse-a-change) or edit [the numeric record](../../src/render/visual-values.json) and restart the local server.
 
 ```diff
--  [0.083, -0.062, 0.039, 0.194], // Fireball carries the throw forward
-+  [0.083, -0.062, 0.039, 0.126], // Fireball carries the throw forward
+-  "fireballRoll": 0.194,
++  "fireballRoll": 0.126,
 ```
 
 This reduces the roll by about 3.9 degrees before blending. The solver bends the elbow to reach the hand target. A small wrist turn moves the end of a long staff much farther than the grip. Watch the elbow, the shaft near the cheek and the return to idle.

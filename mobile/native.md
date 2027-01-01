@@ -4,6 +4,12 @@ In the Android 0.42.0 and iOS 0.32.0 clients, open **Device settings & haptics**
 
 The loading screen shows web page progress. **Reconnect** retries failed loads. The [live game](https://relax.inspaired.tech/velthrain/) must also serve the matching web code for the native menu and feedback to work.
 
+## Read device conditions in a development build
+
+The local Phase 11 sources add a read-only section below the controls. Open **Device settings & haptics**, scroll down and note the current thermal state and highest state observed in this app window. Use **Cancel** to leave settings alone. Reopen to refresh. Older installed clients need a new native build to show this section.
+
+Android shows whether the system currently reports low memory. Thermal readings need Android 10 or later and may be unavailable. iPhone and iPad show the number of memory warnings delivered to this controller. These readings cannot tell you the game's memory usage or the temperature in degrees. They start over when the app recreates the window. They stay on the device and never change graphics settings. See [the twenty-minute walkthrough](../vault/guide/frame-time.md#extend-the-test-to-twenty-minutes).
+
 ## Launch and recovery
 
 The Android and iOS clients check `document.documentElement.dataset.startup` after navigation finishes. During `loading`, they repeat the check every 200 ms within the original 35-second deadline. A `ready` message enables device settings and reveals the game. An `error` message reveals the web page’s **Reload** action with the settings bridge inactive. A failed navigation or timeout gives the player a native retry screen. Each reload or language change starts a fresh navigation and invalidates earlier callbacks.

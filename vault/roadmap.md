@@ -138,4 +138,28 @@ The [hosted test](evidence/mainland-0410.md#hosted-update) opened on 29 December
 
 [DD-091](requirements/DD-091-practice.md) adds a walkable practice court per land. The [three investigations](guide/world-testing.md) cover ordinary spawns, boss distribution and duel isolation. The [hosted update](evidence/world-0420.md#hosted-update) went live on 29 December 2026 with the existing 200-seat limit. On physical devices check a wounded pack at its pursuit boundary, a second hunt after victory and two simultaneous pairs entering or leaving a circle.
 
-For the next balance trial compare travel to marked hunting forks with travel on safe roads, time between eligible public encounters and the number of nearby contributors by level. Investigate rotating regional hunts and rear tomb bosses as separate proposals. Avoid inferring demand or victory rates from staged fights.
+The [distribution reviews](guide/world-testing.md) identified a gap in regional scheduled fights, rear tombs and moving enemies on long roads.
+
+### 0.43.0 · Regional encounters · local evaluation
+
+[DD-092](requirements/DD-092-regional-hunts.md) rotates one hunt across the nine lands beyond the Vale. [DD-093](requirements/DD-093-tombs.md) adds one encounter per rear chamber. [DD-094](requirements/DD-094-road-patrols.md) puts 104 pairs beside trading roads. [DD-095](requirements/DD-095-regional-guide.md) connects the journal to the map. The [evaluation](evidence/world-0430.md) keeps the 200-seat cap and the 0.42 deployment separate.
+
+The [local performance review](evidence/performance-0430.md) reduced repeated traffic and the cost of distant encounters. [Travel measurements](evidence/world-scale-0430.md) show that a mage leaving a western gate at opening would miss every 0.43 regional window. Compare how often players use the eastern gate or arrive early before changing encounter timing or world size. Check the quiet mainland edges separately from trade routes.
+
+Before further tuning, measure how often a traveller can reach the advertised fork before expiry, the wait for three eligible attackers, public completion rates by level and earnings per minute on repeats. Compare safe-road and patrol frame times on physical tablets. Record human attempts separately from scripted fights. Compare encoded traffic for crowded forks and dispersed travellers before considering a rollout. Keep the existing capacity.
+
+### 0.44.0 · Lost waymarks · local evaluation
+
+The [loading follow-up](evidence/entry-0440.md) separates player wait from the longest frame. On physical phones verify portrait reuse, backgrounding and memory when returning to the same character. Keep the full reflection pass and compare cold and cached entries.
+
+The [first-entry check](evidence/loading-0440.md) separates opening the audio device from graphics setup. Confirm sound, first draw, backgrounding and re-entry on physical phones before deciding whether to change image preparation further.
+
+The [standing and scheduling follow-up](evidence/scheduling-0440.md) reuses static camera ground and avoids repeated writes to unchanged controls. Test on a quiet machine before sharing it with the editor suite. On physical phones repeat the [standing route](evidence/scheduling-0440.md#device-checks) and [first turn and impact](evidence/webkit-0440.md#device-checks). Keep arrival delays separate from a pause after entry.
+
+The [new route](evidence/world-0440.md) moves nine timed encounters to central clearings and adds a departure reminder. [DD-096](requirements/DD-096-discoveries.md) places 32 stories in quiet areas. The 104 patrol pairs keep their original homes. [Signs and walking cues](evidence/forks-0440.md) identify all 192 outer forks and 40 central patrol junctions. [The delivery comparison](evidence/performance-0440.md) covers the siege roster, scoped clocks, moving mages and missiles. Preserve the 200-seat limit.
+
+Before changing patrol density, ask parties how often they took a marked path, missed a fork or waited for opponents. Compare both gates with three human attackers, sustained mobile play and prior saves. Keep short loopback results separate from the encrypted and endurance requirements. No hosted or store rollout is part of this milestone.
+
+### 0.45.0 · Integrated local web candidate
+
+[Phase 13](evidence/candidate-0450.md) combines the regional previews with the visual authoring and rendering work. Repeat first entry and the [rapid cave approach](evidence/candidate-0450.md#earlier-cave-preparation) on physical devices, compare crowd pacing under thermal pressure and complete [release checks](design/release-checks.md) on the exact candidate. Keep the current 200-seat limit.

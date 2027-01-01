@@ -14,7 +14,7 @@ export function groundTiles(loader, versions) {
   function url(file) {
     return './assets/' + file + (versions[file] ? '?tile=' + versions[file] : '')
   }
-  function surface(name, normal = false) {
+  function surface(name, normal = false, uploads) {
     const key = name + (normal ? '_nor_gl' : '_diff')
     if (maps.has(key)) return maps.get(key)
     const texture = new Texture()
@@ -26,6 +26,7 @@ export function groundTiles(loader, versions) {
     function ready(image) {
       texture.image = image
       texture.needsUpdate = true
+      if (maps.get(key) === texture) uploads?.initTexture(texture)
     }
     const original = () => loader.load(url(key + '_1k.jpg'), ready)
     const small = key + '_512.webp'
@@ -45,7 +46,7 @@ export function groundTiles(loader, versions) {
   function warmGround(renderer) {
     for (const tile of commonTiles) {
       for (const normal of [false, true]) {
-        const tex = surface(tile, normal)
+        const tex = surface(tile, normal, renderer)
         if (tex.image?.complete && tex.image.naturalWidth) renderer.initTexture(tex)
       }
     }

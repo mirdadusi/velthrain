@@ -1,3 +1,7 @@
+import { instanceLayout } from './repeated-boxes.js'
+import { tiles, layouts, decorate, rgba } from './world-art.js'
+import { finishes, shade, shapes, shapeBatch } from '../authored.js'
+import artValues from '../visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { weathering } from '../patina.js'
 import { flameAt } from './fire.js'
@@ -168,16 +172,16 @@ function shelterHalo(sprite, hero, inHouse, plotted) {
 }
 
 const maps = {
-  stone: ['rock_wall_08', 3.35, 0.84],
-  wood: ['wood_planks', 2.67, 0.76],
-  roof: ['grey_roof_tiles', 3.16, 0.63],
-  plaster: ['clay_plaster', 2.35, 0.89],
-  tile: ['marble_tiles', 7.84, 0.47],
-  cobble: ['cobblestone_floor_08', 4.81, 0.8],
-  cloth: [null, 2.4, 0.93],
-  banner: [null, 2.4, 0.93],
-  metal: [null, 1, 0.38, 0.52],
-  dark: [null, 1, 0.82],
+  stone: ['rock_wall_08', artValues.stoneTiling, artValues.stoneRoughness],
+  wood: ['wood_planks', artValues.woodTiling, artValues.woodRoughness],
+  roof: ['grey_roof_tiles', artValues.roofTiling, artValues.roofRoughness],
+  plaster: ['clay_plaster', artValues.plasterTiling, artValues.plasterRoughness],
+  tile: ['marble_tiles', artValues.tileTiling, artValues.tileRoughness],
+  cobble: ['cobblestone_floor_08', artValues.cobbleTiling, artValues.cobbleRoughness],
+  cloth: [null, 2.4, artValues.clothRoughness],
+  banner: [null, 2.4, artValues.bannerRoughness],
+  metal: [null, 1, artValues.metalRoughness, artValues.metalReflectance],
+  dark: [null, 1, artValues.darkRoughness],
   glow: [null, 1, 1],
 }
 export function masonryKit(surface, halo, compact) {
@@ -259,6 +263,16 @@ export function masonryKit(surface, halo, compact) {
       m.map = surface(name)
       m.normalMap = surface(name, true)
     } else if (type === 'cloth' || type === 'banner') m.normalMap = surface('fabric_pattern_05', true)
+    if (tiles && tiles[type]?.pixels) {
+      const map = new T.DataTexture(rgba(tiles[type].pixels), 64, 64)
+      map.colorSpace = T.SRGBColorSpace
+      map.wrapS = map.wrapT = T.RepeatWrapping
+      map.generateMipmaps = true
+      map.minFilter = T.LinearMipmapLinearFilter
+      map.magFilter = T.LinearFilter
+      map.needsUpdate = true
+      m.map = map
+    }
     if (type === 'glow') {
       m.emissive.set(0xffffff)
       m.emissiveIntensity = 1.57
@@ -294,6 +308,7 @@ export function masonryKit(surface, halo, compact) {
           'totalEmissiveRadiance *= vColor.rgb * glassTint;',
         )
       weathering(shader, type)
+      if (finishes && finishes[type]) shade(shader, finishes[type])
     }
     m.customProgramCacheKey = () => 'cutout-' + type
     materials.set(type, m)
@@ -363,6 +378,7 @@ export function masonryKit(surface, halo, compact) {
         const low = count >= 3072 && saved >= count / 10 ? new indices.constructor(count - saved) : null
         let lowCursor = 0
         const scale = maps[type][1]
+        const transform = tiles && tiles[type]?.uv
         let origin = 0, cursor = 0, next = 1024
         for (const { color, g, x, y, z, w, h, d, rot, code, points } of parts) {
           if (origin >= next) {
@@ -421,6 +437,12 @@ export function masonryKit(surface, halo, compact) {
               uv[j * 2] = t.array[2 * i] * sx
               uv[j * 2 + 1] = t.array[2 * i + 1] * sy
             }
+            // Keep the colour and normal in register without cloning shared textures.
+            if (transform) {
+              const u = uv[j * 2], v = uv[j * 2 + 1]
+              uv[j * 2] = transform[0] * u + transform[1] * v + transform[4]
+              uv[j * 2 + 1] = transform[2] * u + transform[3] * v + transform[5]
+            }
           }
           const begin = cursor
           if (g.index) {
@@ -443,6 +465,7 @@ export function masonryKit(surface, halo, compact) {
         geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
         geometry.setAttribute('color', new T.BufferAttribute(colors, 3, true))
         geometry.setIndex(new T.BufferAttribute(indices, 1))
+        if (shapes && finish.pattern) yield* shapeBatch(geometry, finish.pattern + '-' + type)
         if (low) compact.set(geometry, low)
         // Compute bounds before the first camera sees the mesh.
         if (jobs) {
@@ -508,6 +531,12 @@ export function masonryKit(surface, halo, compact) {
         lamps.push({ x: ox + x, y, z: oz + z, color, power, glow, flame, plot })
       }
       function finish() {
+        if (layouts && layouts[finish.pattern]) {
+          const parts = layouts[finish.pattern]
+          if (typeof __VT_LAYOUTS__ !== 'undefined' && interior === true && !plot)
+            instanceLayout(parts, finish.pattern, buckets, maps, shapes, tiles, material, own, group, box, light)
+          else decorate(parts, box, light)
+        }
         let banner = null
         for (const [type, b] of buckets) {
           const geometry = own(new T.BufferGeometry())

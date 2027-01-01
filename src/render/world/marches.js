@@ -2,6 +2,7 @@ import * as T from 'three'
 import { frontiers, marchAt, marches, marchFeatures, marchHeight, marchPlan, monumentX } from '../../world/marches.js'
 import { practiceSite } from '../../world/practice-sites.js'
 import { practiceInlay } from './practice-art.js'
+import { waymarks } from './discoveries.js'
 import { riverCutter } from '../../expeditions/eirn/eirn-vessels.js'
 import { market, palettes, roofline } from './boroughs.js'
 import { plants } from './wilds.js'
@@ -9,6 +10,7 @@ import { instanceCover, treeVisibility } from './tree-sightlines.js'
 import { contactFooting } from './contact.js'
 import { patina } from '../patina.js'
 import { reflectSky } from './water-sky.js'
+import { forkArt } from './fork-art.js'
 
 const { sin, cos, min, max, sqrt, PI } = Math
 const signs = [-1, 1]
@@ -718,19 +720,28 @@ export function* marchArt(make, room, surface, sky, origin) {
     }
   }
   yield
+  const marks = yield* waymarks(b,make,room,stone)
   const scenery = scatter(b, room, surface, palette, frost)
   const turf = verge(b, room, bed, frost)
   const first = origin ?? {x:room.cx,z:room.cz}
+  marks.update(first)
   scenery.update(first)
   yield
   turf.update(first)
   yield
+  const forks = forkArt(b, make, room)
+  forks.update(first)
+  yield
   const data = b.finish()
+  data.group.add(...forks.meshes)
   data.group.add(...tiles.meshes,...scenery.meshes,turf.mesh)
+  if (marks.groups.length) data.group.add(...marks.groups)
   for (const dock of docks) data.group.add(dock.sea, dock.ship)
   function update(t, hero, camera) {
     if (!hero) return
     tiles.update(hero)
+    forks.update(hero)
+    marks.update(hero)
     scenery.update(hero, camera)
     turf.update(hero)
     for (const dock of docks) dock.update(t)

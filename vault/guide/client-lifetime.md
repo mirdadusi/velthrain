@@ -15,6 +15,10 @@ The [bite transition](../design/ADR-002-rigs.md#cancelling-a-bite) keeps one pos
 
 For destination hints follow the [focus arbitration and travel scheduler](../design/travel-preparation.md#focus-and-scroll). The focused location owns its preview even when scrolling brings a different button under a stationary cursor. While a worker prepares tiles, the same browser budget can advance the waterfall mesh.
 
+## Camera ground
+
+The [view](../../src/render/view.js) creates one [camera sampler](../../src/render/ground-sampling.js). Its 36 doubles belong to that view for as long as it lives. Each target lookup resets the probe index. An unchanged pair of coordinates can reuse a previous height even after the map opens. Turning, a moving boom and fast travel sample every changed point immediately. Overflow uses the ordinary terrain function. A new view starts empty. No graphics resources require explicit release. If a surface becomes dynamic, bypass reuse for that surface. See the [parity test](../../tests/ground-sampling.test.js).
+
 ## Follow a session
 
 ```text
@@ -41,6 +45,8 @@ Open page
 ```
 
 In [main.js](../../src/main.js), search for `initialize`, `play`, `frame` and `home`. The first account input can import the renderer module early when data saving is off. Loading the code does not create a graphics context. `initialize` creates the [world view](../../src/render/view.js) only while `state.view` is absent. It waits for the map and initial art, then stores the prepared view. The image watcher releases its callbacks in a `finally` block even on failure.
+
+The [sound context](../../src/audio/sound.js) belongs to the page. A valid gesture starts it unless muted. A pending default-output selection owns the new context until completion. A rejected or expired selection closes it before the ordinary fallback. Re-entry reuses the active graph. Portraits and the main scene share the completed cloth and skin fields, with separate GPU storage per context. See [first entry](../design/renderer-pacing.md#preparing-the-first-scene).
 
 Every successful entry still calls `arrive`. The saved starting point used for preparation can differ from the selected character's actual location. Arrival takes the current world, prepares the selected spawn, assembles the first visible frame in slices, submits outstanding textures and shaders, and draws before the loading overlay closes. A session number invalidates unfinished work if the player leaves or reconnects during arrival. A failed initialization and a failed arrival have different retry paths. Initialization can create a new view on retry. An arrival failure can return home with an existing view.
 
@@ -112,7 +118,31 @@ Trace a particular cut in [hall lifetime](../design/hall-lifetime.md) and [trave
 
 On leaving play, `clearActors` also cancels destination preparation, clears effects and floating numbers and resets the camera rig. It keeps static art, fixed residents and the reusable renderer. This is a session reset. Closing the page ends the view's lifetime. If a future feature replaces the entire world renderer within the page, it will need a separate teardown for context-owned resources, listeners and pending work.
 
+On mobile, [leaving for the title screen](../design/terrain-streaming.md#mobile-session-exit) also releases hidden ground and trims the idle outfit budget to zero at that instant. An outfit still used by a portrait or a second actor stays pinned. A [quick return](../design/terrain-streaming.md#returning-to-a-character) can reuse CPU arrays that survived collection. The next session rebuilds missing pieces on demand and uploads released buffers again. A reconnect keeps the usual 16 MiB idle allowance. Run `MOBILE_RETURN=1 node tests/return-browser.mjs` and compare the additional buffer deletions with [Phase 11](../evidence/session-pressure.md).
+
+## Reading a large march
+
+Opening the atlas stores road spans. [Terrain queries](../design/mainland-scale.md#work-per-view) materialize only the requested 32 m cells and reuse slots on long trips. Consume a result during the current query. Keep meshes and height caches separate. Compare [survey, scenery, registration and draw costs](../evidence/world-scale-0430.md).
+
+A moving enemy's [public record](../design/ADR-003-delivery.md#position-updates-on-the-marches) belongs to its network frame. Keep the reconstructed row separate from interpolation and discard it on removal or reset. The first update after a reconnect carries complete data. A received hero patch can be empty, so instrumentation and HUD code must merge against the correct prior private view too.
+
+## Regional guides and actors
+
+The [fork hint](../../src/client/fork-guide.js) follows the active walk. Clear it on cancellation or replanning. The [signs](../../src/render/world/fork-art.js) and [waymarks](../../src/render/world/discoveries.js) belong to local scenery. Reuse geometry as the viewer moves and release it with the march. Neither needs a remote actor. Check [both road directions](../evidence/forks-0440.md) before changing a sign.
+
+The [discovery book](../../src/client/discoveries.js) checks at most four sites in the current mainland province for a living mage. It keeps only known cosmetic IDs in `dd.discoveries`, shared across heroes on this browser origin. A blocked or full store falls back to memory. Language changes resolve the [stories](../evidence/discoveries-0440.md) from their IDs. Neither the solo save nor a realm account owns this history.
+
+The [journal](../../src/client/chronicle.js) and [local charts](../../src/client/regional-guide.js) read the same clock as the simulation. Gate estimates use the [measured walks](../evidence/hunts-0440.md), so a remote appointment needs no terrain. Estimate the current land's walk on its local route. Keep one estimate while stationary and check advance notices at most every five world seconds on that road. Clear the reminder history when the clock goes back or the hero changes. Update the countdown without replacing an open disclosure. In solo the clock stops with the menu. In public the next projection can roll a window, release a saved fork or update the rear room's seal count. Discard local progress on leaving the crypt.
+
+Reuse the ordinary walking guide and clear it on manual movement. Follow [march destinations](../../src/client/marches.js) from each gate in the [route tests](../../tests/regional-guide.test.js). The renderer reuses the [three existing costumes](../../src/render/actors/expedition-cast.js) and the standard Warden. A map marker cannot create an actor or a distant terrain job. Compare [tablet and desktop checks](../evidence/world-0430.md#tester-route).
+
 ## Prepare the first draw
+
+The [selected spawn](../design/renderer-pacing.md#assembling-the-selected-spawn) owns a cancellable assembly iterator. During entry the view advances the [skyline](../../src/render/vista.js), [wildlife](../../src/render/world/fauna.js) and [nearest rift](../../src/expeditions/rifts/rift-art.js) inside that iterator. The unfinished geometry stays local. Closing the iterator leaves no partial object for the next arrival. Finished objects belong to the scene and the ordinary update controls their visibility and pose. A first encounter during play drains the same builder immediately. See [measurements and interruption checks](../evidence/snapshot-0440.md).
+
+Trace [the first ceramic normal](../../src/render/world/breakable-art.js) into the same queue as the eight common tiles. The image callback belongs to one texture. The queue checks the size after compact conversion and pauses the third full landscape upload while the initial full scene is linking. The [reflection pass](../../src/render/motion/film.js) uses the already sized camera and target. The same hidden actor later joins the full scene for readiness checks. See [measurements and remaining waits](../evidence/graphics-entry-0440.md).
+
+The [face atlases](../../src/render/actors/visages.js) keep one source per sheet. A portrait uses its own GPU context, so closing the source after the world upload would break subsequent use. An unsupported decoder uses an ordinary image. Common tile callbacks check ownership before queuing work. The first binding pass finishes under the loading cover before sign-in. The final pass still covers the actual spawn. See the [loading results](../evidence/entry-0440.md).
 
 1. Pick landscape assets in [ground tiles](../../src/render/ground-tiles.js). A mobile start below Balanced with image resizing support can request 512-pixel WebP versions of the four common surface pairs. A missing or malformed derivative falls back to the original JPEG. Color and normal maps use different color handling.
 2. [Texture jobs](../../src/render/loading.js) let decode work overlap and serialize uploads across browser tasks. Compact startup can shrink eligible landscape tiles before first upload. The first drain closes that window. A retry handles failed submissions. A late quality change does not replace an already live image.

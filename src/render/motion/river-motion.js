@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 // The planted leg stays grounded. Only the raised boot receives the
 // extra clearance, with the largest impulse just before mid-swing.
 export function bootClearance(depth, lift) {
@@ -36,7 +37,7 @@ export function drawCurrent(b, phase, t, alive) {
   b.spine.rotation.z += 0.17 * side * wind
   b.head.rotation.y += 0.46 * side * wind
   b.head.rotation.x -= 0.17 * wind
-  b.jaw.rotation.x += 0.12 * wind
+  b.jaw.rotation.x += artValues.riverJaw * wind
   b['arm-1'].rotation.z -= 0.92 * wind
   b['arm-1'].rotation.x -= 0.54 * wind
   b['elbow-1'].rotation.x -= 0.51 * wind

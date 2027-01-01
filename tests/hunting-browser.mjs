@@ -56,8 +56,8 @@ try {
         }))
         assert.deepEqual(cards, [true, true, true], 'each boss needs a portrait and a readable spawn time')
       }
-      await tap('.chronicle details:last-child summary')
-      assert.match(await page.locator('.chronicle details:last-child').innerText(), /Sweep/)
+      await tap('.chronicle details.odds:last-child summary')
+      assert.match(await page.locator('.chronicle details.odds:last-child').innerText(), /Sweep/)
       assert.ok(await page.locator('#panel').evaluate(p => p.scrollWidth <= p.clientWidth + 1))
       await tap('.huntRoute')
       await page.locator('#chart').waitFor()

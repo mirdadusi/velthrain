@@ -1,6 +1,19 @@
+import { fileURLToPath } from 'node:url'
+import { compileLocal, defines } from './tools/art-compiler.mjs'
+import { checkSource } from './tools/art-review.mjs'
 import { defineConfig } from 'vite'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
+import edits from './src/render/art-edits.json' with { type: 'json' }
+import visuals from './src/render/visual-values.json' with { type: 'json' }
+
+import { inlineVisuals, validateVisuals } from './tools/visual-bindings.mjs'
+
+validateVisuals(visuals)
+checkSource(edits)
+const compiled = compileLocal(edits, fileURLToPath(new URL('.', import.meta.url)))
+if (Object.keys(compiled.cache).length)
+  console.log('Art compiler · ' + compiled.changed.length + ' rebuilt of ' + Object.keys(compiled.cache).length)
 
 // Each original and prefiltered variant has its own stable cache key.
 const art = new URL('./public/assets/', import.meta.url)
@@ -19,7 +32,18 @@ const revisions = Object.fromEntries(
 export default defineConfig({
   // The identical build serves both the local root and a reverse-proxied subdirectory.
   base: './',
-  define: { __TILE_REVISIONS__: JSON.stringify(revisions), __GAME_VERSION__: JSON.stringify(version) },
+  plugins: [{
+    name: 'velthrain-visual-constants',
+    enforce: 'pre',
+    transform(code, id) {
+      if (/\/src\/(render|expeditions)\/.*\.js$/.test(id)) return inlineVisuals(code, visuals)
+    },
+  }],
+  define: {
+    ...defines(compiled.data),
+    __TILE_REVISIONS__: JSON.stringify(revisions),
+    __GAME_VERSION__: JSON.stringify(version),
+  },
   // The Three.js runtime only loads after entering the world.
   build: {
     // Keep the large stable renderer in a cacheable chunk across world updates.

@@ -53,9 +53,9 @@ A check compares both digests, the version, entry and Node runtime. Repeat after
 
 ## Rehearse switching versions
 
-The [recovery drill](../../tests/recovery-drill.test.js) needs the pinned Git objects for 0.35.0, 0.36.0, 0.37.1, 0.37.2 and 0.37.3. A shallow checkout can still run the normal current-version crash test. Treat unavailable baselines as missing coverage.
+The [recovery drill](../../tests/recovery-drill.test.js) needs the pinned Git objects for 0.35.0, 0.36.0, 0.37.1, 0.37.2, 0.37.3, 0.37.4, 0.37.5, 0.38.0, 0.41.0 and 0.42.0. A shallow checkout can still run the normal current-version crash test. Treat unavailable baselines as missing coverage.
 
-For the [browser rehearsal](../../tests/release-browser.mjs), use the exact trusted source recorded in the [0.37.3 rollout](../evidence/graphics-0373.md#hosted-update), the [0.37.2 rollout](../evidence/qualification-0372.md#hosted-update-for-closed-testers) or the [0.36.0 rollout](../evidence/reliability-0360.md#live-rollout). The script executes that checkout's game and host. Never supply an untrusted build. This example reuses the installed modules and removes only its private temporary tree.
+For the [browser rehearsal](../../tests/release-browser.mjs), use the exact trusted source recorded in the [0.42.0 rollout](../evidence/world-0420.md#hosted-update), the [0.37.3 rollout](../evidence/graphics-0373.md#hosted-update), the [0.37.2 rollout](../evidence/qualification-0372.md#hosted-update-for-closed-testers) or the [0.36.0 rollout](../evidence/reliability-0360.md#live-rollout). The script executes that checkout's game and host. Never supply an untrusted build. This example reuses the installed modules and removes only its private temporary tree.
 
 ```sh
 (
@@ -63,7 +63,7 @@ For the [browser rehearsal](../../tests/release-browser.mjs), use the exact trus
   umask 077
   old=$(mktemp -d)
   trap 'rm -rf "$old"' EXIT
-  git archive 164cd0efcf50856da69ccf7076564e67fe25e057 | tar -xf - -C "$old"
+  git archive dbd4e6d714d5ac375fa624dbf63e2a4c1c1ab63f | tar -xf - -C "$old"
   ln -s "$PWD/node_modules" "$old/node_modules"
   (cd "$old" && npm run build)
   node tests/release-browser.mjs "$old"
@@ -87,3 +87,25 @@ For a working example see the [0.37.2 hosted update](../evidence/qualification-0
 3. Stage the verified candidate privately. Match the exact build, health version and realm status. Check the [operator dashboard](realm-ops.md#alert-policy), sign-in and an older save on isolated data. Stop for a stale snapshot, failed or overdue write, wrong game, changed limit or reconciliation failure. Investigate warnings before widening access. The staging rehearsal cannot verify DNS, TLS, a reverse proxy upgrade or a physical device.
 4. Before new progress, a failed cutover can return to the matching old host and its verified generation. After new writes, keep admission closed and use the [latest-state procedure](realm-ops.md#stage-a-recovery-copy). Reconcile credentials, bans, deletions, items and balances. Reverting the database to an earlier trading day can duplicate goods or restore deleted accounts.
 5. When approved to open, verify the live route with a small authorized group and watch successive private samples as players return. Compare slow deliveries, disconnects, clock, progress writes, CPU, memory and disk to the [operating limits](realm-ops.md#alert-policy). Keep the 200-seat ceiling until separate public-path evidence justifies a change. Record observed version, start and stop times and any rollback. No step here publishes automatically.
+
+## Local 0.44 rehearsal
+
+[DD-081](../requirements/DD-081-release.md) applies to the browser preview at 4440. Keep the 0.43 snapshot separate for rollback and paired profiles. Check the game version, build identity and Android source alignment to 4400 independently of the submitted 4200 package. No native build or store action is part of this test.
+
+## Local 0.45 rehearsal
+
+For [DD-081](../requirements/DD-081-release.md), use a separate production build and receipt with the full source including untracked renderer, art compiler and world changes. Compare the source fingerprint with the working checkout. Preserve both older builds. Check the [candidate evidence](../evidence/candidate-0450.md) before considering any channel.
+
+Supply trusted paths to the preserved 0.43 snapshot and the pre-change 0.44 tree. Run the host drill in a checkout with the pinned Git objects. Run each browser switch from the frozen build in Chrome and again with the installed WebKit launcher. Include the pinned 0.42 baseline above. Only use generated saves and temporary local hosts.
+
+```sh
+VELTHRAIN_PREVIEW_BASELINE="$OLD43" VELTHRAIN_PREVIEW_044="$OLD44" npm run test:upgrade
+node tests/regional-upgrade.mjs "$OLD43"
+node tests/release-browser.mjs "$OLD43"
+node tests/release-browser.mjs "$OLD44"
+npm run release:check
+```
+
+[Packaging](../../tools/package.mjs) copies the named [Blender launcher](../../Blender%20Workshop.command), [workspace guidance](../../AGENTS.md) and two reviewed workflow files explicitly. The [Vaultbench checks](../../tests/vault.test.js) run in that staged tree before compression so links also work away from the original checkout. Workflow definitions stay inert during packaging. The [cost guard](../../tests/cost-policy.test.js) can inspect them after extraction.
+
+With a matching receipt, `node tools/package.mjs --web-only` packages the existing build. Recheck the extracted source and bundle against that same private receipt. Exclude stale native archives. The receipt covers the paths in [fingerprint](../../tools/release-check.mjs) and the compiled web tree. Check documentation and native sources separately.

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { yieldTurn } from '../loading.js'
 import { reflectionProbe } from '../probe.js'
 import { filmAllowed, lightingQuality } from '../frame-budget.js'
 
@@ -156,6 +157,16 @@ export function film(renderer, settings) {
       scene.environment = null
     }
   }
+  function withWorldTarget(submit) {
+    const previous = renderer.getRenderTarget()
+    try {
+      renderer.setRenderTarget(frame?.world ?? null)
+      return submit()
+    } finally {
+      // Restore the target synchronously, even when submission returns a promise.
+      renderer.setRenderTarget(previous)
+    }
+  }
   return {
     resize(presetPixels) {
       renderer.getDrawingBufferSize(size)
@@ -168,20 +179,23 @@ export function film(renderer, settings) {
         frame = null
       }
     },
+    async prepareReflections(scene, camera, actor) {
+      if (!floating || lightingQuality(settings) < 1) return
+      // The first lit sample filters the sky synchronously. The same
+      // sample joins the full scene for readiness checks and film passes.
+      environment(scene)
+      await yieldTurn()
+      withWorldTarget(() => renderer.compile(actor, camera, scene))
+      await yieldTurn()
+    },
     prepare(scene, camera, next = scene) {
       environment(scene)
-      // Compile against the same colour space and tone mapping as play.
-      // No target can stay bound while waiting for the GPU.
-      const previous = renderer.getRenderTarget()
-      try {
-        renderer.setRenderTarget(frame?.world ?? null)
+      return withWorldTarget(() => {
         const pass = renderer.compileAsync(next, camera, scene)
         if (!frame || frame.ready) return pass
         frame.ready = frame.prepare(camera)
         return Promise.all([pass, frame.ready])
-      } finally {
-        renderer.setRenderTarget(previous)
-      }
+      })
     },
     render(scene, camera) {
       environment(scene)

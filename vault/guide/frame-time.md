@@ -9,7 +9,40 @@ status: active
 
 A display refreshing 60 times a second has about 16.7 ms between pictures. A single 100 ms pause holds the old picture for six refreshes. An average near 60 can hide that pause. Start by asking whether the *pictures* are arriving late, whether movement *inside* the pictures is uneven, or whether the local picture is waiting for the server.
 
+## First entry and the waterfall
+
+Use a fresh browser profile for each [cold-entry comparison](../evidence/candidate-0450.md). Time the click until the cover disappears. Then approach Veilfall and watch the first two draws before entering the cave. In the [travel report](../design/sustained-play.md#read-the-output), compare total links with the most links in one frame interval. A lower peak alone cannot show whether a stutter disappeared.
+
+To reproduce rapid entry, run `CAVE_HOLD_MS=120 ROUNDS=1 npm run profile:travel -- redmi` on a local build. Repeat at 500 ms and with the installed WebKit launcher. Use a fresh process for each first visit. Read Veilfall and the Glass Hollow together. Check the peak interval and links after the interior state arrives, then verify the return and the second cave. The delay belongs to the test driver. It never holds player movement.
+
+## Crowd and outfit changes
+
+Run `npm run profile:crowd` locally. Keep the browser visible and other tests idle. For a second engine, repeat with `WEBKIT_BIN` pointing to an already installed Playwright WebKit launcher. No login or build is needed for this [renderer probe](../../tests/crowd-profile.mjs). It uses the project’s Low touch and Ultra desktop buffers. Twelve other mages move while the camera turns and a nearby enemy winds up. Everyone changes gear together on the first measured draw.
+
+1. Read `first` for the first draw after arrival, then `swap` for the first gear change. The two swap numbers are the callback interval and the time spent moving and submitting the scene, in milliseconds.
+2. Check `gaps.max`, `gaps.over50` and `worstGapWork`. A long gap with little submission work needs further browser or GPU investigation. The probe never waits for GPU completion to measure a draw.
+3. Check `fitted` reaches 12 and read `fitMs` for the last player to adopt new gear. Players may keep their previous robes briefly. They should keep moving and attacking. An incomplete group fails the check. Compare final calls and triangles at the same preset.
+4. Repeat with the production phone route below. Record a physical phone separately through Settings. See [matched results and remaining gaps](../evidence/crowd-pacing.md).
+
+For a longer check, run `CROWD_TRACE=1 npm run profile:crowd`. It extends each route from 180 to 480 measured frames. The `worst` row records the longest interval with its frame number, draw calls, triangles and elapsed milliseconds. Read `world` through the start of the actor pass, then `actors`, `effects`, `transforms` and `draw`. The time from submission returning until the next callback is `afterDraw`. It includes scheduling and any remaining browser work. It cannot identify GPU time. No graphics query or capture runs during the measured loop.
+
+### Sustain the crowd for a minute
+
+Use the existing installation and a quiet machine. Run one command at a time. The first run excludes all fence checks. The others measure how much the probe can perturb the route. Repeat with the installed WebKit launcher via `WEBKIT_BIN` where available.
+
+```sh
+CROWD_MINUTE=1 npm run profile:crowd
+CROWD_MINUTE=1 CROWD_FENCE=1 npm run profile:crowd
+CROWD_MINUTE=1 CROWD_FENCE=delayed npm run profile:crowd
+```
+
+The Low touch route changes twelve outfits every fifteen seconds and reports four periods. Check the last period against the first. Each must reach twelve outfits. The peak row shows time after submission. With a fence, read `taskMs` as elapsed time to a separate browser task. The immediate mode posts a message. The delayed mode requests an 8 ms timer. Both check an outstanding WebGL fence once with zero timeout. A completed fence means the preceding commands finished by that check. A pending one says only that they were still outstanding. A late task missed the next callback. Unavailable results are inconclusive. The browser may display the picture later. See [measurements and limitations](../evidence/callback-pacing.md).
+
 ## Reproduce the problem
+
+For a sudden change from 60 to 30 fps, compare the profiler's `blank.hz` with `callbacks.hz`, `callbacks.drawHz` and `callbacks.skipped` for each active phase. The [0.44 investigation](../evidence/timing-0440.md#browser-controls) uses a visible empty page before login and the same browser viewport during play. A 30 Hz empty page and 30 drawn intervals per second with zero skips do not demonstrate 60 fps headroom. At 60 callbacks and 30 drawn intervals per second, inspect the render gate and panels. If callbacks themselves slow only under load, compare loop work, graphics and competing tasks.
+
+Record battery level, power source and other active workloads. Repeat on external power in a fresh browser without changing the viewport, engine or quality. On the [same 0.44 bundle](../evidence/timing-0440.md#foreground-frames), Chrome returned to 60 Hz on both the blank page and the game. Keep the first WebKit run as well as a repeat. An isolated slow program query while turning can be lost in a steady average or disappear after the first visit.
 
 Open [Game diagnostics](diagnostic-reports.md) before leaving the world for a chart of recent activity, loading times and world update gaps. The frame sampler stays local. A separate preview lets the player choose whether to submit one report on servers where this feature is enabled.
 
@@ -36,6 +69,40 @@ node tests/cache-browser.mjs
 ```
 
 [The profiler](../../tests/frame-profile.mjs) runs an isolated loopback server and signs in one disposable account. It observes game WebGL draws from the browser, including shadow and post-processing passes. It records wall time to the HUD, arrival, standing, moving and casting, then a straight walk. Each three-number array gives the median, 95th percentile and maximum. The foliage cutaway uniform follows the mage. Changes in its horizontal coordinates divided by time give an independent speed estimate. Read the straight segment for that comparison. On turning frames the HUD and the camera can be sampled at different points in an animation callback. A scene without that shader can omit speed observations. Instrumentation has a cost. Treat these numbers as comparative measurements, never universal frame limits. [Review the data](../evidence/steady-stride.md).
+
+## Standing in Chrome
+
+Start with `node tests/render-profile.mjs redmi` on external power with other suites idle. Use a new label if you supply one. Keep the 3.5-second stationary phase separate from entry, walking, combat and menus. Check the maximum and counts of 50 ms gaps alongside p99. A repeat with a smooth p99 can still contain a long interruption. Use [the same acquisition procedure](../evidence/scheduling-0440.md#separate-callback-time-from-time-between-callbacks) to tell a long callback from extra time before the next one. The two durations are elapsed times. Neither identifies the cause of the earlier 100 ms interval by itself.
+
+Run `node tests/local-profile-browser.mjs` to observe idle control attributes and the live diagnostics flow in both languages. The [standing camera tests](../../tests/ground-sampling.test.js) check exact heights against fresh samples. If server updates also pause, compare [elapsed time with thread CPU](../capacity.md#isolate-the-bottleneck). Use `npm run test:preview` when you need the full suite alongside play. Close that suite before measuring a quiet baseline.
+
+## Time the first entry
+
+To repeat the [first snapshot comparison](../evidence/snapshot-0440.md), mark the first socket reply and the start of the next program link. Time each existing message handler and record every animation callback with its draw count and cumulative links. For each entry keep the largest zero-draw interval ending between those marks. Check all intervals through the final cover release as well. A gap can contain several tasks or start before the reply. Do not equate it with a single JavaScript call. Add construction markers only in a separate diagnostic build. Repeat the three pairs below with the order reversed for six pairs per layout and engine.
+
+To reproduce the [texture and reflection comparison](../evidence/graphics-entry-0440.md), capture the duration, source dimensions and local asset name of existing `texSubImage2D` calls. Separate the eight common JPEGs from roof, plaster and fabric. Keep the final cover release as the cutoff. Classify the three PMREM programs by their shader names inside the browser and time the existing active-uniform queries. Count six conversion draws, eighteen sharp and eighteen rough filtering draws. Compare the span from the first filter link to the last filter draw with the corresponding callback interval. Never request an extra graphics status or read pixels in a timing run. Check Low separately with reflections off.
+
+For [the repeat comparison](../evidence/entry-0440.md) keep matched copies of the old and revised production bundles. Run three pairs of disposable accounts in each layout, reversing order on pair two. Use the same power source throughout. Keep the 420 ms tail after the hero appears for paired page-clock traces. Use the full six-second tail in the ordinary startup run. Compare the median time to the last cover release with the median largest callback gap. Retain the individual outliers and the gap count even when the median falls.
+
+Run `STARTUP_ONLY=1 node tests/frame-profile.mjs tablet` and repeat with `mac`. Start fresh processes in sequence on external power. Repeat both with `WEBKIT_BIN` pointing to the existing Playwright launcher. Keep the same quality, browser and viewport for each pair. The [loading comparison](../evidence/loading-0440.md) uses the interval trace through six seconds after entry, including intervals with no draws. Count gaps above 50.5 ms and keep the worst interval, draw count and longest observed graphics call.
+
+For attribution, record the form submit and the last transition of `#loading` to hidden after the welcome message on the page clock. The earlier hide precedes authentication. The outer selector wait also includes automation and can miss the first visible frame by hundreds of milliseconds. In a separate diagnostic run, time the audio and WebGL constructors, texture submissions, program queries and the first reflection draws. Avoid extra graphics queries. Verify that sound reaches a running default output in `node tests/tablet-menus-browser.mjs` after measuring menu interaction. An advancing clock cannot verify audible quality.
+
+## First turn and impact
+
+On the current production bundle run the following separately on external power. Set `WEBKIT_BIN` for WebKit only, pointing to the installed Playwright launcher. Leave `STARTUP_ONLY` unset.
+
+```sh
+node --test --test-name-pattern='DD-059|DD-074' tests/behaviour.test.js
+FIRST_USE=1 node tests/frame-profile.mjs tablet
+FIRST_USE=1 node tests/frame-profile.mjs mac
+node tests/frame-profile.mjs tablet
+node tests/frame-profile.mjs mac
+```
+
+In the first two browser runs the [probe](../../tests/first-use.js) inserts one crate impact into the local receiver after arrival. There is no request to modify a real world or character. Check that the solid coat, blended coat and debris each link once and discover uniforms while the loading screen is visible. The test observes the browser's own WebGL calls. It adds no GPU query. A zero millisecond observation can reflect clock precision. A missing `usedInPlay` means that no positive draw was observed for that program in play. The impact must draw. Repeat a turn that misses the deer. If a shader name or renderer changes, recheck the classifier before inferring a regression.
+
+Use the ordinary runs for timings. A new browser context does not guarantee a cold driver cache. Compare the loading overlay, arrival, continuous movement and the longest gap separately. Note both browser callbacks and draws. [Results and remaining hardware checks](../evidence/webkit-0440.md) document the distinction.
 
 ## Compare the same browser route
 
@@ -111,6 +178,14 @@ The [client sampler](../../src/client/local-profile.js) allocates ten fixed hist
 
 The counters below the table use the renderer's existing totals across shadow, world and film passes. Draw calls and triangles are means per submitted frame. Texture and geometry counts are independent peaks. They cannot establish GPU memory usage. No additional readback or diagnostic upload is needed.
 
+### Read the longest interval
+
+1. On the device, open **Settings → Game diagnostics → Local performance test**. Choose **Start measuring**, resume, then run the same walk and return to the test. In Czech the first new line starts with **Nejdelší interval**.
+2. Read **game work** and **until next callback** together. They split one interval. WebGL submission is already inside game work. For a 266 ms interval containing 3 ms of work, investigate the remaining 263 ms separately. A slow draw that starts after the pause belongs to the next interval.
+3. **Browser timestamp age** is the age of the timestamp supplied to the callback that closes the interval. This can overlap other times. Do not add it. A large value warrants a browser trace. A small value alone cannot rule out a delayed presentation.
+4. Only **GPU time for this draw** belongs to that specific submission. **No GPU sample for this draw** is normal even when the averages table contains GPU measurements. A sample can arrive later or be unavailable. Never substitute a different draw's time. GPU work may overlap CPU work.
+5. For a repeatable comparison, collect a quiet minute and a crowded minute with the same power mode and preset, then repeat when the device is warm. Record the device, browser, preset, buffer and four timing lines manually before choosing **Measure again**. These local readings stay out of copied and sent reports. Avoid account details or chat. [Phase 10](../evidence/callback-pacing.md) lists the outstanding hardware checks.
+
 ### Optional Android host check
 
 On an authorized test device with Android platform tools, run the following from the developer machine immediately after the route. Use an isolated device or select the intended device with `adb -s` if several are connected.
@@ -128,6 +203,8 @@ Keep the file private and remove it after analysis. The rows cover recent Androi
 
 Run `node --test tests/local-profile.test.js`, `node --test --test-name-pattern=DD-050 tests/behaviour.test.js` and `node tests/local-profile-browser.mjs`. The [browser check](../../tests/local-profile-browser.mjs) serves the game locally through Vite. It plays solo, intercepts report availability and rejects any POST. It checks the report preview before and after toggling the test, verifies consent stays off and rotates the viewport to 320 px wide.
 
+For a short WebKit check set `WEBKIT_BIN` to an installed Playwright launcher. The production minute with touch steering uses Chrome's input protocol. Unset `WEBKIT_BIN` for that run. Use [the sustained crowd](#sustain-the-crowd-for-a-minute) for the corresponding time window in WebKit. The two routes exercise different inputs.
+
 During a 1.7 s Chromium walk at 1097 × 659 the English run with the timer disabled captured 104 intervals, a 16.7 ms frame p95 and the unavailable GPU message. The Czech run captured 103 intervals and five valid GPU samples averaging 2.7 ms. Neither issued a POST. This exercises the screen and sampling paths. A physical Redmi run and host capture remain separate measurements.
 
 ## Extend the test to twenty minutes
@@ -140,6 +217,10 @@ After the one-minute check, do three separate passes on the same hardware. First
 2. Visit Rookhaven, a busy street and the Crypt. Use several spells and return via the map to Veilfall and Sanctuary. Repeat the same circuit. Note any delay in Settings separately from a delayed first view of the street.
 3. During one return, rotate twice, switch apps while steering and come back. In solo mode check that releasing the old contact leaves the game paused. In an online session confirm movement stops and a fresh press works. Try a new cast.
 4. Record screen dimensions, callback p95 and p99, worst gap, count at or above 250 ms, touch responsiveness and any visible heat warning, dimming or fall in sustained performance. Keep personal information out of captures. If the device asks you to cool it down, stop the test.
+
+With the [local native build](../../mobile/native.md#read-device-conditions-in-a-development-build), open **Device settings & haptics** before play and after each capture. Record the thermal state, peak and memory line. Tap **Cancel**. The sheet takes a fresh reading each time it opens. Android's system memory flag can clear between readings. On iOS compare the increase in warning count. Mark any window recreation as a fresh baseline. If the rows are missing, record unavailable. Never provoke a heat or memory warning.
+
+After the uninterrupted pass, return to the title screen and enter the same character again three times. Check the first visible ground, equipment and spell response each time. Record return time separately. [Phase 11](../evidence/session-pressure.md) distinguishes those returns from an in-place reconnect.
 
 Compare with the [automated browser circuit](../design/sustained-play.md). It can check repeated travel on a single renderer. Only the device can demonstrate how its touch stack and thermals behave.
 

@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { MathUtils } from 'three'
 
 const { damp, smoothstep } = MathUtils
@@ -55,7 +56,7 @@ export function lunarMotion(b, azra) {
     b.hips.position.y -= 0.082 * load + 0.12 * drive + 0.034 * lift + 0.135 * bow
     b.hips.position.z += 0.132 * drive - 0.064 * load + 0.041 * planted
     b.hips.rotation.y += 0.164 * aim - 0.23 * load + 0.26 * drive
-    b.spine.rotation.x += 0.47 * drive - 0.26 * load + 0.33 * bow
+    b.spine.rotation.x += 0.47 * drive - 0.26 * load + artValues.lunarBow * bow
     b.spine.rotation.y += 0.17 * aim - 0.24 * load + 0.24 * cut
     b.spine.rotation.z += 0.075 * aim - 0.084 * lift + 0.11 * bow
     b.head.rotation.x += -0.216 * guard - 0.11 * load - 0.27 * drive + 0.134 * bow

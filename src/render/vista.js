@@ -2,7 +2,8 @@ import * as T from 'three'
 import { weatherAmount } from '../world/climate.js'
 import { forkedLightning, weatherEffects } from './world/squall.js'
 import { patina } from './patina.js'
-import { escarpment } from './world/escarpment.js'
+import { finishNow } from './slices.js'
+import { escarpment, stageMountainBelt } from './world/escarpment.js'
 import { windOffsets } from './sky-clouds.js'
 import { skyCycle } from './sky-cycle.js'
 import { skyFragment } from './sky-shader.js'
@@ -60,9 +61,15 @@ export function panorama(scene, key, settings = {}) {
   const stormMist = new T.Color(0x364a5f)
   const snowMist = new T.Color(0x91aec2)
   const fogMist = new T.Color(0x647585)
+  const visible = (v, room) => v > 0.035 && room < 0
+  function* prepare(v, room) {
+    if (ranges || !visible(v, room)) return
+    const geometry = yield* stageMountainBelt(matchMedia('(pointer:coarse)').matches)
+    ranges = escarpment(scene, key, geometry)
+  }
   function update(camera, v, room, t, world, air) {
-    sky.visible = v > 0.035 && room < 0
-    if (sky.visible && !ranges) ranges = escarpment(scene, key)
+    sky.visible = visible(v, room)
+    if (sky.visible && !ranges) finishNow(prepare(v, room))
     if (!sky.visible) ranges?.(false)
     if (room >= 0) return
     const effects = weatherEffects(settings)
@@ -104,5 +111,5 @@ export function panorama(scene, key, settings = {}) {
     if (!sky.visible) return
     ranges(true, cover + fog * 0.55, snow)
   }
-  return { update, uniforms: u }
+  return { prepare, update, uniforms: u }
 }

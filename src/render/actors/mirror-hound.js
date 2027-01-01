@@ -1,3 +1,4 @@
+import { shapes, sculpt } from '../authored.js'
 import { MathUtils } from 'three'
 import { tuft, hornCurve, throat } from './beast-anatomy.js'
 import { quadruped } from './quadruped.js'
@@ -350,6 +351,7 @@ function* body(g, legs) {
       4,
     )
   }
+  if (shapes) sculpt(g, 'hound')
 }
 
 export function mirrorHound(Suit, surface) {

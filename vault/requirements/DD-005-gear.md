@@ -40,9 +40,15 @@ Scenario: Fit the raised trim to the compact breastplate
 
 ## Decisions
 
+[Shared visual editing](DD-097-visual-sync.md) · [Study and production boundaries](../design/visual-sync.md)
+
+[Painted skin and stills](../design/ADR-002-rigs.md#painted-skin-and-entry-stills) · [Image workflow](../guide/visual-editing.md#try-a-warmer-stone-or-cheek)
+
 [Face, hair and plate construction](../design/ADR-002-rigs.md#mage-portraits-and-armor-in-0371) · [Design record](../design/ADR-002-rigs.md)
 
 ## Implementation
+
+[Face landmarks](../../src/render/actors/visages.js) · [Portrait capture](../../tools/mage-portraits.mjs) · [Still selection](../../src/client/mage-choice.css)
 
 [Head and hair](../../src/render/actors/mage-court.js) · [Facial profile](../../src/core/mage-profile.js) · [Facial relief](../../src/render/actors/features.js) · [src/render/actors/eyes.js](../../src/render/actors/eyes.js) · [src/render/actors/cuirass.js](../../src/render/actors/cuirass.js) · [src/render/inspection.js](../../src/render/inspection.js) · [src/render/actors/surface-detail.js](../../src/render/actors/surface-detail.js)
 

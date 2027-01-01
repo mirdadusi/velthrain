@@ -4,6 +4,35 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## First entry and cave approaches · 0.45.0 local web candidate
+
+The [local candidate](vault/evidence/candidate-0450.md) includes the regional encounters and lost waymarks below. On a fresh visit, try entering the world, approaching Veilfall and crossing into the cave while the scenery loads. Follow the [English and Czech checks](vault/evidence/candidate-0450.md#device-route) to compare a second visit. The public game and installed launchers have separate versions.
+
+For [Blender editing](vault/guide/blender-workshop.md), use the development folder with the existing dependencies. Run `"./Blender Workshop.command" --check` on this Mac to check the catalogue without opening Blender. The web ZIP includes only the packages needed to run the game.
+
+## Lost waymarks and regional hunts · 0.44.0 local preview
+
+The [first arrival check](vault/evidence/snapshot-0440.md) follows the loading indicator as the mountains, deer and nearest rift first appear. The [English and Czech device checks](vault/evidence/snapshot-0440.md#device-checks) cover a fresh visit, a reload and an interrupted entry.
+
+The [texture and reflection check](vault/evidence/graphics-entry-0440.md) follows the ceramic and roof textures in Chrome and the sky reflected in armour in WebKit. Try the [English and Czech checks](vault/evidence/graphics-entry-0440.md#device-checks) on a powered phone, tablet or computer.
+
+The [loading follow-up](vault/evidence/entry-0440.md) covers the time to reach the world in WebKit and Chrome, including slow individual frames. Try the [English and Czech device checks](vault/evidence/entry-0440.md#device-checks) on a fresh visit and after reloading.
+
+The [first-entry measurements](vault/evidence/loading-0440.md) cover sound and graphics in Chrome and WebKit. Try the [English](vault/evidence/loading-0440.md#player-check-in-english) or [Czech](vault/evidence/loading-0440.md#kontrola-v-češtině) check with a fresh profile and again after reloading.
+
+The [standing and scheduling checks](vault/evidence/scheduling-0440.md) cover the camera, HUD and CPU load. Try the [English and Czech standing route](vault/evidence/scheduling-0440.md#device-checks). When playing beside the full test suite, use `npm run test:preview` or **Velthrain · All tests** in VS Code. This runs two test files at a time and takes longer. Use `npm test` on a dedicated machine. Run timing comparisons separately.
+
+The [WebKit update](vault/evidence/webkit-0440.md) prepares deer and debris before the first turn. Try the [English and Czech checks](vault/evidence/webkit-0440.md#device-checks) on a fresh visit and a repeat. For a slow scene, record the browser, charging state and the performance lines in Settings. The [CPU and frame timing report](vault/evidence/timing-0440.md) covers the earlier build.
+
+[Play 0.44.0 on this Mac](http://127.0.0.1:4440/) · [English tester route](vault/evidence/world-0440.md#tester-route) · [Český postup](vault/evidence/world-0440.md#český-postup) · [Benchmark results](vault/evidence/performance-0440.md)
+
+- Press **H** or tap the clock. Expand **Nine lands · Times and trails** to compare the walk from either gate. On the central road map choose **Regional hunt** to meet near the middle village. The four-minute window closes during combat. Each site returns after 36 minutes of world time. On the public realm three living attackers must strike nearby within the last twelve seconds to break the last ward. A fight restored from 0.43 stays at its old fork until it ends.
+- Press **M** or tap the minimap. Choose a village to walk towards. Watch the distance to the next turn. A damaged cart and a cairn mark hunting trails. Crossed blades point to a patrol. Staying in the middle of the trading road keeps the pair out of reach. Open PvP still applies.
+- On a mainland province map expand **Lost waymarks** and follow a star. Get within 8 m, then press **J** or tap **Quests** to read the story. The three exploration honours are shared by heroes in this browser on this origin. If storage is unavailable they last until reload.
+- In any of the twenty tombs, follow the map to **Inner tomb**. Break the five seals by defeating the rear group. Stay near the marker and stand more than 5 m from the guardian’s post. Leaving together resets the attempt.
+
+[Compare the isolated 0.43 preview](http://127.0.0.1:4430/) · [0.43 routes and results](vault/evidence/world-0430.md) · [0.43 performance](vault/evidence/performance-0430.md). The previews use separate local data and 200 seats each. The hosted game and Android Alpha are separate.
+
 ## Walk to a practice arena · 0.42.0
 
 [Play the hosted test](https://relax.inspaired.tech/velthrain/). Fully close and reopen the game online. Check **Game 0.42.0** and revision `CX4dgVQQ` in Settings. Existing mobile launchers load the new game. Keep app data and browser storage to preserve solo saves.
@@ -694,7 +723,9 @@ Click the clock below the minimap or press **H**. Check each boss’s level and 
 | 16:00 | Mire Queen | Level 6 | Mistfen |
 | 00:00 | Nightglass | Level 9 | Starfall Pass |
 
-A living boss stays on the map until slain. Each hunt has a slot every third day in the public realm (36 minutes), or every day in solo and invitation campaigns. Defeated bosses return at their next slot. At midnight, defeated outer patrols return to unoccupied posts away from players. The main Warden and dungeon lords retain their story triggers. World bosses never count toward the three seals.
+These three Vale bosses stay on the map until slain. Each Vale hunt has a slot every third day in the public realm (36 minutes), or every day in solo and invitation campaigns. Defeated bosses return at their next slot. At midnight, defeated outer Vale patrols return to unoccupied posts away from players. The main Warden and dungeon lords retain their story triggers. World bosses never count toward the three seals.
+
+Outside the Vale, only one regional trail is eligible at a time. Walk to within 32 m and keep everyone more than 5 m from the post. Stay within 48 m to hold the fight. A regional victory uses up that window. The same 48 m limit applies around the inner tomb marker. Defeated tomb guardians need three minutes to recover in solo or invitation play, twelve in public. In both fights, summoned guards grant no separate loot or XP. The public [three-attacker ward](vault/design/raid-parties.md#strike-order) still applies. These fights have no Hunt scroll or campaign seal.
 
 For a quick solo hunt, stand at the Sanctuary out of combat, press **H**, then choose **Rest until 08:00**. Rest heals your mage and advances time to the next available hunt. Press **Use Hunt scroll** when ready to fight. The boss can attack shortly after you arrive. Use **B → Recall** to escape. In co-op everyone shares the same clock, so time advances together and individual rest is disabled. Solo menus pause the clock. Online worlds catch up on daylight, hunts and patrols when someone returns. Combat and capture progress stay suspended while the world is empty.
 

@@ -57,7 +57,7 @@
       "label": "Velthrain · All tests",
       "type": "process",
       "command": "npm",
-      "args": ["test"],
+      "args": ["run", "test:preview"],
       "group": "test",
       "problemMatcher": []
     },

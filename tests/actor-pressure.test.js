@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { BufferAttribute, BufferGeometry, PlaneGeometry } from 'three'
-import { prepareActor } from '../src/render/actors/actors.js'
+import { prepareActor, trimIdleOutfits } from '../src/render/actors/actors.js'
 import { patternCache } from '../src/render/actors/pattern-cache.js'
 import { compactSkin, OPEN, LOFT, OVAL } from '../src/render/actors/patch-index.js'
 import { finishNow } from '../src/render/slices.js'
@@ -152,4 +152,96 @@ test('secondary indices count toward the idle pattern budget and share the origi
   assert.equal(cache.has('cloth'), false)
   assert.equal(disposed.length, 2)
   assert.ok(disposed.includes(source) && disposed.includes(compact))
+})
+
+test('title cleanup removes only idle outfits and never releases a shared portrait early', () => {
+  const cache = patternCache()
+  const original = new PlaneGeometry(1, 1, 4, 4)
+  cache.set('garment', original, [4, 4, OPEN])
+  const player = {}, portrait = {}
+  cache.attach(player, original)
+  cache.attach(portrait, original)
+  cache.display(player, true)
+  const disposed = []
+  for (const g of [original, player.geometry]) g.addEventListener('dispose', () => disposed.push(g))
+  cache.release(player)
+  cache.trimIdle()
+  assert.equal(cache.get('garment'), original)
+  assert.equal(disposed.length, 0)
+  cache.release(portrait)
+  cache.trimIdle()
+  cache.trimIdle()
+  assert.equal(cache.has('garment'), false)
+  assert.equal(disposed.length, 2)
+})
+
+test('a mobile return has eight weak slots, respects exact keys and restores shared compact indices', () => {
+  const cache = patternCache()
+  const held = []
+  for (let i = 0; i < 9; i++) {
+    const original = new PlaneGeometry(1, 1, 4, 4)
+    cache.set('garment-' + i, original, [4, 4, OPEN])
+    const actor = {}
+    cache.attach(actor, original)
+    cache.display(actor, true)
+    held.push({ original, compact: actor.geometry })
+    cache.release(actor)
+    cache.trimIdle()
+  }
+  assert.equal(cache.get('garment-0'), undefined)
+  assert.equal(cache.get('garment-1-reduced'), undefined)
+  const actor = {}, portrait = {}
+  const { original, compact } = held[1]
+  assert.equal(cache.has('garment-1'), false)
+  cache.attach(actor, cache.get('garment-1'))
+  cache.display(actor, true)
+  cache.attach(portrait, cache.get('garment-1'))
+  assert.ok(actor.geometry === compact && portrait.geometry === original)
+  cache.release(actor)
+  cache.trimIdle()
+  assert.equal(cache.has('garment-1'), true)
+  cache.release(portrait)
+  cache.trimIdle()
+  assert.equal(cache.has('garment-1'), false)
+  const newBody = new PlaneGeometry(2, 1)
+  cache.set('garment-1', newBody)
+  assert.ok(cache.get('garment-1') === newBody)
+})
+
+test('normal budget eviction cannot recover even a still reachable pattern', () => {
+  const cache = patternCache(1)
+  const retained = new PlaneGeometry(1, 1)
+  cache.set('robe', retained)
+  const mage = {}
+  cache.attach(mage, retained)
+  cache.release(mage)
+  assert.equal(cache.get('robe'), undefined)
+  assert.ok(mage.geometry === retained)
+})
+
+// Explicit local rehearsal only. Routine tests never request a collection.
+if (globalThis.gc) test('a released mobile rig and its shared arrays can be collected', async () => {
+  const chosen = { appearance: 'woman', darkElf: true, weapon: 7, armor: 7,
+    forged: { armor: { 7: 1 } }, pressure: () => true, reduced: true }
+  function leave() {
+    const mage = finishNow(prepareActor('mage', chosen))
+    mage.animate(1, 1 / 60, chosen)
+    const head = mage.root.getObjectByName('mageHead')
+    const trim = mage.root.getObjectByName('forgeInlay')
+    assert.ok(trim.visible)
+    const weak = [head.geometry, head.parent.geometry, trim.geometry, head.skeleton,
+      head.geometry.attributes.position.array, head.parent.geometry.attributes.position.array]
+      .map(value => new WeakRef(value))
+    mage.dispose()
+    trimIdleOutfits()
+    return weak
+  }
+  for (let turn = 0; turn < 3; turn++) {
+    const weak = leave()
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await new Promise(resolve => setImmediate(resolve))
+      globalThis.gc()
+    }
+    assert.ok(weak.every(ref => ref.deref() === undefined))
+  }
 })

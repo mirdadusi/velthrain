@@ -1,3 +1,4 @@
+import { timelines, gain } from '../../render/world/world-art.js'
 // The server holds the lord for four seconds. Return to the player's own
 // orbit before the first telegraph. Never change aim rotation or simulation.
 const smooth = (x) => {
@@ -9,11 +10,16 @@ export function directBoss(pose, boss, ground, aspect) {
   if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const t = 4 - boss.intro
   const mix = smooth(t / 0.8) * smooth((boss.intro - 0.2) / 0.95)
-  const angle = 0.58 - 0.245 * t
-  const radius = (8.6 - 0.42 * t) * Math.max(1, Math.min(1.38, 0.8 / aspect))
+  let angle = 0.58 - 0.245 * t
+  let radius = (8.6 - 0.42 * t) * Math.max(1, Math.min(1.38, 0.8 / aspect))
+  if (timelines && timelines.boss) {
+    angle += gain(timelines.boss.orbit, t / 4)
+    radius += gain(timelines.boss.distance, t / 4)
+  }
   pose.eyeX = blend(pose.eyeX, boss.x + radius * Math.sin(angle), mix)
   pose.eyeZ = blend(pose.eyeZ, boss.z + radius * Math.cos(angle), mix)
   pose.eyeY = blend(pose.eyeY, ground + 1.24 + 0.32 * t, mix)
+  if (timelines && timelines.boss) pose.eyeY += gain(timelines.boss.lift, t / 4) * mix
   pose.fx = blend(pose.fx, boss.x, mix)
   pose.fz = blend(pose.fz, boss.z, mix)
   pose.fy = blend(pose.fy, ground + 2.01, mix)

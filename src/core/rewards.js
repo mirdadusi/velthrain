@@ -100,7 +100,7 @@ export function rewardAction(p, action) {
 
 export const spireWarden = (e) =>
   e.kind === 'warden' && !e.vessa && !e.sunBoss && !e.northBoss && !e.selkaBoss && !e.dhoramBoss && !e.lethraBoss && !e.avaraBoss && !e.mirethBoss && !e.othrysBoss &&
-  e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null && e.abyss == null && e.rift == null
+  e.regional == null && e.tomb == null && e.hunt == null && e.dungeon == null && e.cave == null && e.vault == null && e.abyss == null && e.rift == null
 
 export function rollLoot(w, p, e, unclaimed = w.drops, level = p.level) {
   const rank = lootRank(e)

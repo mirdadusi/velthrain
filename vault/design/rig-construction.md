@@ -54,3 +54,7 @@ All digests matched. The route median was 291.48 ms before and 281.44 ms after. 
 ## Replaying a first encounter
 
 The [cold Hadrun example](../requirements/DD-071-hero-detail.md) needs a fresh model cache. Testing [paw contact](ADR-002-rigs.md#supporting-the-body) earlier in the suite can build the same creature. The [BDD runner](../../tests/behaviour.test.js) now executes the [cold rig steps](../../tests/rig-work-steps.js) in a dedicated Node worker with its own module graph. Only step names cross the boundary. All assertions about the pause, shared finished geometry and separate skeletons still run together. An assertion in the worker fails the parent test. Production never clears a live character cache for this check.
+
+## Returning hunt costumes
+
+[Regional opponents](regional-hunts.md#recognising-the-boss) share the three Vale rig keys. The regional index selects a descriptor and never creates a fourth skeleton variant. Use the same sliced build, close-up attention, 18 m framing and mobile detail controls. The 20 tombs all share the Warden outfit. Check both character budgets in [the render tests](../../tests/monster-render.test.js).

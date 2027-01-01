@@ -7,11 +7,17 @@ status: active
 
 # Try an external model, a scene or an animation
 
+[World and materials in Blender](world-workshop.md) covers existing finishes, terrain, room details and presentation tracks.
+
+To change an existing procedural pattern in Blender, use [Direct editing](direct-art.md). The GLB workshop below is for external assets and comparisons.
+
 [Edit the existing art by hand](handcraft.md) · [Local preview](http://127.0.0.1:4177/tools/art-lab.html) · [Rights checklist](commercial-readiness.md) · [Rendering](renderer.md)
 
 Start with one piece the player already knows. We will make a moving bronze collar for Sada’s prism in Karstwatch. You can try it without modifying a quest, adding a character or touching a save. The same steps work for an artist's finished prop.
 
-The game at 0.30.0 generates its meshes and movement from code. The [workshop](../../tools/art-lab.html) is a separate development page. A file opened there stays in the browser tab. It never becomes part of the public game. The integration exercise below is a temporary local edit. Production import, packaging and retargeting still require engineering.
+Start with the [visual editing matrix](visual-editing.md). Most shapes and movements are procedural. The game has one [reviewed model path](../design/visual-authoring.md#the-model-boundary). The [workshop](../../tools/art-lab.html) is a separate development page. Opening a file there changes only the tab. **Save example GLB** creates a simple two-second torus. The [game collar](visual-editing.md#compare-two-different-collars) has three finishes and a four-second loop. For a visual comparison stop after section 2. Section 3 is an optional developer exercise in a disposable copy.
+
+The [two-way editor](blender-sync.md) connects roughness to the actual recipe. Use it when the change should survive regeneration.
 
 ## 1. Compare a file against the mage
 
@@ -24,6 +30,8 @@ The game at 0.30.0 generates its meshes and movement from code. The [workshop](.
 To test the workshop in isolation, run `node tests/art-lab.mjs`. Its [fixture](../../tests/art-lab.mjs) constructs a small GLB in memory. It needs no third-party art or running game server.
 
 ## 2. Make one animating part in Blender
+
+For the production collar, follow the [tested Blender collection export](../design/blender-workflow.md#first-edit-in-blender). It preserves the four-second action, keeps reference objects outside the export and works without a custom extension. The exercise below uses the simpler workshop example.
 
 You can import the example with **File → Import → glTF 2.0** and change the material or action. To learn how to construct the same part, follow the steps below. The [example generator](../../tools/art-lab.js) uses the same dimensions and key poses. Interpolation between keys can vary.
 
@@ -87,7 +95,7 @@ For a solid building, update the corresponding [district footprints](../../src/e
 
 ## 4. Fit an external piece or movement to an existing mage
 
-A rigid attachment, a deforming garment and a recorded action need different handling. Preserve the existing roster and test both body choices for humans, dark elves and dwarves.
+Start with [the skinned mage study](blender-sync.md#rehearse-a-change) to inspect existing bones, clothing and sampled actions. Use the steps below for a new attachment, garment or clip that requires developer integration. Preserve the existing roster and test both body choices for humans, dark elves and dwarves.
 
 | Change | Blender preparation | Game integration |
 | --- | --- | --- |

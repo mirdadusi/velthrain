@@ -1,3 +1,4 @@
+import { shapes, sculpt } from '../authored.js'
 import { submersion } from '../motion/river-motion.js'
 import { MathUtils } from 'three'
 import { tuft, hornCurve, throat } from './beast-anatomy.js'
@@ -536,6 +537,7 @@ function* build(g, legs) {
   yield
   yield* skull(g)
   yield* limbs(g, legs)
+  if (shapes) sculpt(g, 'hadrun')
 }
 
 // Telegraph the dive with a sustained howl. On descent the body vanishes

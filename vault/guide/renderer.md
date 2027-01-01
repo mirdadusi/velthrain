@@ -7,6 +7,16 @@ status: active
 
 # From game state to a picture
 
+[Production art checks](art-compiler.md) cover the [compiler, packed animation data and instancing](../design/art-compiler.md). [Measured differences](../evidence/art-compiler.md)
+
+[World authoring](world-workshop.md) uses [sparse terrain, baked colour, batched additions and sampled curves](../design/world-workshop.md). [Measured costs](../evidence/world-workshop.md)
+
+The [direct authoring contract](../design/direct-art.md) specifies how sparse mesh corrections, baked recovery samples and bounded shader expressions reach the renderer. [Measurements](../evidence/direct-art.md) cover both empty and edited builds.
+
+[Authoring controls](visual-catalogue.md) compile to the same literals as the original renderer. [Performance comparison](../evidence/visual-sync.md).
+
+[Visual controls and image sources](visual-editing.md) · [Sky, camera and frame cost](visual-motion.md#sky-camera-and-frame-cost) · [Shader and builder index](visual-index.md#rendering)
+
 [Guide](start.md) · [Client resource lifetimes](client-lifetime.md) · [Models and animation](characters.md) · [Building the world](environment.md)
 
 Open the [south bridge](../../previews/dhoram-bridge.jpg) and [the lab](../../tools/learning-lab.html). Both images have a centre path, edges and a player position. One draws weather, armor, scenery and shadows. The other draws enough geometry to check a rule. The same simulation can support both.
@@ -40,6 +50,8 @@ A vertex is a point. Three vertices define a triangle. Many triangles form the o
 | Final image and UI | Apply the lens pass and place labels and controls | A HUD prompt moves incorrectly after rotation |
 
 The pipeline is a dependency diagram. CPUs and GPUs can work on different frames concurrently. A short JavaScript call to render may only mean the commands were queued.
+
+During [first use](frame-time.md#first-turn-and-impact), changing an object's transparency or adding an instance colour attribute can select another program. The [wildlife sample](../../src/render/world/fauna.js) shares both coat variants with the hidden loading group. [Fragments](../../src/render/world/breakable-art.js) start with zero live rows and both colour attributes. Reuse those buffers and check the number of submitted rows independently of the size of the allocation.
 
 ## How a point reaches the phone
 

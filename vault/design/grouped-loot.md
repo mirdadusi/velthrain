@@ -13,6 +13,8 @@ The vanguard can die only 20 m from a waystone. Proximity alone would pay an idl
 
 ## Reading the odds
 
+The [moving road patrols](road-patrols.md) use the same public contribution check per scout. Proximity to the junction alone earns nothing. A retreat beyond 48 m by the last living visitor releases survivors without consuming a roll or completing a Spoil mark.
+
 There are 1,000,000 possible points, numbered 0 through 999,999. A trigger succeeds strictly below the chance in points. At 1%, 9,999 wins and 10,000 misses. A success consumes a second independent draw across the cumulative item shares, even when only one item is possible. Each column in this table rolls separately. Spoil has its own qualifying step.
 
 | Enemy rank | Gold | Gear | Potion | Scroll | Spoil extraction | Tier 3 / 2 / 1 within gear |
@@ -64,3 +66,7 @@ The [hunt journal](../../src/client/chronicle.js) displays base group chances, p
 Before changing lineage, the [mirror](../../src/client/mage-choice.js) warns a Dwarf with an active mark or pending item about losing it. A zero-gold settlement can still trigger a save. Only a positive value creates floating gold text.
 
 The [scene](../../src/render/view.js) tracks a successful mark by enemy ID. On extraction the marker moves to the saved remains and displays the time left even after the body fades. Collectible Sweep takes precedence over a portal at the same spot. When only full stacks remain the portal becomes usable again immediately. Consuming a potion or scroll can make Sweep available again before expiry. [Dungeon tests](../../tests/hunting-ui.test.js) exercise both lords and [browser tests](../../tests/hunting-browser.mjs) use a real spell and both input paths.
+
+## Regional encounters
+
+[Regional hunts and rear guardians](regional-hunts.md) apply the same public contribution gate as hunting packs within 25 m. A dead, duelling or spectating mage receives nothing. An active Spoil mark qualifies its owner for the roll but never opens the ward. Keep private proximity sharing. Their resettable summons cannot be marked or farmed for kills. Standard boss XP, group odds, rate, penalty and inventory caps remain unchanged.

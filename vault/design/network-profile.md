@@ -9,6 +9,8 @@ status: active
 
 Use the [local profile](../../tests/network-profile.mjs) when changing [public delivery](../requirements/DD-008-delivery.md), [geographic scope](../requirements/DD-077-zones.md) or the [packed stream](ADR-003-delivery.md). This is a fixed workload for comparing two implementations. The script runs both on one machine without opening sockets, writing saves, starting hosted services or installing dependencies.
 
+Use [the 0.43 patrol benchmark](../evidence/performance-0430.md#reproduce) alongside this replay. The scripts request [short position updates](ADR-003-delivery.md#position-updates-on-the-marches) by default. The 0.44 client also requests [battle records](ADR-003-delivery.md#changing-battle-records). Older sources ignore unsupported options. Set `VELTHRAIN_LEGACY=43` for the position format alone. Set `VELTHRAIN_LEGACY=1` for the older stream 2 layout in both builds. To compare simulation outcomes use the same content and seed.
+
 ## Run a pair
 
 From the candidate checkout, point the first argument to a trusted local reference checkout containing its original `package.json` and `src/`. A comparison with the same checkout is a useful smoke test. Both runs should then produce identical byte counts.
@@ -42,3 +44,7 @@ The first ten JSON lines contain one record per workload and build. The last fiv
 The script decodes every delivered packet after timing it, including warmup frames. It checks acknowledgements, resets, world time and population, active continent, owner position and resources, inventory and reward privacy, boss health and phase, and siege roster visibility. Both builds must deliver the same number of packets and finish with the same digest of the authoritative world. Different public views are possible when the scope rules change.
 
 Receiver allocations and garbage collection can affect later samples. The slow viewer fixture models a skipped write at the replication boundary. Exercise actual gateway thresholds, non-reading sockets, reconnection, persistence and host capacity separately. This profile alone cannot establish a supported online population or a device frame rate.
+
+## Verify all views
+
+Set `VELTHRAIN_AUDIT=1` on a separate paired run to compare digests of reconstructed views, effects and input acknowledgements in delivery order, including warm-up. Ignore audit timings. For the [0.44 observations](../evidence/performance-0440.md) the two references are the unchanged local 0.43 gameplay in these workloads and the new 0.44 implementation. Compare [stalls](realm-endurance.md#checking-contention) and receiver delivery in separate trials.

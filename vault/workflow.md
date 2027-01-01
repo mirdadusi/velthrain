@@ -66,6 +66,8 @@ Save the requirement, keep its editor active and choose **Terminal → Run Task 
 
 In **Terminal → Run Task** choose the requirements check, examples, focused watch, or all tests. The watch task runs Node tests in watch mode. Rerun the examples after editing Markdown because Node watches imported modules.
 
+The editor's **All tests** task runs `npm run test:preview` with two test files at a time. This leaves more CPU available when sharing the development Mac with a local game. Use `npm test` for the same files at ordinary concurrency. Time the game in isolation unless measuring [competing work](evidence/scheduling-0440.md). Include `.vscode/tasks.json` in a source copy for the [DD-027](requirements/DD-027-repository.md) task check.
+
 ## 4. Verify the change and record evidence
 
 Run these commands from the game root. Use `npm ci` once for a fresh checkout. The development suite assumes Node 22 or later. Browser tests use Playwright Chromium or locally installed Chrome.

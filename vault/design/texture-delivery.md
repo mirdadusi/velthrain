@@ -23,6 +23,8 @@ Only ship the derivative if it is smaller and its decoded pixels match the old C
 
 ## Rebuild or replace a map
 
+Find every shared consumer before repainting. For example, the rock map also appears behind panels and the forest normal affects the sea. Use the [surface table](../guide/visual-editing.md#surface-recipes) and [artist comparison](../guide/visual-editing.md#try-a-warmer-stone-or-cheek). The [checks](visual-authoring.md#what-was-checked) distinguish synthetic loader examples from actual pixels.
+
 1. Check the original's provenance and terms in the [rights inventory](../../tools/asset-rights.json). Keep full-size originals under `public/assets`. Only the four common surfaces have compact derivatives. Their color and normal pairs must agree in scale and orientation.
 2. With the installed Chromium and [cwebp](https://developers.google.com/speed/webp/docs/cwebp), run `node tools/mobile-tiles.mjs --write` after a source change. This opt-in command replaces all eight derivatives. The [encoder](../../tools/mobile-tiles.mjs) uses Chromium's medium filter, disables color conversion and bakes the old vertical flip. Run without the flag to verify existing WebPs. Browser JPEG decoding and resizing can vary. Investigate pixel changes against the reference version before regenerating.
 3. Review both SHA-256 values for each changed pair in the inventory. The derivative's `originalSha256` records which source it represents. Update [the provenance log](../../ARTWORK.md), run `npm run notices` and inspect the credits. A normal build verifies the fingerprints and uses the committed files. It never needs a local encoder.

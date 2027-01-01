@@ -7,6 +7,14 @@ status: active
 
 # From a vertex to a spell
 
+[Phase 6 character authoring](character-workshop.md) covers the 15 action controls, three face drivers and two equipment sockets. [Playback and detail levels](../design/character-workshop.md) · [Checks and costs](../evidence/character-workshop.md)
+
+[Bind-space editing and skin weights](direct-art.md) operate on shared patterns. Rebuild and check the same outfit at different distances after acceptance.
+
+[Rehearse a pose in Blender](blender-sync.md#rehearse-a-change) · [Face, equipment and motion controls](visual-catalogue.md#spell-recovery)
+
+[Find a character or motion control](visual-motion.md) · [Paintable faces and generated stills](visual-editing.md#image-matrix) · [What a GLB preserves](../design/visual-authoring.md#the-model-boundary)
+
 [Start here](start.md) · [Architecture](architecture.md) · [Source map](source-map.md) · [Manual edits](handcraft.md) · [External models and clips](art-workshop.md)
 
 An **actor** is the visible body of a player, villager or monster. The simulation owns its position, health and attacks. The renderer gives that state a body, a surface and a pose. Moving a wrist in the renderer changes where a staff appears. Changing when the staff inflicts damage belongs in the rules.

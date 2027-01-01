@@ -18,6 +18,11 @@ Scenario: Return in armor
   When the actual appearance is prepared in stages
   Then the first equipped frame keeps the staged head and armor
 
+Scenario: Return while an earlier outfit is still in memory
+  Given a dark elf with forged armor in the second slot
+  When I leave for the mobile title screen and return before the mesh data is collected
+  Then the released head and armor reuse their arrays on a new rig with the correct inlay
+
 Scenario: One bad upload
   Given two textures with a temporary error on the first
   When the renderer drains the queue and retries once
@@ -26,14 +31,20 @@ Scenario: One bad upload
 
 ## Decisions
 
+[Return after a mobile exit](../design/terrain-streaming.md#returning-to-a-character) permits opportunistic reuse of CPU data only. Preserve title cleanup and never depend on a memory hit. If the browser reclaims data or lacks weak references, prepare the requested appearance normally.
+
 If a mobile terrain variant is unavailable, keep the same material and queue the canonical map within the current loading batch. The original upload retry policy remains in effect. See [texture delivery](../design/texture-delivery.md) and [the recovery example](DD-054-streaming.md).
 
 [Implementation and operational limits](../guide/safe-return.md) · [Earlier review](../guide/review-030.md)
 
 ## Implementation
 
+[Pattern cache](../../src/render/actors/pattern-cache.js) · [Mobile title exit](DD-054-streaming.md)
+
 [view.js](../../src/render/view.js) · [actors.js](../../src/render/actors/actors.js) · [loading.js](../../src/render/loading.js)
 
 ## Verification
+
+[Return and timing evidence](../evidence/character-return.md) · [Eviction tests](../../tests/actor-pressure.test.js) · [Player checks](../guide/safe-return.md#repeat-a-mobile-return)
 
 [Steps](../../tests/return-steps.js) · [staged-actors.test.js](../../tests/staged-actors.test.js) · [loading.test.js](../../tests/loading.test.js) · [return-browser.mjs](../../tests/return-browser.mjs) · [Test record](../evidence/safe-return.md)

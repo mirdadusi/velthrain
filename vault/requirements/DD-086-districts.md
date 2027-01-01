@@ -12,6 +12,8 @@ Two settlements on each of ten lands gain streets, market services, open pack gr
 
 Each ward must also offer a distinct north street arch to the [regional road](DD-088-marches.md). Show the road and tomb separately on the local map. Walking through the opening must leave the tomb accessible. A traveller must explicitly choose the road to cross and must arrive at the matching ward arch on the return trip.
 
+The rear camp of each crypt now guards [five seals and an optional boss](DD-093-tombs.md). Keep the entrance, two galleries and connecting corridors independently accessible.
+
 ## Acceptance criteria
 
 ```gherkin

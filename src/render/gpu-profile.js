@@ -1,7 +1,7 @@
 // One optional WebGL2 elapsed-time query. Never request a result in the
 // frame which issued it, spin, wait on a fence or poll a busy GPU per draw.
 export function gpuProfile(gl, record) {
-  let ext, query, pending = false, drawing = false, next = 0
+  let ext, query, owner, pending = false, drawing = false, next = 0
   function dispose() {
     if (query && !gl.isContextLost()) gl.deleteQuery(query)
     query = null
@@ -13,7 +13,7 @@ export function gpuProfile(gl, record) {
     // Some WebViews expose WebGL2 but restrict timing extensions.
     dispose()
   }
-  function begin(now) {
+  function begin(now, frame) {
     if (!query || now < next) return
     try {
       if (gl.isContextLost()) return dispose()
@@ -23,12 +23,13 @@ export function gpuProfile(gl, record) {
         pending = false
         if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) {
           const ns = gl.getQueryParameter(query, gl.QUERY_RESULT)
-          if (ns > 0 && Number.isFinite(ns)) record(ns / 1e6)
+          if (ns > 0 && Number.isFinite(ns)) record(ns / 1e6, owner)
         }
         next = now + 375
         return
       }
       gl.beginQuery(ext.TIME_ELAPSED_EXT, query)
+      owner = frame
       drawing = true
     } catch {
       dispose()

@@ -1,6 +1,7 @@
 // ROUNDS=3 node tests/travel-profile.mjs redmi [path/to/reference/dist]
 // ROUNDS=3 node tests/travel-profile.mjs mac
 // HUNTING=1 ROUNDS=2 node tests/travel-profile.mjs mac
+// CAVE_HOLD_MS=120 ROUNDS=1 node tests/travel-profile.mjs redmi [dist]
 // MAP_HOLD_MS=350 ROUNDS=1 node tests/travel-profile.mjs mac
 // ENTRY_ONLY=1 node tests/travel-profile.mjs mac [path/to/reference/dist]
 // SOAK_SECONDS=1200 node tests/travel-profile.mjs redmi|switched|adaptive|mac [dist]
@@ -33,8 +34,8 @@ const seconds = Number(process.env.SOAK_SECONDS ?? 0)
 if (process.env.SOAK_SECONDS !== undefined) {
   assert.ok(Number.isInteger(seconds) && seconds >= 10, 'Use at least 10 whole SOAK_SECONDS')
   assert.ok(['redmi', 'switched', 'adaptive', 'mac'].includes(device))
-  for (const option of ['ROUNDS', 'FIXED_QUALITY', 'MAP_HOLD_MS', 'WEBKIT_BIN'])
-    assert.equal(process.env[option], undefined, 'Unset ' + option + ' for the Chromium sustained run')
+  for (const option of ['ROUNDS', 'FIXED_QUALITY', 'MAP_HOLD_MS'])
+    assert.equal(process.env[option], undefined, 'Unset ' + option + ' for the sustained run')
 }
 const directory = resolve(process.argv[3] || 'dist')
 const rounds = Number(process.env.ROUNDS ?? 2)
@@ -67,7 +68,19 @@ const exit = 'Return to the Vale'
 // interaction as well, so an ignored entry/exit can never pass as a visit.
 const hunting = process.env.HUNTING === '1'
 if (hunting) assert.ok(!entryOnly && !seconds && hold === undefined, 'Use the separate hunting route by itself')
-const stops = hunting ? [
+const caveHold = Number(process.env.CAVE_HOLD_MS ?? 0)
+if (process.env.CAVE_HOLD_MS !== undefined) {
+  assert.ok(Number.isInteger(caveHold) && caveHold > 0, 'Use a positive whole CAVE_HOLD_MS')
+  assert.ok(!hunting && !entryOnly && !seconds && hold === undefined, 'Use the cave route by itself')
+}
+const stops = caveHold ? [
+  ...CAVES.flatMap((room, i) => [
+    [FALLS[i].name, room, FALLS[i].name, 'Enter ' + room.name],
+    [room.name, inside(room), room.name, exit],
+    [FALLS[i].name + ' return', room, FALLS[i].name, 'Enter ' + room.name],
+  ]),
+  ['Sanctuary', WAYPOINTS[0], 'Sanctuary'],
+] : hunting ? [
   ...huntingGrounds.map(g => [g.name, g, g.name]),
   ['Sanctuary', WAYPOINTS[0], 'Sanctuary'],
 ] : hold === undefined ? [
@@ -126,7 +139,7 @@ async function selectRoute(page, socket, x, z) {
 // Observe the first WebGL submission on the realm canvas in each animation
 // callback. Keep the preceding draw and callback across the cut, including
 // any skipped draws. No GPU readback, forced completion or retained handles.
-function observe({ quality, sustained, adaptive }) {
+function observe({ quality, sustained, adaptive, caveHold }) {
   if (quality) localStorage.setItem('dd.settings', JSON.stringify({ quality, adaptive, resolution: 100, shadow: -1 }))
   // Live means created less explicitly deleted. WeakSet guards against a
   // second delete without keeping any driver object alive for this test.
@@ -145,7 +158,7 @@ function observe({ quality, sustained, adaptive }) {
       let timed = wrappers.get(fn)
       if (!timed) {
         timed = function (stamp) {
-          callback = { start: performance.now() }
+          callback = { start: performance.now(), stamp }
           try {
             return fn.call(this, stamp)
           } finally {
@@ -167,7 +180,28 @@ function observe({ quality, sustained, adaptive }) {
       return result
     }
   }
-  watch('linkProgram', () => counts.links++)
+  if (sustained) {
+    // Weak ownership counters. No graphics query, readback or retained handle.
+    counts.resources = {}
+    for (const kind of ['Texture', 'Program', 'VertexArray', 'Framebuffer', 'Renderbuffer', 'Shader', 'Sync']) {
+      const owned = new WeakSet()
+      counts.resources[kind] = 0
+      watch(kind === 'Sync' ? 'fenceSync' : 'create' + kind, handle => {
+        if (handle) {
+          owned.add(handle)
+          counts.resources[kind]++
+        }
+      })
+      watch('delete' + kind, (_, handle) => {
+        if (owned.delete(handle)) counts.resources[kind]--
+      })
+    }
+  }
+  let frameLinks = 0
+  watch('linkProgram', () => {
+    counts.links++
+    if (sample) sample.peakLinks = Math.max(sample.peakLinks ?? 0, ++frameLinks)
+  })
   watch('createBuffer', handle => {
     if (!handle) return
     buffers.add(handle)
@@ -210,6 +244,8 @@ function observe({ quality, sustained, adaptive }) {
     }
   }
   function tick(time) {
+    frameLinks = 0
+    if (sustained) time = performance.now()
     if (sample) {
       const gap = time - lastFrame
       sample.frames.push(gap)
@@ -233,6 +269,14 @@ function observe({ quality, sustained, adaptive }) {
           joined = true
           return
         }
+        // Existing socket callbacks are independent evidence of work during a
+        // draw gap. No extra timers, packet inspection or additional traffic.
+        if (sustained && previous?.callback?.end != null) {
+          const now = performance.now()
+          const events = previous.messages ??= { first: now, count: 0 }
+          events.last = now
+          events.count++
+        }
         if (sustained && sample?.start !== undefined) return
         if (sample?.start !== undefined) throw Error('Overlapping travel states')
         sample ??= { frames: [], draws: [], phases: {} }
@@ -243,7 +287,7 @@ function observe({ quality, sustained, adaptive }) {
   }
   window.travel = {
     aim: () => { sample = { frames: [], draws: [], phases: {} } },
-    ready: () => sample && performance.now() - sample.start >= 1150 && sample.draws.length >= 4,
+    ready: () => sample && performance.now() - sample.start >= (caveHold || 1150) && sample.draws.length >= 4,
     read() {
       const canvas = document.querySelector('#realm')
       const gl = canvas.getContext('webgl2')
@@ -301,7 +345,9 @@ async function welcome() {
   const signal = AbortSignal.timeout(30000)
   const [socket] = await once(sockets, 'connection', { signal })
   const [message] = await once(socket, 'message', { signal })
-  const { type, stream, packed } = JSON.parse(message)
+  const { type, stream, packed, moving, battle } = JSON.parse(message)
+  peer.moving = moving === 1
+  peer.battle = battle === 1
   assert.deepEqual({ type, stream, packed }, { type: 'account', stream: 2, packed: 1 })
   const { world } = JSON.parse(realmBroadcast(room, [])(peer, true))
   world.players[mage.id] = mage
@@ -324,7 +370,7 @@ try {
   })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  await page.addInitScript(observe, { quality, sustained: !!seconds, adaptive: device === 'adaptive' })
+  await page.addInitScript(observe, { quality, sustained: !!seconds, adaptive: device === 'adaptive', caveHold })
   if (seconds) await page.addInitScript(watchPresses)
   await page.goto('http://127.0.0.1:' + http.address().port + '/')
   await page.waitForSelector('.census.ready')
@@ -370,7 +416,7 @@ try {
   assert.ok(baseline.links && baseline.liveBuffers, 'Missing WebGL instrumentation')
   if (device === 'mac' && quality === 2) assert.deepEqual(baseline.buffer, [2880, 1800])
   if (device === 'redmi' && quality === .75) assert.deepEqual(baseline.buffer, [822, 494])
-  console.log(JSON.stringify({ device, width, height, deviceScaleFactor, quality, hold, browser: browser.version(), entryMs, ...baseline }))
+  console.log(JSON.stringify({ device, width, height, deviceScaleFactor, quality, hold, caveHold: caveHold || undefined, browser: browser.version(), entryMs, ...baseline }))
   let last = baseline
   if (entryOnly) {
     assert.deepEqual(errors, [])
@@ -398,7 +444,7 @@ try {
       assert.equal(Object.values(byPhase).reduce((n, r) => n + r.count, 0), row.draws.length)
       assert.ok(byPhase.active?.count, name + ' missing visible draw intervals')
       console.log(JSON.stringify({ round, name, zone, firstDrawMs: rounded(row.firstDrawMs),
-        byPhase, linksAfterReceipt: row.links - row.linksAtReceipt,
+        byPhase, linksAfterReceipt: row.links - row.linksAtReceipt, peakLinks: row.peakLinks ?? 0,
         frameMs: intervals(row.frames), drawMs: intervals(row.draws), ...changes(last, row), peakLiveBuffers: row.peakLiveBuffers,
         peak: Math.round(Math.max(...row.frames)), stalls: slow.length,
         over: Math.round(slow.reduce((sum, t) => sum + t - 50, 0)) }))

@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { MathUtils } from 'three'
 import { aimHand } from './choreography.js'
 
@@ -72,7 +73,7 @@ export function othrysMotion(b, forge) {
       0.138 * limp
     b.hips.position.x += 0.05 * lift - 0.031 * stride * brace + 0.069 * row * lean
     b.hips.position.z += brace * (0.119 * drive - 0.082 * wind)
-    b.hips.rotation.y += 0.49 * pivot + 0.66 * twist
+    b.hips.rotation.y += artValues.othrysPivot * pivot + 0.66 * twist
     b.spine.rotation.x += bend + (forge ? -0.14 : 0.133) * draw * free + 0.32 * limp
     b.spine.rotation.y += pivot + twist
     b.spine.rotation.z += free * (0.092 * wind - 0.077 * drive) - 0.11 * row * lean

@@ -1,3 +1,6 @@
+import { library, actionLayer, expressions, addExpressions, facePose, gear, socketMesh } from './character-art.js'
+import { shapes, sculpt } from '../authored.js'
+import artValues from '../visual-values.json' with { type: 'json' }
 import { othrysMotion } from '../motion/othrys-motion.js'
 import { mirethMotion } from '../motion/mireth-motion.js'
 import { avaraMotion, pendantMotion } from '../motion/avara-motion.js'
@@ -29,6 +32,7 @@ import { deepCourt, courts } from './deep-court.js'
 import { celestialPlate, cuirass, hauberk } from './cuirass.js'
 import { patternCache } from './pattern-cache.js'
 import { OPEN, RING, LOFT, OVAL, DRAPE } from './patch-index.js'
+import { stageDermis } from './dermis.js'
 import { finishNow } from '../slices.js'
 import { MeshBuffer } from './mesh-buffer.js'
 import { finishShader } from './surface-detail.js'
@@ -61,6 +65,10 @@ const mix = (a, b, t) => a + (b - a) * t
 const vec = (x, y, z) => new T.Vector3(x, y, z)
 const patterns = patternCache(),
   materials = new Map()
+export function trimIdleOutfits() {
+  patterns.trimIdle()
+}
+
 const boneNames = ['hips', 'spine', 'head', 'mantle', 'hem', 'arrow', 'jaw', 'lids', 'pupils', 'brow']
 for (const side of [-1, 1]) {
   for (const name of ['fin', 'tail', 'train', 'leg', 'knee', 'foot', 'arm', 'elbow', 'hand', 'digits'])
@@ -312,6 +320,7 @@ class Suit extends MeshBuffer {
 export function riggedMesh(joints, build) {
   const g = new Suit(Object.keys(joints))
   build(g)
+  if (shapes) sculpt(g, 'wagon')
   const model = new T.SkinnedMesh(g.geometry(), surface(0, false))
   for (const b of Object.values(joints)) if (!b.parent) model.add(b)
   model.bind(new T.Skeleton(Object.values(joints)))
@@ -394,6 +403,13 @@ function* stageWeave() {
       weaving = undefined
     }
   }
+}
+
+// Custom shader uniforms are invisible to the material map scan.
+export function* stageActorSurfaces(uploads) {
+  yield* stageWeave()
+  uploads.initTexture(fabricTexture)
+  uploads.initTexture(yield* stageDermis())
 }
 
 function surface(hit, remote, fade = 0, school = '', heroFill = false) {
@@ -2290,11 +2306,13 @@ function regent(g, dungeon, wing, trim, plate, gem) {
 
 function* stageDistantOutfit(lady, weapon, armor, elf, dwarf) {
   const key = 'march-' + Number(lady) + armor + weapon + (dwarf ? '-dwarf' : elf ? '-elf' : '')
-  if (patterns.has(key)) return patterns.get(key)
+  const cached = patterns.get(key)
+  if (cached) return cached
   const g = new Suit()
   yield* stageCloak(g, fabrics[armor], brass, true, false, false, false, jewels[armor], armor, false, true)
   marchingMage(g, lady, armor, weapon, fabrics[armor], jewels[armor], jewels[weapon], elf, dwarf)
   if (patterns.has(key)) return patterns.get(key)
+  if (shapes) sculpt(g, key)
   const geometry = yield* g.stageGeometry()
   if (patterns.has(key)) return patterns.get(key)
   patterns.set(key, geometry, g.patches)
@@ -2307,14 +2325,17 @@ function headGeometry(...args) {
 
 function* stageHead(lady, close, elf = false, dwarf = false) {
   const key = 'mageHead-' + Number(lady) + '-' + Number(close) + (dwarf ? '-dwarf' : elf ? '-elf' : '')
-  if (patterns.has(key)) return patterns.get(key)
+  const cached = patterns.get(key)
+  if (cached) return cached
   const g = new Suit(mageBones)
   yield* stageMageHead(g, lady, close, elf, dwarf)
   yield
   fitCrown(g)
   yield
   if (patterns.has(key)) return patterns.get(key)
+  if (shapes) sculpt(g, key)
   const geometry = yield* g.stageGeometry()
+  if (expressions) addExpressions(geometry, expressions[key])
   if (patterns.has(key)) return patterns.get(key)
   patterns.set(key, geometry, g.patches)
   return geometry
@@ -2345,6 +2366,7 @@ function* stageInlay({ key, temper, hone, salt, sun, stars }) {
   if (sun) sunMantle(g)
   if (stars) starMantle(g)
   yield
+  if (shapes) sculpt(g, key)
   const geometry = yield* g.stageGeometry()
   if (patterns.has(key)) return patterns.get(key)
   patterns.set(key, geometry, g.patches)
@@ -2361,36 +2383,49 @@ export function* prepareActor(kind, params = {}, existing) {
     const { hunt, accent, dungeon, wing, cave, rift, abyss, rank, variant } = params
     return yield* buildActor({ reduced, pressure }, kind, hunt, accent, dungeon, wing, cave, rift, abyss, rank, variant)
   }
-  const lady = params.appearance === 'woman'
-  const dwarf = params.dwarf === true
-  const elf = !dwarf && params.darkElf === true
-  const distant = params.remote && params.distant && !params.portrait
-  const weapon = tier(params.weapon), armor = tier(params.armor)
-  const body = {}, face = {}
+  const look = yield* stageLook(params, reduced, inlayStyle(params), true)
   try {
-    patterns.attach(body, distant
-      ? yield* stageDistantOutfit(lady, weapon, armor, elf, dwarf)
-      : yield* stageOutfit(kind, weapon, armor, reduced))
-    yield
-    patterns.attach(face, distant
-      ? yield* stageHead(false, false)
-      : yield* stageHead(lady, params.portrait === true, elf, dwarf))
-    yield
-    const style = !distant && inlayStyle(params)
-    if (style && !patterns.has(style.key)) yield* stageInlay(style)
-    if (!existing) return yield* buildActor({ body: body.geometry, head: face.geometry, params, reduced, pressure }, kind)
+    if (!existing) return yield* buildActor({ body: look.body.geometry, head: look.face.geometry, params, reduced, pressure }, kind)
     existing.animate(0, 0, params)
     return existing
   } finally {
-    patterns.release(face)
-    patterns.release(body)
+    releaseLook(look)
   }
 }
 
 export const stageResident = prepareActor
 
-function outfit(...args) {
-  return finishNow(stageOutfit(...args))
+function releaseLook({ body, face, trim }) {
+  patterns.release(trim)
+  patterns.release(face)
+  patterns.release(body)
+}
+
+// A completed recipe transfers its pins to the caller for immediate adoption.
+// Closing a partial recipe (including a camera reversal) releases them here.
+function* stageLook(params, reduced, style, arrival = false) {
+  const lady = params.appearance === 'woman'
+  const dwarf = params.dwarf === true
+  const elf = !dwarf && params.darkElf === true
+  const distant = params.remote && params.distant && !params.portrait
+  const weapon = tier(params.weapon), armor = tier(params.armor)
+  const look = { body: {}, face: {}, trim: {} }
+  let complete = false
+  try {
+    patterns.attach(look.body, distant
+      ? yield* stageDistantOutfit(lady, weapon, armor, elf, dwarf)
+      : yield* stageOutfit('mage', weapon, armor, reduced))
+    if (arrival) yield
+    if (!distant || arrival) patterns.attach(look.face, distant
+      ? yield* stageHead(false, false)
+      : yield* stageHead(lady, params.portrait === true, elf, dwarf))
+    if (arrival) yield
+    if (!distant && style) patterns.attach(look.trim, patterns.get(style.key) ?? (yield* stageInlay(style)))
+    complete = true
+    return look
+  } finally {
+    if (!complete) releaseLook(look)
+  }
 }
 
 function* stageOutfit(
@@ -2410,7 +2445,8 @@ function* stageOutfit(
 ) {
   const key = outfitKey(kind, weapon, armor, hunt, dungeon, wing, cave, rift, abyss, rank, sailor) +
     (reduced ? '-reduced' : '')
-  if (patterns.has(key)) return patterns.get(key)
+  const cached = patterns.get(key)
+  if (cached) return cached
   const g = new Suit(rigNames(kind === 'mage', abyss), reduced)
   const north = kind === 'cantor' || kind === 'frost'
   if (north || kind === 'kiln' || kind === 'azra' || kind === 'vessa' || Object.hasOwn(residents, kind)) {
@@ -2420,6 +2456,7 @@ function* stageOutfit(
     else yield* merchant(g, kind)
     yield
     if (patterns.has(key)) return patterns.get(key)
+    if (shapes) sculpt(g, key)
     const geometry = yield* g.stageGeometry()
     if (patterns.has(key)) return patterns.get(key)
     patterns.set(key, geometry, g.patches)
@@ -2533,8 +2570,10 @@ function* stageOutfit(
     regalia(g, armor, plate, trim, gem)
   }
   yield
+  if (gear && mage && gear['badge' + armor]) socketMesh(g, gear['badge' + armor], false)
   const garmentIndices = g.indexCount
-  if (mage) staff(g, weapon)
+  if (gear && mage && gear['staff' + weapon]) socketMesh(g, gear['staff' + weapon], true)
+  else if (mage) staff(g, weapon)
   if (archer) bow(g, gem)
   if (royal && wing === 0) staff(g, crypt ? 6 : 7)
   else if (armored && abyss == null && !(court && boss))
@@ -2551,8 +2590,10 @@ function* stageOutfit(
   if (sailor) shipwreckGear(g, kind)
   yield
   if (patterns.has(key)) return patterns.get(key)
+  if (shapes) sculpt(g, key)
   const geometry = yield* g.stageGeometry()
   if (patterns.has(key)) return patterns.get(key)
+  if (gear && g.socketIndices) geometry.userData.socketIndices = g.socketIndices
   if (mage) geometry.userData.garmentIndices = garmentIndices
   patterns.set(key, geometry, g.patches)
   return geometry
@@ -2650,6 +2691,7 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
   patterns.attach(model)
   const names = rigNames(mage, abyss)
   const bones = new T.Skeleton(names.map((name) => b[name]))
+  const layer = library && !variant && !ghost && actionLayer(library[trader ? 'resident' : kind], b, mage)
   model.add(b.hips)
   model.bind(bones)
   model.castShadow = model.receiveShadow = true
@@ -2753,56 +2795,22 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
   const transition = poseTransition(b, mage, boss || kind === 'knight', ghost)
   const shoulders = (mage || kind === 'knight' || ghost || solar) && shoulderGirdle(b, mage, boss)
   const footwork = (mage || kind === 'knight') && combatFootwork(b, kind === 'knight')
-  let equipped = 0,
-    portrait = 0,
-    tailored = '',
-    action = 0
+  let equipped = -1, braided = false, trimKey, tailored = '', action = 0
 
-  function animate(time, dt, params = {}) {
-    const { moving, velocity, cast = 0, hit = 0, dead, weapon, armor, remote, spell } = params
-    const lady = mage && params.appearance === 'woman'
-    const dwarf = mage && params.dwarf === true
-    const elf = mage && !dwarf && params.darkElf === true
-    const distant = mage && remote && params.distant && !params.portrait
-    if (mage) {
-      const next =
-        tier(weapon) +
-        jewels.length * tier(armor) +
-        (distant ? (lady ? 128 : 64) + (dwarf ? 384 : elf ? 192 : 0) : 0)
-      const order = Object.hasOwn(vestures, params.school) ? params.school : ''
-      if (next !== equipped || order !== tailored) {
-        tailored = order
-        patterns.attach(
-          model,
-          distant
-            ? finishNow(stageDistantOutfit(lady, tier(weapon), tier(armor), elf, dwarf))
-            : outfit(kind, tier(weapon), tier(armor), reduced),
-        )
-        gaze.material = haloMaterial(order ? vestures[order][1] : jewels[tier(armor)][0])
-        equipped = next
-      }
-      // Halo materials are cached across actors. Switch the reference, never
-      // mutate the base color of another mage wearing the same equipment.
-      const flash = cast > 0 && castLight(spell, cast) > 0.18 && (hueColors[params.hue] || spellColors[spell])
-      magic.material = haloMaterial(flash || (order ? vestures[order][1] : jewels[tier(weapon)][0]))
-    }
-    const heroFill = mage && !remote && !params.portrait && params.heroFill
-    model.material = surface(hit, remote, params.fade, tailored, heroFill)
-    if (mage) {
-      const crown = tier(armor) >= 4
-      b.diadem.scale.setScalar(crown ? 0.01 : 1)
-      const fit = crown ? 0.6 : lady || dwarf || elf ? 0.73 : 1
-      b.comb.scale.set(fit, 1, fit)
+  function wear(look, lady, dwarf, elf, distant, armor) {
+    try {
+      patterns.attach(model, look.body.geometry)
       visage.visible = !distant
-      const close = params.portrait === true
-      const faceKey = Number(lady) + (close ? 2 : 0) + (dwarf ? 8 : elf ? 4 : 0)
-      if (!distant && portrait !== faceKey) {
-        patterns.attach(visage, headGeometry(lady, close, elf, dwarf))
-        portrait = faceKey
+      if (!distant) {
+        const changed = visage.geometry !== look.face.geometry
+        patterns.attach(visage, look.face.geometry)
+        if (expressions && changed) {
+          visage.morphTargetInfluences = undefined
+          visage.morphTargetDictionary = undefined
+          visage.updateMorphTargets()
+        }
       }
-      visage.material = model.material
-      const style = !distant && inlayStyle(params)
-      const detail = style && (patterns.get(style.key) ?? finishNow(stageInlay(style)))
+      const detail = look.trim.geometry
       if (detail) {
         if (!inlay) {
           inlay = new T.SkinnedMesh(detail, model.material)
@@ -2812,9 +2820,12 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
           inlay.boundingSphere = model.boundingSphere
         }
         patterns.attach(inlay, detail)
-        inlay.material = model.material
         inlay.visible = true
       } else if (inlay) inlay.visible = false
+      const crown = armor >= 4
+      b.diadem.scale.setScalar(crown ? 0.01 : 1)
+      const fit = crown ? 0.6 : lady || dwarf || elf ? 0.73 : 1
+      b.comb.scale.set(fit, 1, fit)
       // Fit the robes around the same rig and weapon sockets. Keeping the
       // collider and movement identical makes appearance purely cosmetic.
       if (dwarf) {
@@ -2824,6 +2835,53 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
         model.scale.set(lady ? 0.814 : 0.912, lady ? 0.977 : 1, lady ? 0.915 : 0.986)
         b.head.scale.set(lady ? 0.986 : 0.916, lady ? 0.818 : 0.836, lady ? 0.891 : 0.846)
       }
+    } finally {
+      releaseLook(look)
+    }
+  }
+
+  function animate(time, dt, params = {}) {
+    const { moving, velocity, cast = 0, hit = 0, dead, weapon, armor, remote, spell } = params
+    if (mage) {
+      const lady = params.appearance === 'woman'
+      const dwarf = params.dwarf === true
+      const elf = !dwarf && params.darkElf === true
+      const far = !!(remote && params.distant && !params.portrait)
+      const style = far ? undefined : inlayStyle(params)
+      const form = Number(lady) + (params.portrait ? 2 : 0) + (dwarf ? 8 : elf ? 4 : 0) + (far ? 16 : 0)
+      const next = tier(weapon) + jewels.length * (tier(armor) + jewels.length * form)
+      const order = Object.hasOwn(vestures, params.school) ? params.school : ''
+      let changed = false
+      if (next !== equipped || trimKey !== style?.key) {
+        // Only changed looks enter the scheduler. A pending job never owns
+        // a rig or an animation clock, and can only satisfy its exact recipe.
+        const queue = remote && !params.portrait && params.changes
+        const look = queue
+          ? queue.prepare(next + '/' + Number(reduced) + '/' + (style?.key ?? ''), () => stageLook(params, reduced, style))
+          : finishNow(stageLook(params, reduced, style))
+        if (look) {
+          wear(look, lady, dwarf, elf, far, tier(armor))
+          braided = lady || elf
+          equipped = next
+          trimKey = style?.key
+          changed = true
+        }
+      }
+      if (changed || order !== tailored) {
+        tailored = order
+        gaze.material = haloMaterial(order ? vestures[order][1] : jewels[tier(armor)][0])
+      }
+      // Halo materials are cached across actors. Switch the reference, never
+      // mutate the base color of another mage wearing the same equipment.
+      const flash = cast > 0 && castLight(spell, cast) > 0.18 && (hueColors[params.hue] || spellColors[spell])
+      magic.material = haloMaterial(flash || (order ? vestures[order][1] : jewels[tier(weapon)][0]))
+    }
+    const heroFill = mage && !remote && !params.portrait && params.heroFill
+    model.material = surface(hit, remote, params.fade, tailored, heroFill)
+    const distant = mage && !visage.visible
+    if (mage) {
+      visage.material = model.material
+      if (inlay?.visible) inlay.material = model.material
     }
     if (pressure) {
       const constrained = !params.portrait && pressure()
@@ -2880,21 +2938,21 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
     const shift = 0.54 * sin(time * 0.78 + phase) + 0.27 * sin(time * 0.413 + phase)
     b.hips.position.y =
       mix(1.013, 0.178, fall) +
-      (0.006 * breath + speed * (-0.057 - 0.041 * step) - brace * 0.119 + 0.033 * tempest) * (1 - fall)
+      (artValues.hipBreath * breath + speed * (-0.057 - 0.041 * step) - brace * 0.119 + 0.033 * tempest) * (1 - fall)
     b.hips.position.y -= 0.069 * stagger * reactionScale
-    if (ghost) b.hips.position.y += (1 - fall) * (0.205 + 0.098 * breeze + 0.079 * attack)
+    if (ghost) b.hips.position.y += (1 - fall) * (0.205 + artValues.ghostHover * breeze + 0.079 * attack)
     b.hips.position.z =
       (ghost ? 0.27 * attack - 0.061 * breath - 0.18 * load : lunge) - 0.16 * impact.recoil * reactionScale
-    b.hips.position.x = ghost ? breath * 0.051 : gait * 0.025 + idle * shift * 0.041
+    b.hips.position.x = ghost ? breath * 0.051 : gait * artValues.gaitSway + idle * shift * artValues.idleSway
     b.hips.rotation.set(
-      -1.59 * fall - 0.067 * stagger,
+      artValues.deathLean * fall - 0.067 * stagger,
       0.137 * gait - 0.131 * idle + twist,
       0.03 * gait - 0.19 * fall,
     )
     b.spine.rotation.set(
       0.178 * speed * ahead -
-        0.31 * impact.recoil * reactionScale +
-        0.023 * breath +
+        artValues.hitRecoil * impact.recoil * reactionScale +
+        artValues.spineBreath * breath +
         attack * 0.08 +
         0.27 * swing -
         0.21 * wind +
@@ -2925,7 +2983,7 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
         0.124 * nova -
         0.27 * flinch * reactionScale +
         (ghost ? -0.12 : 0),
-      0.124 * gait +
+      artValues.headGait * gait +
         0.093 * breeze +
         0.27 * attack +
         0.19 * idle * shift -
@@ -2933,7 +2991,7 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
         twist * 0.24 -
         0.34 * flinch +
         look * 0.49,
-      breath * 0.027 - 0.043 * idle * shift + 0.117 * lean - 0.32 * impact.whip * reactionScale,
+      breath * artValues.headBreath - 0.043 * idle * shift + 0.117 * lean - 0.32 * impact.whip * reactionScale,
     )
     // Shift weight before the blow. The head compensates for the lean
     // to keep a target in sight while the shoulders cross the hips.
@@ -2978,6 +3036,7 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
       b.pupils.position.y = f.drop + 0.0014 * relaxed + (mage ? 0.00043 : 0)
       b.brow.position.y = 0.21 + f.brow - 0.003 * attack - 0.013 * relaxed
       b.jaw.rotation.x = 0.114 * f.jaw
+      if (expressions && mage && !distant) facePose(visage, dead ? 0 : f.jaw, dead ? 1 : f.blink, attack)
       if (closeUp) {
         // Keep a little breathing motion. Compensate for it with a much
         // smaller movement of the pupil under the stationary eyelids.
@@ -3148,6 +3207,9 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
       duel.sample(time, params, speed, fall)
       if (tailored && tempest) schoolPose(b, tailored, 0.59 * tempest, load)
     }
+    // Resolve the pelvis before foot placement. Only lift-phase channels
+    // are allowed to rotate the legs after contacts have been solved.
+    if (layer && layer.hips) layer(time, stride, speed, params, fall, true)
     if (feet) feet(stride, speed, fall, distance, brace, across, ahead, lungeStep, params.ground, dt, stance, params.waterDepth)
     if (kind === 'knight' && pose.cross) {
       // The wrist rolls over after contact as the body turns through the
@@ -3158,7 +3220,7 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
       b.spine.rotation.y -= 0.16 * pose.cross
       b.head.rotation.y += 0.13 * pose.cross
     }
-    if (lady || elf) {
+    if (braided) {
       const sway = b.fin1.rotation,
         end = b['fin-1'].rotation
       // The trailing half settles after the root when the mage changes
@@ -3166,20 +3228,21 @@ function* buildActor(initial, kind, hunt, accent, dungeon, wing, cave, rift, aby
       const dip = 0.022 + 0.33 * speed + 0.15 * attack - b.head.rotation.x
       sway.x = T.MathUtils.damp(sway.x, dip + 0.06 * step, 13, dt)
       sway.z = T.MathUtils.damp(sway.z, 0.17 * gait - 0.43 * turn + 0.05 * breeze, 10, dt)
-      end.z = T.MathUtils.damp(end.z, sway.z * 1.7 + 0.026 * breath, 6, dt)
+      end.z = T.MathUtils.damp(end.z, sway.z * artValues.braidSway + 0.026 * breath, 6, dt)
       end.x = T.MathUtils.damp(end.x, (dip - sway.x) * 0.81 + 0.105 * speed, 8, dt)
     }
     if (params.jump > 0) {
       // Draw the lead knee up while the rear boot trails. Keep the casting hand free.
       const tuck = params.jump * (0.65 + 0.35 * params.jump)
       b.leg1.rotation.x -= 0.98 * tuck
-      b.knee1.rotation.x += 1.12 * tuck
+      b.knee1.rotation.x += artValues.jumpKnee * tuck
       b['leg-1'].rotation.x += 0.19 * tuck
       b['knee-1'].rotation.x += 0.64 * tuck
-      b['arm-1'].rotation.z -= 0.54 * tuck
+      b['arm-1'].rotation.z -= artValues.jumpArm * tuck
       b.spine.rotation.x += 0.12 * tuck
       b.head.rotation.x -= 0.09 * tuck
     }
+    if (layer) layer(time, stride, speed, params, fall)
     if (pendants) pendants(dt, fall)
     transition.finish(dt)
   }

@@ -1,3 +1,5 @@
+import { timelines, gain } from './world/world-art.js'
+import artValues from './visual-values.json' with { type: 'json' }
 import { marchAt } from '../world/marches.js'
 import { districts, districtAtX } from '../world/boroughs.js'
 import { othrysZone } from '../expeditions/othrys/othrys-plan.js'
@@ -29,7 +31,7 @@ const indoors = { kind: 'clear', intensity: 0 }
 export function orientKey(scene, key, light) {
   const { x, y, z, day, night, direct } = light
   key.position.set(x, y, z).multiplyScalar(key.shadow.camera.far * 0.5).add(key.target.position)
-  key.intensity = direct * (night ? 1.16 : 2.64 + day * 0.61)
+  key.intensity = direct * (night ? artValues.moonlight : artValues.sunlight + day * 0.61)
   // The broad skylight in the prefiltered probe faces local north.
   scene.environmentRotation.y = Math.atan2(-x, -z)
 }
@@ -177,7 +179,7 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
       )
       key.color.setHex(hue)
       sky.color.setHex(civic ? (building === 1 ? 0x909cef : 0x9d9ed6) : room < 2 ? 0xcad3ec : 0x8c9aaa)
-      dust.material.opacity = 0.81
+      dust.material.opacity = artValues.indoorDust
       dust.material.color.setHex(room === 3 || arena ? 0xff7c1c : hue)
       dust.material.size = room === 3 ? 0.154 : 0.126
       if (room < 2 || (!deep && building > 1)) {
@@ -332,6 +334,12 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
     // Tiny airborne flecks must not resemble a second luminous disc near
     // the eye. Extinguish the foreground glints altogether at totality.
     dust.material.opacity = (0.18 + cinder * 0.21) * (1 - eclipse) * dustWeight
+    if (timelines && timelines.day) {
+      const phase = light.arc / (2 * Math.PI) + 0.25
+      key.intensity *= 1 + gain(timelines.day.sun, phase)
+      sky.intensity *= 1 + gain(timelines.day.sky, phase)
+      dust.material.opacity *= 1 + gain(timelines.day.dust, phase)
+    }
     dust.material.size = 0.063 + pass * 0.019 + cinder * 0.035
     if (grove === 0) {
       dust.material.color.copy(jade).lerp(spore,air.spores)
@@ -349,9 +357,10 @@ export function atmosphere(scene, key, sky, dust, settings = {}) {
       .lerp(cloudLight, 0.36 * cloud)
     if (grove === 0) mistColour.lerp(jade, 0.6)
     const fog = weatherAmount(air, 'fog')
-    const opacity =
+    let opacity =
       (0.083 + pass * 0.14 + shore * 0.13 + .19 * fog + .05 * Math.max(0, cloud - .34 * fog)) *
       (1.13 - day * 0.32 + twilight * 0.43)
+    if (timelines && timelines.day && grove !== 0) opacity *= 1 + gain(timelines.day.mist, light.arc / (2 * Math.PI) + 0.25)
     for (let i = 0; i < effects.wisps; i++) {
       const o = layers[i]
       const dx = wrap(i * 9.17 + t * drift[i] - x, 37)

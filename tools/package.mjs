@@ -34,6 +34,10 @@ try {
   // Verify precisely the staged bytes, even after a successful local preflight.
   checkClients(game)
   for (const entry of [
+    'AGENTS.md',
+    '.github/workflows/endurance.yml',
+    '.github/workflows/responsiveness.yml',
+    'Blender Workshop.command',
     'Dockerfile',
     'compose.yaml',
     '.dockerignore',
@@ -69,6 +73,8 @@ try {
       filter: path => !/(^|\/)(\.DS_Store|xcuserdata|DerivedData|build|diagnostics|\.env(\..*)?|local\.properties|.*\.(aab|apks|apk|pfx|jks|keystore|mobileprovision|p12|key|pem|mage\.json|dd-world\.json.*))$/.test(path),
     })
   }
+  // Resolve the guide against precisely the files the recipient will get.
+  execFileSync(process.execPath, ['--test', 'tests/vault.test.js'], { cwd: game, stdio: 'inherit' })
   execFileSync('/usr/bin/zip', ['-qr', join(temp, 'Velthrain.zip'), 'Velthrain'], { cwd: temp })
   cpSync(join(temp, 'Velthrain.zip'), resolve('Velthrain.zip'))
 } finally {

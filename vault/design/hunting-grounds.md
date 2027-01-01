@@ -53,7 +53,11 @@ In the Vale the centre of a lane is 24 m from the stone. The [candidate lookup](
 | [Marches](marches.md) | 10 | 8 | 400 | 2001–2400 |
 | [Outer roads](mainland-scale.md) | 8 | 24 | 960 | 3001 + 120 × region index through 3120 + 120 × region index, skipping islands |
 
-These are 412 packs with 2,060 possible homes worldwide. At most 2,060 distinct deadlines can exist when every slot is empty. The ranges have gaps. Resolve each stored ID to a real home before accepting it. The [march checks](../../tests/march-play.test.js) exercise all 400 central slots and reject slot 2401. The [outer roads test](../../tests/mainland-scale.test.js) covers the other 960 slots. A 96 m cell lists overlapping 48 m pursuit circles to limit nearby checks. The number of homes gives no estimate of concurrent player capacity.
+These are 412 stationary packs with 2,060 possible homes worldwide. The ranges have gaps. Resolve each stored ID to a real home before accepting it. The [march checks](../../tests/march-play.test.js) exercise all 400 central slots and reject slot 2401. The [outer roads test](../../tests/mainland-scale.test.js) covers the other 960 slots. A 96 m cell lists overlapping 48 m pursuit circles to limit nearby checks. The number of homes gives no estimate of concurrent player capacity.
+
+The twenty [rear crypt packs](necropolis.md#guardian-of-the-rear-tomb) hold defeated slots until the attempt ends. On victory, all five wait 35 seconds from the guardian's defeat. If the last living visitor leaves the 48 m radius first, original deadlines remain in force.
+
+The [moving patrol register](road-patrols.md#population-and-recovery) adds 208 distinct scout slots beginning at 5001. This raises the shared map's maximum from 2,060 fixed-group waits to 2,268 waits across both systems. Patrol pairs wake at 36 m and share the 48 m release radius.
 
 ## Local verification and limitations
 

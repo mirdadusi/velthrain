@@ -74,11 +74,28 @@ function playing(value) {
   if (score) score.gain.setTargetAtTime(inWorld ? 0.57 : 0.88, ctx.currentTime, 1.3)
 }
 
-let unavailable = false
+let unavailable = false, opening = false, pendingClick = false
 function start() {
-  if (unavailable || !level) return
+  if (unavailable || !level || opening) return
+  if (!ctx) startDevice()
+  else if (!document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {})
+}
+
+async function startDevice() {
+  const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
+  if (!Audio) return
+  opening = true
   try {
+    // Keep ordinary WebKit activation synchronous in the input handler.
+    ctx = typeof Audio.prototype?.setSinkId === 'function' ? await openOutput(Audio) : new Audio()
+    if (!level) {
+      const unused = ctx
+      ctx = undefined
+      unused.close().catch(() => {})
+      return
+    }
     initializeSound()
+    if (pendingClick) event({ type: 'ui' })
   } catch (error) {
     // Audio hardware may be unavailable to a WebView. A failed constructor
     // must not swallow a click or cause a retry on each subsequent tap.
@@ -86,63 +103,90 @@ function start() {
     ctx?.close?.().catch(() => {})
     ctx = master = hall = score = strings = noise = gates = undefined
     console.warn('Audio unavailable', error)
+  } finally {
+    pendingClick = opening = false
   }
 }
 
-function initializeSound() {
-  const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
-  if (!Audio) return
-  if (!ctx) {
-    ctx = new Audio()
-    const limiter = ctx.createDynamicsCompressor()
-    limiter.threshold.value = -12
-    limiter.knee.value = 9
-    limiter.ratio.value = 6
-    limiter.attack.value = 0.004
-    limiter.release.value = 0.21
-    master = ctx.createGain()
-    master.gain.value = level
-    master.connect(limiter).connect(ctx.destination)
-    // An airy early reflection and a darker, diffused tail.
-    hall = ctx.createConvolver()
-    const impulse = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 2.7), ctx.sampleRate)
-    for (let channel = 0; channel < 2; channel++) {
-      const data = impulse.getChannelData(channel)
-      let last = 0
-      for (let i = 0; i < data.length; i++) {
-        const t = i / ctx.sampleRate
-        last = last * 0.78 + random(-0.22, 0.22)
-        if (t > 0.027) data[i] = last * Math.exp(-2.44 * t)
-      }
-    }
-    hall.buffer = impulse
-    const wet = ctx.createGain()
-    wet.gain.value = 0.25
-    hall.connect(wet).connect(master)
-    score = ctx.createGain()
-    score.gain.value = inWorld ? 0.57 : 0.88
-    score.connect(master)
-    score.connect(hall)
-
-    const harmonics = new Float32Array([
-      0, 1, 0.52, 0.33, 0.15, 0.13, 0.08, 0.07, 0.041, 0.035, 0.02, 0.018, 0.01, 0.004,
-    ])
-    strings = ctx.createPeriodicWave(new Float32Array(harmonics.length), harmonics)
-    noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate)
-    const data = noise.getChannelData(0)
-    for (let i = 0; i < data.length; i++) data[i] = random(-1, 1)
-    gates = createRiftSound(ctx, master, hall, note, voice)
-    nextBeat = ctx.currentTime + 0.05
-    schedule()
-    setInterval(schedule, 280)
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        gates.stop()
-        ctx.suspend().catch(() => {})
-      } else ctx.resume().catch(() => {})
+// Opening the default device can block the browser for hundreds of ms.
+// Activate in the gesture, then hold the clock until the default is ready.
+export async function openOutput(Audio, timeout = 2000) {
+  let device, timer
+  try {
+    device = new Audio({ sinkId: { type: 'none' } })
+    if (device.sinkId?.type !== 'none') return device
+    const pending = device.suspend().then(() => {
+      if (device) return device.setSinkId('')
     })
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Audio setup timed out')), timeout)
+    })
+    await Promise.race([pending, deadline])
+    return device
+  } catch {
+    device?.close?.().catch(() => {})
+    device = undefined
+    return new Audio()
+  } finally {
+    clearTimeout(timer)
   }
-  if (ctx.state !== 'running') ctx.resume().catch(() => {})
+}
+
+export function hallResponse(ctx) {
+  const rate = ctx.sampleRate
+  const impulse = ctx.createBuffer(2, Math.floor(rate * 2.7), rate)
+  for (let channel = 0; channel < 2; channel++) {
+    const data = impulse.getChannelData(channel)
+    let last = 0
+    for (let i = 0; i < data.length; i++) {
+      const t = i / rate
+      last = last * 0.78 + random(-0.22, 0.22)
+      if (t > 0.027) data[i] = last * Math.exp(-2.44 * t)
+    }
+  }
+  return impulse
+}
+
+function initializeSound() {
+  const limiter = ctx.createDynamicsCompressor()
+  limiter.threshold.value = -12
+  limiter.knee.value = 9
+  limiter.ratio.value = 6
+  limiter.attack.value = 0.004
+  limiter.release.value = 0.21
+  master = ctx.createGain()
+  master.gain.value = level
+  master.connect(limiter).connect(ctx.destination)
+  // An airy early reflection and a darker, diffused tail.
+  hall = ctx.createConvolver()
+  hall.buffer = hallResponse(ctx)
+  const wet = ctx.createGain()
+  wet.gain.value = 0.25
+  hall.connect(wet).connect(master)
+  score = ctx.createGain()
+  score.gain.value = inWorld ? 0.57 : 0.88
+  score.connect(master)
+  score.connect(hall)
+
+  const harmonics = new Float32Array([
+    0, 1, 0.52, 0.33, 0.15, 0.13, 0.08, 0.07, 0.041, 0.035, 0.02, 0.018, 0.01, 0.004,
+  ])
+  strings = ctx.createPeriodicWave(new Float32Array(harmonics.length), harmonics)
+  noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate)
+  const data = noise.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = random(-1, 1)
+  gates = createRiftSound(ctx, master, hall, note, voice)
+  nextBeat = ctx.currentTime + 0.05
+  schedule()
+  setInterval(schedule, 280)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      gates.stop()
+      ctx.suspend().catch(() => {})
+    } else ctx.resume().catch(() => {})
+  })
+  if (document.hidden) ctx.suspend().catch(() => {})
+  else if (ctx.state !== 'running') ctx.resume().catch(() => {})
 }
 
 // Tones use a pitch contour. Noise uses the same contour to sweep a
@@ -428,5 +472,8 @@ export const audio = {
   water,
   rifts: updateRifts,
   event,
-  ui: () => event({ type: 'ui' }),
+  ui() {
+    if (opening) pendingClick = true
+    else event({ type: 'ui' })
+  },
 }

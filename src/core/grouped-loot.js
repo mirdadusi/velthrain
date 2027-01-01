@@ -190,7 +190,7 @@ export const spoilChance = (p, e) =>
 export function spoilTarget(w, p) {
   let nearest = null, range = 64
   for (const e of w.enemies) {
-    if (e.hp <= 0 || e.rift != null || e.intro > 0 || e.safe > 0) continue
+    if (e.hp <= 0 || e.boundGuard || e.rift != null || e.intro > 0 || e.safe > 0) continue
     const d = (p.x - e.x) ** 2 + (p.z - e.z) ** 2
     if (d < range || (d === range && !nearest)) {
       nearest = e
@@ -232,7 +232,7 @@ export function restoreSpoil(w, p, saved) {
   const { id, until, x, z, items, level } = mark
   if (x == null) {
     if (until <= w.time + 60 && Number.isInteger(level) && level > 0 && level <= p.level &&
-        w.enemies.some(e => e.id === id && e.hp > 0 && e.rift == null)) p.spoil = { id, until, level }
+        w.enemies.some(e => e.id === id && e.hp > 0 && !e.boundGuard && e.rift == null)) p.spoil = { id, until, level }
     return
   }
   if (until > w.time + 30 || !Number.isFinite(x) || !Number.isFinite(z) ||

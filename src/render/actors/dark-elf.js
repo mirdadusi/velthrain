@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { Vector3 } from 'three'
 // Sweep the ear back off the cheekbone. The helix curls towards the
 // viewer around a recessed concha and a hollow behind the silver ear cuff.
@@ -12,7 +13,7 @@ export function elvenFeatures(g, p, at, distant) {
   const skin = [p.skin, 0.03, -2]
   g.bone = 'head'
   for (const s of [-1, 1]) {
-    const reach = p.age > 0.85 ? 0.254 : 0.274
+    const reach = p.age > 0.85 ? artValues.elderEarReach : artValues.elfEarReach
     const ear = (t, a) => {
       const u = 1 - t
       const w = 0.042 * pow(u, 1.32) * (0.92 + 0.17 * sin(PI * t))

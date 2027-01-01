@@ -29,6 +29,18 @@ Keep one writer for each running world. Make location a property of the simulati
 
 The [hunting grounds](hunting-grounds.md) are outdoors. Public clients above the crowd threshold receive nearby packs through the regular 48 m visibility rule. [Public world projection](../../src/server/region-stream.js) strips the full set of respawn deadlines from both the welcome and subsequent frames.
 
+For a [regional hunt](regional-hunts.md), the room shares simulation time and the last cleared slot. Keep the live slot private. An active 0.43 fork adds just its land number to the calendar until retirement. Clear it once on continuing frames and omit it on new ones. Apply the 48 m public cell filter to wardens on the marches even below the crowd threshold. Preserve Vale landmarks and the existing interior rules. A [registered witness](../../tests/regional-network.test.js) at a distance can plan the next hunt without receiving the battle.
+
+Each crypt also owns a [guardian encounter](necropolis.md#guardian-of-the-rear-tomb). The [room encoder](../../src/server/region-stream.js) removes the full tomb register from shared frames, then selects the current crypt's single entry by settlement index. It uses the same cached room comparison as expedition clocks. Crossing into another crypt replaces that entry. Leaving for a ward clears it. Verify [both public formats and missed frames](../../tests/tombs.test.js).
+
+## Looking up a busy march
+
+Many road forks can share one mainland stream. When a march has at least 64 foes and requests more than four different cells, build an ordered [spatial index](../../src/core/battle-grid.js) for the remainder of this broadcast. Insert positions with a 48 m margin. Filter candidates with the same inclusive circle about the six-metre cell centre. This keeps roster order across grid lines. One crowded cell needs no extra index. Discard the index after delivery. Use the existing full-room rules indoors and landmark exceptions in the original Vale.
+
+## Isolated travellers
+
+For [DD-077](../requirements/DD-077-zones.md), stop a crowded search when all mages in the zone are already included. After the first nine fine cells, a sparse scene may use the [ordered grid](../../src/core/battle-grid.js) as an upper bound on the number of potential neighbours. Build it on demand, once per zone per broadcast. It must include every point within 48 m of the cell centre. A larger bucket merely means continuing the normal ring search. Never substitute bucket order for distance scores, previous visibility, complete-ring cutoffs or priority actors. Keep the private receiver outside this cache. Check the [road example](../../tests/zone-steps.js) and [independent full sort](../../tests/realm-stream.test.js) through a change in occupants.
+
 ## Failure and return
 
 The [broadcast token](../../src/net/continuity.js) identifies one projection cycle. Compare the receiver's last token and mage identity with the expected predecessor. On a gap the public stream sends a reset and the invitation stream sends a full world. Tokens are local and unlinked. They retain no snapshots and never go to disk. Ordinary crossings can use removal and addition deltas, including explicitly clearing the old continent's clock.

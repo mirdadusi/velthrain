@@ -121,6 +121,12 @@ function showProfile(find, profile) {
       slow: p.hitches50, stalls: p.hitches250,
     }))
     line(t('diagnostic.profileTail', { p99: number(p.frame.p99), max: number(p.frame.max) }))
+    if (p.worst) {
+      const { work, draw, after, age, gpu } = p.worst
+      line(t('diagnostic.profileWorst', { work: number(work), draw: number(draw), after: number(after) }))
+      line(t('diagnostic.profileAge', { age: number(age) }))
+      line(gpu === null ? t('diagnostic.profileUnmatched') : t('diagnostic.profileMatched', { gpu: number(gpu) }))
+    }
     line(t('diagnostic.profileLegend'))
     const table = document.createElement('dl')
     const row = (key, stats) => {

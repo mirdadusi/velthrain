@@ -21,8 +21,8 @@ function files(dir = '') {
     if (
       item.isFile() &&
       (/\.(?:[mc]?js|css|java|swift|sh|py|command|html|xml|plist|xcprivacy|pbxproj)$/.test(path) ||
-        (path.startsWith('src/i18n/') && path.endsWith('.json')) ||
-        ['Dockerfile', 'compose.yaml', 'Caddyfile.example', 'package.json'].includes(path))
+        (/^src\/(i18n|render)\//.test(path) && path.endsWith('.json')) ||
+        ['Dockerfile', 'compose.yaml', 'Caddyfile.example', 'package.json', 'tools/visual-ranges.json'].includes(path))
     )
       result.push(path)
   }

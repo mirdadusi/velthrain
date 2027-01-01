@@ -14,6 +14,8 @@ Each World Hunt can return every third world day at its usual hour. Other repeat
 
 When a World Hunt boss dies, immediately dismiss that encounter's surviving guards and hostile shots. Dismissal grants no loot or credit. Preserve living guards and wounds across reloads while their boss is alive. Never clear another active hunt.
 
+[Regional hunts](DD-092-regional-hunts.md) and rear tomb wardens obey the same public ward and per-boss cleanup. Only the original Vale hunts wait indefinitely for a kill.
+
 ## Acceptance criteria
 
 ```gherkin

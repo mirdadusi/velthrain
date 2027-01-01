@@ -14,9 +14,27 @@ Players who enter the same dungeon in one world share its guardians and rewards 
 
 All [hunting grounds](DD-082-hunting.md) belong to the same outdoor space. Keep the normal crowded-cell filter for visible enemies. Exclude the full set of respawn deadlines from public updates.
 
+The public [regional calendar](DD-092-regional-hunts.md) and last victory are shared. A receiver on another part of the mainland must not see the fight, summons or shots, even with only two visitors online.
+
+Keep [rear tomb](DD-093-tombs.md) seals, guardians and recovery times local to the current crypt. Leaving a crypt clears its progress from the public view. Preserve each tomb's authoritative progress independently.
+
+On a busy mainland, share the candidate search across nearby views. Keep every foe through 48 m from the centre of the viewer's cell, in source order. Distant patrols must not be rescanned for every observer. Interior rooms retain their own visibility rules.
+
+For [scattered travellers](../design/world-zones.md#isolated-travellers), avoid searching empty rings around every isolated cell. Preserve the twelve shared neighbours, stable ties, the 48 m edge and all personal priorities. Rebuild the search when the world advances.
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: Stand alone on a long road as a second mage approaches
+  Given a hundred isolated groups of two travellers
+  When each group looks around before a mage reaches the exact outer boundary
+  Then isolated groups check at most nine fine cells each and the arrival remains visible
+
+Scenario: Spread out across one mainland
+  Given sixteen road observers sharing a march with a distant pack
+  When each cell receives the enemies on its own visibility boundary
+  Then each view keeps the exact local order without testing the distant pack in every cell
+
 Scenario: Enter the crypt together while a friend waits outside
   Given two mages at the crypt gate and a witness on the road
   When both mages enter and leave a spell at the gate

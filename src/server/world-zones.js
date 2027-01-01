@@ -4,10 +4,11 @@ import { areaId, interiorAt, ROOMS } from '../world/places.js'
 // Reuse the simulation's doorway boundaries and catalog identities. The
 // original Vale exterior uses null. The eight connected marches share one
 // stream key while keeping distinct local maps, climates and hunt tables.
-const regions = new Set(expeditions)
+const regions = new Map(expeditions.map(r => [r, r]))
+for (const room of ROOMS) if (room.crypt) regions.set(room, { key: 'tombs', index: room.index })
 export const sceneZone = (x, z) => ROOMS[interiorAt(x, z)] ?? null
 export const streamZone = (x, z) => ROOMS[areaId(x, z)] ?? null
-export const encounter = zone => regions.has(zone) ? zone : null
+export const encounter = zone => regions.get(zone) ?? null
 
 // Built once per broadcast, from the committed simulation. Only occupied
 // zones need an index. Keep source order within each zone for targeting.

@@ -1,11 +1,55 @@
 import { masonryKit } from '../src/render/world/masonry.js'
 import { ruinVisibility } from '../src/render/world/ruin-sightlines.js'
 import assert from 'node:assert/strict'
-import { InstancedMesh, BoxGeometry, MeshLambertMaterial, Matrix4, Vector4 } from 'three'
+import { InstancedMesh, BoxGeometry, MeshLambertMaterial, Matrix4, Vector4, Group, Scene, PerspectiveCamera } from 'three'
+import { fauna } from '../src/render/world/fauna.js'
+import { height } from '../src/world/land.js'
 import { treeVisibility, rockVisibility, instanceCover } from '../src/render/world/tree-sightlines.js'
 
 const focus = { x: 0, y: 1.08, z: 0 }
 export const treeSteps = {
+  'a prepared wildlife scene before the first deer appears'(c) {
+    c.scene = new Scene()
+    c.samples = new Group()
+    c.camera = new PerspectiveCamera()
+    c.tick = fauna(c.scene, c.camera, c.samples)
+    c.prepared = c.samples.children.slice()
+  },
+  'a passing deer fades across the lens and returns to solid'(c) {
+    const hero = { x: 2, z: -9 }
+    const pose = () => c.tick(hero, { time: 1, players: { hero } }, 1, -1, { kind: 'storm' })
+    const eye = c.camera.position.set(2, 1.6, -13)
+    pose()
+    const deer = c.scene.children.find(o => o.isSkinnedMesh && o.visible)
+    const { x, y, z } = deer.position
+    c.solid = deer.material
+    for (let i = 0; i <= 100; i++) {
+      eye.set(2 * x - hero.x + i / 20, 2 * y - height(hero.x, hero.z) + 1.08, 2 * z - hero.z)
+      pose()
+      if (deer.material.transparent && deer.material.visible) {
+        c.blend = deer.material
+        break
+      }
+    }
+    eye.set(2, 1.6, -13)
+    pose()
+    assert.equal(deer.material, c.solid)
+  },
+  'both coat shaders were prepared without building a second deer'({ prepared, scene, solid, blend }) {
+    assert.ok(blend?.opacity > 0 && blend.opacity < 1)
+    assert.equal(scene.children.filter(o => o.isSkinnedMesh && o.visible).length, 1)
+    assert.equal(prepared.length, 1, 'one loading sample for both coat states')
+    const [sample] = prepared
+    assert.ok(sample.isSkinnedMesh && !sample.skeleton && !sample.castShadow)
+    assert.ok(sample.geometry.hasAttribute('normal') && sample.geometry.hasAttribute('position'))
+    assert.equal(sample.material.length, 2)
+    for (const live of [solid, blend]) {
+      const match = sample.material.find(m => m.transparent === live.transparent)
+      assert.notEqual(match, live)
+      assert.equal(match.customProgramCacheKey(), live.customProgramCacheKey())
+      for (const key of ['type', 'side', 'vertexColors', 'depthWrite']) assert.equal(match[key], live[key])
+    }
+  },
   'a low camera following a mage past a fir'(c) {
     c.eye = { x: 0, y: 1.6, z: 9 }
   },

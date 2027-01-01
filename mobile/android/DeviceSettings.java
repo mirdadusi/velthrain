@@ -1,6 +1,9 @@
 package tech.inspaired.velthrain;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.os.Build;
+import android.os.PowerManager;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -58,7 +61,7 @@ final class DeviceSettings {
         return "{\"quality\":" + STEPS[quality] + ",\"volume\":" + volume + ",\"haptics\":" + haptics + "}";
     }
 
-    AlertDialog dialog(Activity activity, Runnable apply) {
+    AlertDialog dialog(Activity activity, String pressure, Runnable apply) {
         ScrollView scroll = new ScrollView(activity);
         LinearLayout form = new LinearLayout(activity);
         form.setOrientation(LinearLayout.VERTICAL);
@@ -121,6 +124,9 @@ final class DeviceSettings {
         hint.setTextColor(Color.rgb(187, 206, 214));
         hint.setPadding(0, space, 0, 0);
         form.addView(hint);
+        TextView readings = label(activity, pressure);
+        readings.setPadding(0, 2 * space, 0, space);
+        form.addView(readings);
         return new AlertDialog.Builder(activity, R.style.DeviceDialog)
                 .setCustomTitle(title).setView(scroll)
                 .setNegativeButton("Cancel", null)
@@ -139,5 +145,75 @@ final class DeviceSettings {
         label.setTypeface(Typeface.SANS_SERIF);
         label.setTextSize(17);
         return label;
+    }
+}
+
+// Controller-local, independent of preferences and the WebView message port.
+final class DevicePressure {
+    private static final String[] LEVELS = {
+        "None reported", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown"
+    };
+    private int peak = -1;
+    private Runnable remove;
+
+    private static String label(int status) {
+        return status >= 0 && status < LEVELS.length ? LEVELS[status] : "Unavailable";
+    }
+
+    private void observe(int status) {
+        if (status >= 0 && status < LEVELS.length) peak = Math.max(peak, status);
+    }
+
+    // Keep references to the Android 10 listener interface off the older path.
+    private static final class Thermal {
+        static Runnable watch(PowerManager power, DevicePressure pressure) {
+            PowerManager.OnThermalStatusChangedListener listener = pressure::observe;
+            power.addThermalStatusListener(listener);
+            return () -> power.removeThermalStatusListener(listener);
+        }
+    }
+
+    void start(Activity activity) {
+        if (Build.VERSION.SDK_INT < 29) return;
+        PowerManager power = activity.getSystemService(PowerManager.class);
+        if (power == null) return;
+        try {
+            observe(power.getCurrentThermalStatus());
+            remove = Thermal.watch(power, this);
+        } catch (RuntimeException unavailable) {
+            // Diagnostics must not prevent startup on a restricted device.
+            peak = -1;
+        }
+    }
+
+    void stop() {
+        if (remove != null) {
+            try { remove.run(); } catch (RuntimeException unavailable) { /* Service already gone. */ }
+            remove = null;
+        }
+    }
+
+    String snapshot(Activity activity) {
+        int now = -1;
+        if (Build.VERSION.SDK_INT >= 29) {
+            PowerManager power = activity.getSystemService(PowerManager.class);
+            if (power != null) {
+                try { now = power.getCurrentThermalStatus(); }
+                catch (RuntimeException unavailable) { /* Leave unavailable. */ }
+            }
+        }
+        observe(now);
+        String memory = "Unavailable";
+        ActivityManager manager = activity.getSystemService(ActivityManager.class);
+        if (manager != null) {
+            try {
+                ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+                manager.getMemoryInfo(info);
+                memory = info.lowMemory ? "Low" : "No low-memory signal";
+            } catch (RuntimeException unavailable) { /* Leave unavailable. */ }
+        }
+        return "Thermal state at opening · " + label(now) +
+            "\nPeak in this window · " + label(remove == null ? -1 : peak) +
+            "\nSystem memory · " + memory;
     }
 }

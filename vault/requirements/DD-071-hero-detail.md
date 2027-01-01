@@ -10,6 +10,8 @@ status: active
 
 On mobile Low, the player should recognize their mage, staff and school crest while moving. Keep manual zoom, separate character detail settings and the existing resolution budget.
 
+[Returning opponents](DD-092-regional-hunts.md) use the existing named hunt models and camera bias. Preserve manual zoom and the automatic detail budget.
+
 ## Acceptance criteria
 
 ```gherkin

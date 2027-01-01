@@ -1,3 +1,4 @@
+import { grounds, applyGround } from './world/ground-art.js'
 import { terrainHeight, trail, clear, river } from '../world/terrain.js'
 import { caveTrail } from '../world/fallbanks.js'
 
@@ -133,6 +134,7 @@ export function* terrainData(i, j, withDetail = true) {
     uv[2 * k] = x / 5
     uv[2 * k + 1] = -z / 5
   }
+  if (grounds) applyGround(grounds['p' + i + 'z' + j], position, terrain)
   const data = { position, terrain, uv, normal: normals(position) }
   if (withDetail) {
     // Transfer only the compact indices alongside the worker's vertex data.

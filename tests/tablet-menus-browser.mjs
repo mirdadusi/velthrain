@@ -63,7 +63,7 @@ try {
     if (Context) window.AudioContext = class extends Context {
       constructor(...args) {
         super(...args)
-        window.audioStarted = true
+        window.audioStarted = this
       }
     }
     document.addEventListener('click', event => {
@@ -84,7 +84,6 @@ try {
   await page.waitForSelector('#loading', { state: 'hidden' })
   await page.waitForFunction(() => document.querySelector('#level').textContent === '10')
   const tap = key => page.tap('#panel [data-do="' + key + '"]')
-  assert.ok(await page.evaluate(() => !window.AudioContext || window.audioStarted))
   await page.tap('#hero')
   await tap('schools')
   await page.waitForFunction(() => metrics().speaker > 0)
@@ -132,6 +131,11 @@ try {
     await page.waitForSelector('[data-do="select:' + spell + '"][aria-pressed=true]')
   }
   assert.ok(await page.evaluate(() => spellTabs.isConnected))
+  await page.waitForFunction(() => {
+    const device = window.audioStarted
+    return !window.AudioContext || (device?.state === 'running' && device.currentTime > 0 &&
+      (device.sinkId === undefined || device.sinkId === ''))
+  })
   await page.close()
   for (let i=0; http.realmStatus().online && i<100; i++) await new Promise(resolve => setTimeout(resolve, 20))
   const hero = store.realm().accounts.get(hash).hero

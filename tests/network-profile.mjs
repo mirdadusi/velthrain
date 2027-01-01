@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+// Audit the complete decoded state separately from performance runs.
+const audit = process.env.VELTHRAIN_AUDIT === '1'
 const script = fileURLToPath(import.meta.url)
 const current = fileURLToPath(new URL('../', import.meta.url))
 const [reference, count = '200', frames = '60', side] = process.argv.slice(2)
@@ -37,6 +39,8 @@ if (!side) {
     assert.equal(after.workload, before.workload)
     assert.equal(after.outcome, before.outcome, before.workload + ' changed authoritative simulation')
     assert.equal(after.packets, before.packets)
+    assert.deepEqual(after.visible, before.visible)
+    if (audit) assert.equal(after.views, before.views, before.workload + ' changed reconstructed views')
     console.log(JSON.stringify({
       workload: before.workload,
       deltaBytes: after.bytes - before.bytes,
@@ -76,7 +80,7 @@ if (!side) {
       const p = join(world, id, 'Guest' + i, {
         level: 29, talents: [9, 10, 9], weapons: [5], armors: [5], version: 2, selkaQuest: 2,
       })
-      members.push({ id, packed: true, stream: 2, input: {}, actions: [] })
+      members.push({ id, packed: true, moving: process.env.VELTHRAIN_LEGACY !== '1', battle: !process.env.VELTHRAIN_LEGACY, stream: 2, input: {}, actions: [] })
       byId.set(id, { profile: { friends: [] } })
       if (workload === 'city') place(p, WAYPOINTS[1], i)
       else if (workload === 'boss') place(p, reeds[5], i)
@@ -114,6 +118,7 @@ if (!side) {
 
   function profile(workload) {
     const room = fixture(workload)
+    const decoded = audit && createHash('sha256')
     const { world, members } = room
     const inputs = {}
     const views = new Map()
@@ -177,6 +182,7 @@ if (!side) {
         decodeEffects(msg)
         const view = readState(views.get(peer), msg, peer.id)
         views.set(peer, view)
+        if (audit) decoded.update(JSON.stringify([view, msg.events, msg.ack]))
         assert.equal(view.online, size)
         assert.equal(view.time, world.time)
         const owner = view.players[peer.id]
@@ -208,7 +214,7 @@ if (!side) {
     }
     const outcome = createHash('sha256').update(JSON.stringify(world)).digest('hex')
     return {
-      side, workload, size, rounds, warmup, packets, skipped, resets, bytes, Mbps: round(bytes * 80 / rounds / 1e6),
+      side, workload, size, rounds, warmup, packets, skipped, resets, bytes, views: audit ? decoded.digest("hex") : undefined, Mbps: round(bytes * 80 / rounds / 1e6),
       meanBases: round(bases / rounds), viewersPerBase: round(packets / bases),
       visible: { players: round(players / packets), enemies: round(enemies / packets), bolts: round(bolts / packets) },
       simulationMs: times(sim), sharedMs: times(shared), recipientsMs: times(recipients),

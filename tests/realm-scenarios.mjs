@@ -119,9 +119,11 @@ function dungeons(seconds) {
     message(c, m) {
       if (m.type !== 'state' || c.index >= 6) return
       const key = roomOf(c.index)
-      const state = m.patch.world.selka
-      if (state) {
-        const fight = c.fight = state[key ? 'vault' : 'mill']
+      const { selka, encounterDelta } = m.patch.world
+      const slot = key ? 'vault' : 'mill'
+      const update = encounterDelta?.[0] === 'selka' && encounterDelta[1] === slot
+      if (selka || update) {
+        const fight = c.fight = update ? encounterDelta[2] : selka[slot]
         active[key] = fight.fighting
         if (active.every(Boolean)) simultaneous = true
         if (fight.duo && fight.first && ['drain', 'gate'].includes(fight.phase)) handoffs[key] = true

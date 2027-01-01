@@ -29,9 +29,20 @@ Scenario: Trade and hunt away from the original roads
   Given a traveller in each mainland province
   When each traveller explores the new villages and follows the frontier hunting paths
   Then every trader is accessible and each frontier hunt can wake a local pack
+
+Scenario: Survey the whole atlas before walking
+  Given a fresh survey for the ten atlas sheets
+  When a reader inspects the roads and markers before walking in Mireth
+  Then all 386 markers are available without cached terrain cells and only Mireth fills a bounded local index
 ```
 
 ## Decisions
+
+[Moving patrols](DD-094-road-patrols.md) also occupy selected branches along all eight mainland circuits. Mark the 192 outer hunting turns, including 64 patrol turns. Keep the 40 central patrol turns identifiable on the road and during guided travel. The island roads retain their smaller scale and have central patrols only.
+
+An atlas survey can describe roads and groves from their seeds. Build detailed 32 m road grading cells on local demand, with at most 1,024 cells per plan. Visiting, charting and revisiting in different orders must give identical heights, collision, trees and paths.
+
+The [lost waymarks](DD-096-discoveries.md) use the local province map and existing clear ground. Their optional guides preserve every numbered road destination and the 386 markers on the world overview.
 
 [Area, world coordinates, scale and streaming](../design/mainland-scale.md) · [Atlas](../design/world-atlas.md)
 
@@ -42,3 +53,5 @@ Scenario: Trade and hunt away from the original roads
 ## Verification
 
 [Executable examples](../../tests/scale-steps.js) · [Bounds and paths](../../tests/mainland-scale.test.js) · [Save migration](../../tests/march-migration.test.js) · [Measured results](../evidence/mainland-0410.md)
+
+[Local terrain and route audit](../evidence/world-scale-0430.md)

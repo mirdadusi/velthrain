@@ -7,6 +7,8 @@ status: active
 
 # Trace one cloud from sky to shadow
 
+[DD-097](../requirements/DD-097-visual-sync.md) describes the [editable renderer inputs](../guide/visual-catalogue.md). The [authoring process](visual-sync.md) preserves simulation time and attachment ownership.
+
 [DD-035 · Moving sky](../requirements/DD-035-moving-sky.md) · [DD-036 · Returning guard](../requirements/DD-036-returning-guard.md) · [Sky timelapse](../../previews/heavens-sky.mp4) · [Motion study](../../previews/heavens-motion.mp4)
 
 Stand on the Stillglass causeway and look east. A dark cloud crosses the disc, the paving loses its hard highlight and the amber staff stays readable against the mountain. Turn around. The light on the paving must still come from the east.

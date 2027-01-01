@@ -1,5 +1,8 @@
+import { hunts, huntPattern } from '../../core/almanac.js'
+
 // Select existing render assets without attaching an origin quest or floor
 // to the simulated enemy. These descriptors are shared across all frames.
+const regional = hunts.map((h, hunt) => ({ hunt, accent: h.color }))
 const eirn = { variant: 'vessa', accent: '#70ebda' }
 const orsava = [
   { variant: 'kiln', accent: '#70efff' },
@@ -39,6 +42,7 @@ const sailor = { variant: 'sailor' }
 const ordinary = {}
 
 export function expeditionCast(actor) {
+  if (actor.regional != null) return regional[huntPattern(actor)] ?? ordinary
   if (actor.othrysBoss) return othrys[actor.othrysBoss - 1] ?? ordinary
   if (actor.mirethBoss) return mireth[actor.mirethBoss - 1] ?? ordinary
   if (actor.avaraBoss) return avara[actor.avaraBoss - 1] ?? ordinary

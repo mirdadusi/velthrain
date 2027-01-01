@@ -48,10 +48,18 @@ The [position migrator](../../src/world/geography.js) recognises the 0.39 road b
 
 ## Work per view
 
+The [lost waymarks](discoveries.md) give the quieter corners four places to visit per mainland province. Keep their client-side stars on the province map and radar. The world overview, surveyed roads, collision and encounter grids stay unchanged.
+
+The [circuit patrols](road-patrols.md) add two melee opponents on each leg's middle branch. They reuse the local catchment and deadlines, with no simulation beyond pursuit range. A [trail sign](road-patrols.md#reading-the-next-turn) at each of the three turns uses the same survey as the walking guide. One local mesh suffices even where the road changes direction.
+
+For the [atlas](world-atlas.md), keep each graded road or point as a span of 32 m rows in every column it intersects, in survey order. Clear the old core's trees and rocks against the same 12 m approach corridors before publishing the grove list. Keep the random draw order fixed. Survey and scenery passes reuse one scratch list per plan so their scattered queries leave the traveller's local cells alone.
+
+Local height and route queries resolve the exact cell from the column. Reuse 32 × 32 slots per plan, tagging each slot with its absolute cell so a wrap cannot return the wrong road. A slot serves one synchronous lookup at a time. Both the atlas and detailed caches belong to the current JavaScript context and expire with it. They never enter saves.
+
 Keep the same 5 m terrain grid. [Height pages and nearby features](../../src/world/marches.js) are shared by gameplay and presentation. Each sampled province reuses an 8 × 8 ring of 32 × 32 sample pages, 16 bits per height. A page tag distinguishes the absolute location when a slot wraps. This caps height values at 128 KiB per plan. It does not bound total memory. Local collision buckets use a row stride of 256 and the world grid uses 4096 to avoid collisions between unrelated cells.
 
 [Rendering](../../src/render/world/marches.js) keeps up to 36 terrain meshes per cached province. A 150 m tile has 30 × 30 cells and at most 1,800 triangles. Nearby trees and rocks come from 128 m bins queried up to 300 m away on either axis when entering a new 20 m cell. Regional plans still store deterministic placements. The [scene manager](../../src/render/world/architecture.js) can prepare four adjoining regions at a corner. Include that case when measuring frame time and memory on devices.
 
 ## Verification
 
-Run the [three executable examples](../requirements/DD-090-scale.md#acceptance-criteria) before changing any dimensions. Use the [measurement record](../evidence/mainland-0410.md) to repeat the cell survey, routes, merchant checks, pack checks and migration exercises.
+Run the [executable examples](../requirements/DD-090-scale.md#acceptance-criteria) before changing any dimensions. Use the [measurement record](../evidence/mainland-0410.md) to repeat the cell survey, routes, merchant checks, pack checks and migration exercises. Check [atlas and local work](../evidence/world-scale-0430.md) separately, including the first walk after surveying.

@@ -8,6 +8,7 @@ import { WEAPONS, ARMORS, atWaystone, canRest, nextHunt } from '../core/sim.js'
 import { itemTile, market } from './expansion.js'
 import { WAYPOINTS, interiorAt } from '../world/places.js'
 import { huntingRoute, huntingRules, huntingTag } from './hunting-guide.js'
+import { regionalJournal, updateRegionalJournal } from './regional-guide.js'
 import { gearColors } from '../render/palette.js'
 
 const hour = (n) => String(n).padStart(2, '0') + ':00'
@@ -45,6 +46,7 @@ export function huntJournal(w, p, online) {
       ${next && canRest(p) && !online ? control('rest:' + next.i, `${tr('world.restUntil')} ` + hour(next.hour)) : control('map', tr('world.viewMap'))}</div>
     <small>${online ? tr('world.aDayLasts12MinutesWhile') : canRest(p) ? tr('world.restAtTheSanctuaryToSkip') : tr('world.returnToTheSanctuaryAndLeave')} ${w.publicRealm ? tr('world.raidCalendar') : tr('world.bossesRemainUntilSlain')}</small>
     ${w.publicRealm ? '<p>' + tr('world.raidRules') + '</p>' : ''}
+    ${regionalJournal(w, p)}
     ${huntingRoute(p)}
     <section class="worldNews">
     <p id="conditions"></p><div>
@@ -61,6 +63,7 @@ export function huntJournal(w, p, online) {
   </div>`
 }
 export function updateJournal(w, p) {
+  updateRegionalJournal(w, p)
   const c = clock(w)
   const time = `${tr('world.day')} ` + c.day + '  ·  ' + c.label + '  ·  ' + localLabel(c.phase)
   const current = w.vigil,

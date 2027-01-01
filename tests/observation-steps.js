@@ -1,3 +1,5 @@
+import { stallSummary } from './simulation-trace.js'
+import { localScenario } from './realm-scenarios.mjs'
 import assert from 'node:assert/strict'
 import { checkPulse, inspectObservation, requireDuration, observedMetrics } from '../tools/realm-observation.mjs'
 import { realmMetrics } from '../src/server/realm-ops.js'
@@ -14,6 +16,44 @@ export function pulse(ms) {
 }
 
 export const observationSteps = {
+  'a long simulation and a longer broadcast on separate cycles'(c) {
+    c.cycles = [
+      { cycle: 9, begin: 0, sim: 112, end: 116, cpu: 11, simCpu: 8, switches: 1 },
+      { cycle: 10, begin: 116, sim: 123, end: 626, cpu: 8.5, simCpu: 3, switches: 18 },
+    ]
+  },
+  'the replay splits the longest cycle at the end of simulation'(c) {
+    c.result = stallSummary(c.cycles, [], true)
+  },
+  'its own phase times, uncharged time and process context switches stay together'(c) {
+    assert.deepEqual(c.result.longest, { cycle: 10, elapsedMs: 510, cpuMs: 8.5, collections: 0,
+      simulationMs: 7, simulationCpuMs: 3, projectionMs: 503, projectionCpuMs: 5.5,
+      outsideThreadMs: 501.5, processInvoluntarySwitches: 18 })
+    assert.equal(stallSummary(c.cycles, [], false).longest.outsideThreadMs, undefined)
+    assert.equal(stallSummary([{ ...c.cycles[0], cpu: 117 }], [], true).longest.outsideThreadMs, 0)
+  },
+  'one slow elapsed cycle with little CPU work and one exactly at the threshold'(c) {
+    c.cycles = [{ begin: 0, end: 50, cpu: 7 }, { begin: 64, end: 180, cpu: 10 }]
+  },
+  'the profiler checks for concurrent collection intervals'(c) {
+    const gc = [{ startTime: 50, duration: 14 }, { startTime: 100, duration: 9 }, { startTime: 180, duration: 3 }]
+    c.result = stallSummary(c.cycles, gc)
+  },
+  'only the slow cycle is flagged and only overlapping collections count'(c) {
+    assert.deepEqual(c.result, { count: 1, withGC: 1, longest: { elapsedMs: 116, cpuMs: 10, collections: 1 } })
+  },
+  'a local defender already at the mill'(c) {
+    c.mage = { index: 0 }
+    c.test = localScenario('boss', 6, 60)
+    c.test.message(c.mage, { type: 'state', patch: { world: { selka: { mill: { phase: 'gate' } } } }, hero: {} })
+  },
+  'the battle update changes just the mill clock'(c) {
+    const encounterDelta = ['selka', 'mill', { phase: 'strike', remaining: 5.3 }]
+    c.test.message(c.mage, { type: 'state', patch: { world: { encounterDelta } }, hero: {} })
+  },
+  'the defender sees the active phase and the next remaining time'(c) {
+    assert.deepEqual(c.mage.fight, { phase: 'strike', remaining: 5.3 })
+  },
   'an interrupted day with two saved pulses'(c) {
     c.records = [{ type: 'start', runId: 'day', seconds: 86400, host: 11 },
       ...[5000, 10000].map(ms => ({ type: 'pulse', runId: 'day', ...pulse(ms) }))]

@@ -44,9 +44,28 @@ A local capacity investigation starts with a measured mixed 200-player run inclu
 
 Count completed trades acknowledged by both players, changed balances and progress after reload. Require both boss rooms to show a cooperative handoff and a damage window during overlapping fights, then verify operator participation and victory. Report the actual workload and local transport. A complete local result leaves the public limit unchanged.
 
+For the [local stall diagnostic](../design/realm-endurance.md#checking-contention), separate elapsed time, CPU time and observed overlap with garbage collection. Keep the report independent of network delivery and release qualification. A battle-aware simulated defender must act on the current reconstructed state, even when only one clock changes.
+
+When diagnosing a pause, report simulation and delivery from that same cycle. Show how much elapsed time was outside the measured thread CPU and report process-wide switches separately. Do not mix in another cycle's longest phase or assign a cause from this difference.
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: Diagnose a stalled broadcast without mixing different peaks
+  Given a long simulation and a longer broadcast on separate cycles
+  When the replay splits the longest cycle at the end of simulation
+  Then its own phase times, uncharged time and process context switches stay together
+
+Scenario: Inspect a slow local broadcast under contention
+  Given one slow elapsed cycle with little CPU work and one exactly at the threshold
+  When the profiler checks for concurrent collection intervals
+  Then only the slow cycle is flagged and only overlapping collections count
+
+Scenario: Rehearse a boss with partial room clocks
+  Given a local defender already at the mill
+  When the battle update changes just the mill clock
+  Then the defender sees the active phase and the next remaining time
+
 Scenario: A rollback can keep every character ID
   Given an independent encrypted run with 200 players and a matching restart
   When one restored hero loses an upgrade but keeps the same ID

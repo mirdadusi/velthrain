@@ -12,6 +12,8 @@ Walk beyond the old border or take a waystone to open terrain where a mage can p
 
 The same group rules apply to [district hunting camps](DD-086-districts.md) and the [eight countryside camps in every land](DD-088-marches.md). Two creatures in each group [wait for a damaging hit](DD-087-disposition.md). Keep the 100 Vale, 600 district, 400 central road and 960 [outer road](DD-090-scale.md) homes distinct. Travelling between areas must preserve each fallen enemy’s remaining wait.
 
+The [rear tomb](DD-093-tombs.md) in each crypt holds its fallen slots while a visitor clears the pack and challenges its guardian. All other packs keep the ordinary refill rules.
+
 ## Acceptance criteria
 
 ```gherkin
@@ -31,6 +33,8 @@ The stone must offer a clear landing. Keep the four approaches open to movement 
 The World Hunts journal recommends a ground and direction for the current level. Keep each scheduled boss portrait visible and its spawn time clear of its name on desktop, tablet and phone. Choosing the recommendation opens the map without spending a scroll.
 
 ## Decisions
+
+[Moving patrols](DD-094-road-patrols.md) share the world-time refill and reward rules. They have separate slots and wake from farther away than the stationary packs.
 
 [Hunting grounds](../design/hunting-grounds.md) · [Atlas](DD-007-atlas.md) · [Progression](DD-012-ascent.md)
 

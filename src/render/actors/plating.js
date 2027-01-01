@@ -1,3 +1,4 @@
+import { gear, socketMesh } from './character-art.js'
 // Details are lofted directly onto the skinned robe. Keep the outlines
 // readable from behind, where the camera spends most of a journey.
 const { PI, sin, cos, abs } = Math
@@ -901,6 +902,8 @@ export function marchingMage(g, lady, armor, weapon, cloth, gem, light, elf = fa
     g.bone = 'hand' + s
     g.oval(leather, s * 0.346, 0.971, 0.088, 0.074, 0.096, 0.073, 6, 4)
   }
+  if (gear && gear['badge' + armor]) socketMesh(g, gear['badge' + armor], false, true)
+  if (gear && gear['staff' + weapon]) return socketMesh(g, gear['staff' + weapon], true, true)
   g.bone = 'hand1'
   g.shell(
     leather,

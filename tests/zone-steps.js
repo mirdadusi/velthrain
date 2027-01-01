@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { createWorld, join, step } from '../src/core/sim.js'
 import { readState } from '../src/net/stream.js'
-import { realmBroadcast } from '../src/server/realm-stream.js'
+import { nearbyMages, realmBroadcast } from '../src/server/realm-stream.js'
+import { worldZones } from '../src/server/world-zones.js'
 import { interiorAt } from '../src/world/places.js'
 
 function receive(peer, send) {
@@ -15,6 +16,62 @@ function enter({ room }) {
 }
 
 export const zoneSteps = {
+  'a hundred isolated groups of two travellers'(c) {
+    c.groups = Array.from({ length: 200 }, (_, id) => ({
+      id, x: (Math.floor(id / 2) % 10 - 5) * 192 + 3, z: (Math.floor(id / 20) - 5) * 192 + 3,
+    }))
+    c.key = p => Math.floor(p.x / 6) * 4096 + Math.floor(p.z / 6)
+  },
+  'each group looks around before a mage reaches the exact outer boundary'(c) {
+    const zones = () => worldZones(c.groups, [], c.key)
+    c.probes = []
+    for (const zone of zones().values()) {
+      const get = zone.cells.get.bind(zone.cells)
+      let probes
+      zone.cells.get = k => { probes++; return get(k) }
+      for (const [key, [first, second]] of zone.cells) {
+        probes = 0
+        assert.deepEqual(nearbyMages(zone, key, first), [first, second])
+        c.probes.push(probes)
+      }
+    }
+    const first = c.groups[0]
+    Object.assign(c.groups[2], { x: first.x + 48, z: first.z })
+    Object.assign(c.groups[3], { x: first.x - 48.001, z: first.z })
+    const zone = [...zones().values()].find(z => z.mages.has(first.id))
+    c.arrival = nearbyMages(zone, c.key(first), first).map(p => p.id)
+  },
+  'isolated groups check at most nine fine cells each and the arrival remains visible'(c) {
+    assert.equal(c.probes.length, 100)
+    assert.deepEqual(c.arrival, [0, 1, 2])
+    assert.ok(Math.max(...c.probes) <= 9, 'fine cells checked per group: ' + Math.max(...c.probes))
+  },
+  'sixteen road observers sharing a march with a distant pack'(c) {
+    const world = Object.assign(createWorld(), { publicRealm: true, enemies: [] })
+    c.room = { world }
+    c.observers = []
+    // Both endpoints are exactly 48 m from the centre. The next is 1 mm outside.
+    for (let i = 0; i < 16; i++) {
+      const peer = { id: 'm' + i, moving: true }
+      const x = 73923 + i * 144
+      Object.assign(join(world, peer.id, 'Moss'), { x, z: 3 })
+      c.observers.push(peer)
+      for (const dx of [48, -48, 48.001, -48.001])
+        world.enemies.push({ id: 'enemy' + world.enemies.length, kind: 'wraith', hp: 1, x: x + dx, z: 3 })
+    }
+    c.reads = 0
+    world.enemies.push({ id: 'far', kind: 'knight', hp: 1, z: 1300,
+      get x() { c.reads++; return 75000 } })
+  },
+  'each cell receives the enemies on its own visibility boundary'(c) {
+    const send = realmBroadcast(c.room, [])
+    for (const peer of c.observers) receive(peer, send)
+  },
+  'each view keeps the exact local order without testing the distant pack in every cell'(c) {
+    for (const [i, peer] of c.observers.entries())
+      assert.deepEqual(peer.view.enemies.map(e => e.id), ['enemy' + (i*4), 'enemy' + (i*4+1)])
+    assert.ok(c.reads < c.observers.length, c.reads + ' distant reads')
+  },
   'two mages at the crypt gate and a witness on the road'(c) {
     const world = createWorld()
     world.publicRealm = true

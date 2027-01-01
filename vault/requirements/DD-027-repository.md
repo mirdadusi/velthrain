@@ -14,7 +14,14 @@ The architecture guide must identify who owns a resource, when it is released, w
 
 ## Acceptance criteria
 
+When testing alongside the local game, provide a [bounded test run](../design/architecture.md#testing-beside-the-preview) in the editor and terminal. Keep the existing standalone and CI commands available. Leave simulation, delivery and seat counts independent of the test runner.
+
 ```gherkin
+Scenario: Run all tests while playing the local preview
+  Given the standalone suite and the editor tasks
+  When a developer runs All tests beside the local game
+  Then at most two test files run together with the same coverage as the standalone suite
+
 Scenario: Follow code in the guide
   Given the production modules in the source tree
   When the developer opens the generated source map
@@ -37,8 +44,12 @@ Scenario: Keep local instrumentation separate from the deployed game
 
 ## Implementation
 
+[Editor tasks](../../.vscode/tasks.json) · [Local commands](../../package.json)
+
 [code-atlas.mjs](../../tools/code-atlas.mjs) · [sim.js](../../src/core/sim.js) · [view.js](../../src/render/view.js) · [rooms.js](../../src/rooms.js)
 
 ## Verification
+
+[Local CPU scheduling comparison](../evidence/scheduling-0440.md)
 
 [Executable steps](../../tests/dhoram-steps.js) · [Release checks](../evidence/unstruck-bell.md)

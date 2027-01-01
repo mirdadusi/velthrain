@@ -30,6 +30,54 @@ Each [texture scan](../../src/render/loading.js) visits a shared material once. 
 
 The [timing hooks](../../src/client/scene-timing.js) separate world and scenery, actors, effects, transforms and draw submission. Town work falls under scenery. Shadow time is included in submission time and must only be counted once. Interpret changes in geometry, program and texture counts alongside the slow frame. These counters alone cannot prove a GPU bottleneck.
 
+## Preparing the first scene
+
+For [DD-059](../requirements/DD-059-arrival.md), a valid gesture opens sound once. Let the browser choose the context rate and read it once for the hall response. Keep two channels, 2.7 seconds, the 27 ms early cutoff and the same decay and random sequence. A muted player opens no context. Keep the device failure path and gesture activation. Measure time inside the browser's audio constructor separately from the work that follows.
+
+On implementations with output switching, create a context in the input handler with no initial output, suspend it immediately and select the system default asynchronously. Construct the graph and play the first requested UI cue only after routing. Coalesce taps while pending, respect a later mute or page hide, and defer resume while hidden. Never enumerate devices, request permission, set a custom sample rate or change system volume. Use ordinary creation if unsupported, rejected or still waiting after two seconds. A late suspension cannot start another switch. Close any discarded context. Do not retry a refused ordinary device on subsequent taps.
+
+Start the existing face atlas requests and common tile requests only after renderer creation. Keep the final image batch check and upload drain. The cloth and skin fields belong to the shared actor materials. Advance them in short tasks before the first faded figure reaches compilation. Generate the same pixels in the original order. A portrait that arrives in the middle must finish the same job. Never expose a partial texture. The view can upload the completed fields through its existing queue once.
+
+Use the existing faded skinned sample to trigger the initial environment filter with the same target, lights and camera. Restore the previous target immediately. Give the browser a task boundary before asking for the entire scene, including the hidden samples. Skip this extra pass when floating point reflections are unavailable or disabled. Continue waiting for the real spawn, shader bindings, uploads and first world draw before lifting the loading cover. No change to speculative previews, authentication, timers, movement or active play.
+
+Give the entry cover a frame opportunity before creating the graphics context. Bound the wait when the tab stops painting. Prefer a decoded full-size bitmap for each opaque face atlas with no orientation, premultiplication or colour conversion. Keep its source alive for portraits and restoration. Fall back to the original image loader on unsupported or failed decoding. Start common terrain uploads from completion callbacks owned by the current view. Use the same deduplicating queue for the final sweep and the visible sky's cloud and lightning maps. Ignore callbacks belonging to a replaced map. Keep each upload in its own browser task. Prefer a scheduler yield when available, otherwise post a message and close both ports on delivery. Share this yield with view construction, in particular the nine successive regional builders. Avoid a chain of nested zero-delay timers. Leave the separate fence polling delay in place.
+
+After the initial camera, light and film setup, submit the faded sample with Three's synchronous `compile` and restore the target before yielding. This still runs the original environment filter. Reserve asynchronous shader checks and the film passes for the subsequent compile that includes the sample. Preserve the same cube faces, mip levels, materials and targets. Never move this cost to a playable frame.
+
+Pass the entry queue to the existing breakable material requests. Their wood is already shared with the road queue. The ceramic normal can arrive before the roofs and wall plaster, so submit it through the same ownership check as common tiles. Keep the final sweep, including for a texture that was requested by another material first. No additional prefetch or permanent upload listener is needed.
+
+During the full entry link and initial binding pass, allow two more 1,024-square landscape transfers (8 MiB of RGBA before mipmaps). If more are ready, let the serial queue resume on the existing binding promise and yield before upload. This covers the overlap with nearby architecture links without introducing a dependency on an optional preview. This bounds concurrent submissions while the driver is busy. It does not bound total texture memory. Count only full-size landscape maps after any mobile resize. Keep duplicate suppression, the final drain and retry. A failed link releases the pacing wait and the original promise still rejects entry. There is no new fence, timer, graphics query or pacing window during play.
+
+After the first scene compilation, use the remaining covered preparation time for ready program bindings, four at most per task. Include this pass in the initial preparation barrier. Never inspect them from the sign-in form. Do not start a connection early or defer the final mandatory binding pass. Compare equal presets and verify the actual uploaded pixels, program counts, sound, total time and gaps.
+
+See [texture transfers and reflection filtering](../evidence/graphics-entry-0440.md) and [loading pauses and time to play](../evidence/entry-0440.md) for paired entry measurements and remaining device checks.
+
+## Assembling the selected spawn
+
+[DD-059](../requirements/DD-059-arrival.md) keeps the actual first snapshot under the loading cover. After destination preparation, advance cold geometry with the same cancellable 3 ms assembly loop. Its budget is a target checked between generator steps. A single geometry operation may take longer. Do not start a second worker or generate the whole world. Only a visible landscape needs the outer ring. Keep its original indexed grid, including the seam, and preserve the order of the normal sums. Split generation across small groups of columns and normal batches.
+
+Select deer using the current snapshot, room and distance rules. Build only the required rigs, yielding between body sections. Keep the existing 44-unit rift loading boundary and stage the masonry apart from terrain updates. Attach the complete arch and floor together. Leave the warning, cooldown, visibility and pose calculations in the ordinary update. Discard unfinished local buffers on cancellation. Retain finished objects for later frames and keep synchronous first-use fallback on ordinary crossings. Never suspend the active game loop. Compare work before the first post-welcome link, time to the final cover release, the longest callback gaps and subsequent live frames.
+
+See the [first snapshot comparison](../evidence/snapshot-0440.md) for measured task lengths, callback intervals and geometry checks.
+
+## First use on a turn
+
+The [arrival contract](../requirements/DD-059-arrival.md) includes the first debris burst and the [first crossing by a deer](ruin-sightlines.md#waterfall-banks-waystones-and-deer). Both can happen while turning without a local cast. A new material variant can force synchronous driver queries during drawing. Select the live program variants during normal scene compilation and use the existing bounded binding preparation. Keep the ordinary rendering fallback after a context reset. Never wait for a shader from the game loop.
+
+The [two fragment pools](../../src/render/world/breakable-art.js) begin empty but already own RGB attributes for their entire capacity. This moves 4,608 bytes of typed arrays to entry. The first hit overwrites each live colour before drawing it. The simulation owns the hit, repair time and rewards. The renderer writes a dense prefix from slot zero on each tick. Replace any pending matrix and colour upload ranges with that complete prefix, including after overlapping hits. An empty tick schedules no new upload. A draw after skipped renders can still flush a pending range. A first buffer allocation transfers its full capacity. Reuse the same arrays across expiry, later bursts and different materials.
+
+The optional browser check observes shader sources when the browser receives them. Match attached shaders to their program by identity. Record the first link, uniform discovery and use separately. Never issue an extra synchronous WebGL query to identify the material. The check inserts one synthetic impact into a disposable local receiver after entry. Keep it out of ordinary timing runs and the shipped client.
+
+## Standing controls
+
+On each HUD update calculate the current quest action and signature state. On each map update calculate the current rift trigger and warning. Check the attributes and shortcut text on the actual elements before assigning them. Keep these checks independent so a change in one control cannot delay another. Cooldowns, alerts and progress still advance while the player stands still. Do not retain a previous player, assume an element survived a screen change or lengthen any refresh interval. [DD-050](../requirements/DD-050-displays.md) covers an externally changed control. The [browser check](../../tests/local-profile-browser.mjs) observes repeated writes on a stationary mage.
+
+## Callback reference
+
+Before navigation, the [frame harness](../../tests/frame-profile.mjs) samples 100 intervals on the visible blank page after ten warm-up callbacks. Keep the viewport, browser and page for the whole run. During play the observer runs ahead of the game callback. Attribute accumulated realm draws to the interval ending at this observation. Break the sequence across loading, hidden pages, panels and measurement boundaries.
+
+The [interval summary](../../tests/frame-cadence.js) counts an interval with one or more WebGL submissions once. Preserve the older draw-only FPS and timings for comparison. Equal 30 Hz callback rates on blank and active pages with no skipped draws show that the game kept pace with the available callbacks. They leave the source of the browser cadence and spare GPU capacity unresolved.
+
 ## Reproduce the checks
 
 ```sh
@@ -50,3 +98,43 @@ node --test --test-name-pattern='DD-050|DD-054|DD-059|DD-071' tests/behaviour.te
 The first command starts a fresh Node process, prepares the mage, then presents a knight, wraith, archer, warden and two more soldiers. With the synthetic clock held still it took 182 iterator calls over 16 simulated frames, at most twelve calls in any frame. The seven temporary meshes held 277,784 bytes of index and vertex arrays in total. This excludes scene objects and driver storage. The replay measures work counts. Device frame times, shader latency and the original tester route require separate [browser and hardware checks](../evidence/rendering-0375.md).
 
 Revert the client bundle if an attack lacks a visible target, an interaction is delayed, a temporary body survives after its correct rig arrives or a blocker moves as detail fills in. No persistence or server migration is involved.
+
+## Live outfit changes
+
+[DD-050](../requirements/DD-050-displays.md) requires remote costume construction to share a bounded allowance across the view. Keep the last complete outfit on its live skeleton. Reuse prepared buffers, cancel abandoned work and preserve the separate arrival lanes.
+
+[The view](../../src/render/view.js) starts and ends one [refit lane](../../src/render/actors/approach.js) per assembly. Only a changed remote outfit enters it. The numeric part of the recipe uses the weapon and armour tier as digits in base eight, followed by flags for appearance, portrait, ancestry and distance. Detail and the forge or mantle key complete the identity. Matching players can continue the same recipe. Reversing the camera, changing gear again or leaving range stops an unrequested job at frame end. Clearing actors closes it immediately.
+
+The lane allows four requests and 64 iterator advances with a shared 3 ms target. Check the clock between advances. An individual step, material binding or GPU upload may run longer. The original two attack and arrival lanes retain their own limits. A trial with twelve steps and 1 ms left five players waiting after 180 frames on WebKit Ultra. See the [tradeoff and measurements](../evidence/crowd-pacing.md).
+
+[Construction](../../src/render/actors/actors.js) pins shared meshes until the complete body, visible face and inlay can be adopted in one call. Generator cancellation and adoption both release temporary pins. The live skeleton, braid, costume proportions and visible face stay together while the job runs. The same pose, hit, spell, fade, ground and selection paths continue. The local mage and portraits remain immediate. No network state, collision, gear stats, animation clocks or adaptive thresholds change.
+
+## Timing the longest interval
+
+[DD-050](../requirements/DD-050-displays.md) requires an opt-in measurement on the device. Compare successive active entries using a monotonic clock. The previous completed loop owns the work inside the gap. A menu, hidden page or fresh session breaks the pair. Keep the final interval even when it closes the sixty-second test. Match sparse GPU queries to the draw that issued them. No waiting, forced presentation or extra queries in ordinary play.
+
+[The main loop](../../src/main.js) takes an extra entry reading only when the local measurement is active. It keeps the original animation timestamp for simulation, quality control and existing report fields. [The profiler](../../src/client/local-profile.js) measures work through the previous finish marker. This includes the HUD. The remainder includes any subsequent bookkeeping, asynchronous tasks and browser scheduling. It is not a GPU duration. The timestamp age at the closing callback is an overlapping clue. Only complete pairs get a breakdown. The maximum retains its exact duration outside the histogram and the first occurrence wins a tie.
+
+One sequence number identifies each measured draw. [The existing GPU query](../../src/render/gpu-profile.js) carries that number through delayed readback. A valid sample always contributes to the GPU distribution. Only a matching owner can fill the current maximum. Disjoint, unsupported, pending and superseded measurements cannot be borrowed. Stopping disposes the query. Reset drops the result. [The local display](../../src/client/diagnostic-ui.js) formats a snapshot without changing the report payload or consent.
+
+The [crowd harness](../../tests/crowd-profile.mjs) can schedule one extra task and one zero-timeout fence check per draw. It owns at most one sync object, deletes it even if the task loses the race and ignores stale messages. The delayed timer is cancelled at the next callback. The harness neither flushes nor waits for a signal. No shipping game code imports the experiment. See [Phase 10 results](../evidence/callback-pacing.md).
+
+## Cold entry and cave previews
+
+The [loading helpers](../../src/render/loading.js) run the first actor generator in cooperative 2 ms tasks while [the view](../../src/render/view.js) waits for terrain. Actor surfaces have already loaded. Only the CPU work overlaps. Wait for ground and actor together before compiling the actor. On a ground error, close pending work at the next slice or dispose the completed actor. Propagate the original error. Keep the existing snapshot, selection and final draw barriers.
+
+At the start of the [chamber](../../src/render/world/grotto.js) generator, prepare the seven actual materials representing ten passes. The floor and marble use the same shader as the rock with different uniforms. Queue five empty meshes carrying the position and normal flags of the finished surfaces. Missing either attribute risks compiling unused variants. The first two groups each pair opaque materials. The final three submit a single transparent material each. Only finished geometry enters the scene. The normal texture sweep still covers late maps, points and sprites.
+
+Schedule at most one group per animation frame and let the existing preview helper resolve bindings asynchronously. The budget limits these submissions. Other rendering and a forced early crossing can still link programs. A generation counter invalidates a cancelled request before a retry can revive it. The view guards session changes. The two caves retain at most one palette each and can rebuild discarded grids with it. See [measurements and remaining limits](../evidence/candidate-0450.md).
+
+[DD-059](../requirements/DD-059-arrival.md) lets a staged first mage use idle turns during ground preparation. The actor must join the existing readiness checks before sign-in. Near a waterfall, pace the detached cave's material submissions across frames. Skip work after a session change or room attachment. Never postpone authoritative entry or change the first visible surface to satisfy the preview budget.
+
+## Device pressure
+
+[DD-050](../requirements/DD-050-displays.md) keeps heat and memory indications in the existing native settings. Use event notifications and one snapshot when opening the sheet. No graphics loop polling, web bridge fields, persistent counters, network requests or automatic quality changes. OS thermal categories are not temperatures or proof of throttling.
+
+[Android activity](../../mobile/android/GameActivity.java) owns [DevicePressure](../../mobile/android/DeviceSettings.java). On Android 10 and later, read [PowerManager thermal status](https://developer.android.com/reference/android/os/PowerManager) at startup and on opening. Track the highest reported category through a listener and unregister on destruction. An unavailable listener leaves the peak unavailable. Older releases skip this API. A separate [system low-memory flag](https://developer.android.com/reference/android/app/ActivityManager.MemoryInfo) is sampled only on opening. A missing service must leave the settings usable.
+
+The [iOS controller](../../mobile/ios/Velthrain.swift) reads [ProcessInfo thermal state](https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.property) before observing changes. Capture the state on notification and update the maximum on the main queue. Count [memory warnings delivered to the controller](https://developer.apple.com/documentation/uikit/uiviewcontroller/didreceivememorywarning%28%29). Pass these values separately to the [sheet](../../mobile/ios/DeviceSettings.swift), outside its Codable preferences.
+
+A native window may span several journeys, including time in the background. Recreation resets the observations. Compare readings taken around the same [local capture](../guide/frame-time.md#extend-the-test-to-twenty-minutes). A low warning count does not establish app memory usage, available GPU space or absence of pressure. See [Phase 11 evidence](../evidence/session-pressure.md).

@@ -58,6 +58,7 @@ export class MeshBuffer {
     if (!this.capacity) this.reserve(1)
     const { capacity, xyz, finish, paint, joints, weights, indices, vertexCount } = this
     const g = new BufferGeometry()
+    if (typeof __VT_SHAPES__ === 'undefined' && this.artKey) g.userData.pattern = this.artKey
     for (const [key, array, width] of [
       ['position', xyz, 3],
       ['color', paint, 3],

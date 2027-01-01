@@ -51,6 +51,8 @@ Scenario: Keep rain through a storm front
 
 ## Decisions
 
+[Shared visual editing](DD-097-visual-sync.md) · [Study and production boundaries](../design/visual-sync.md)
+
 Follow [the Vale forecast](../design/moving-sky.md#longer-forecasts-and-a-clearer-road). Give a fresh world a clear morning, ease changes into daylight or night and keep the terrain boundary hidden. In a landscape view with an 8–35 m clear range, full fog should start beyond 5.5 m and become opaque beyond 29 m. Preserve the 12-minute day, moon damage, local warnings and scheduled encounters.
 
 Preserve the seeded 256 × 256 cloud and surface map byte for byte while preparing it once for all materials. One atmospheric mist tint must follow the lit scene, while each wisp keeps its own motion and opacity. Skip unused mist work indoors and under Minimal weather. Switching back to Full must immediately restore every visible layer at its current position. Keep the Mireth spore warning independent.

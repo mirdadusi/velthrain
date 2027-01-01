@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { MathUtils } from 'three'
 import { aimHand } from './choreography.js'
 
@@ -52,7 +53,7 @@ export function duelMotion(b) {
     const roll = (0.138 * side * absorb + 0.065 * (thrust - check)) * free
     b.spine.rotation.x += pitch
     b.spine.rotation.z += roll
-    b.head.rotation.x -= 0.72 * pitch
+    b.head.rotation.x -= artValues.parryHead * pitch
     b.head.rotation.z -= 0.79 * roll
     b.lids.scale.y *= 1 - 0.36 * absorb
     const protect = free * Math.min(1, palm + 0.62 * ready)

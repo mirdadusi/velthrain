@@ -113,6 +113,14 @@
   border-color: #76b9c9;
   color: #b5edee;
 }
+#interact.walking small {
+  display: block;
+  margin-top: 3px;
+  color: #ffe3ab;
+  font: 600 12px/1.2 var(--body);
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
+}
 @media (max-width: 740px) {
   #panel.map:has(.districtTabs) {
     width: min(94vw, 520px);

@@ -18,6 +18,8 @@ Select **Othrys** from the **Ashen Vale** to see how the two itineraries work.
 
 The route highlight follows the roads and ships. The expedition list remains available for players following the story. Both begin in the current land, including when the player opens the atlas inside a ward or tomb.
 
+Plan scheduled hunts from the [regional guide](regional-guide.md). The world atlas supplies the route to the land. Its 386 stops retain their existing identities. The local road and tomb maps supply the final approach and encounter status.
+
 ## Cartography
 
 Eight provinces share one mainland. Norrveil and Lethra lie in the north. The Vale, Avara and Mireth span the centre. Selka, Orsava and Dhoram form the southern shore. Eirn lies to the west, with ships to the Vale and Selka. Othrys lies across the sea east of Mireth.

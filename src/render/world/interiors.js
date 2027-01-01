@@ -1,3 +1,6 @@
+import { layouts } from './world-art.js'
+import { shapes } from '../authored.js'
+import artValues from '../visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { barrel, lantern } from './village.js'
 import { doorSeal, frontage, lancet } from './city.js'
@@ -333,8 +336,8 @@ function mechanism(region) {
   return {
     globe,
     turn(t) {
-      globe.rotation.y = 0.094 * t
-      for (const [i, ring] of rings.entries()) ring.rotation.y = t * (0.48 - i * 0.058) + i * 1.7
+      globe.rotation.y = artValues.globeSpin * t
+      for (const [i, ring] of rings.entries()) ring.rotation.y = t * (artValues.ringSpin - i * artValues.ringSpacing) + i * 1.7
     },
   }
 }
@@ -386,6 +389,7 @@ function lunette(b, x, z) {
 
 function observatory(b, hall) {
   const { drum, beam, box } = b
+  const size = artValues.meridianInlayMetres
   drum('tile', 0x5e7184, 0, -0.18, 0, 16.3, 16.3, 0.56, 48)
   for (const r of [2.4, 2.68, 4.2, 6.6, 6.9, 9.3, 11.65, 12.09, 14.01]) {
     band(b, 'metal', gold, 0, 0.122, 0, r, 0.088, 0.028, 72)
@@ -396,7 +400,7 @@ function observatory(b, hall) {
     if (j % 8 === 0) {
       box('metal', gold, sin(a) * 7, 0.12, cos(a) * 7, 0.092, 0.03, 8.35, a)
       box('metal', bronze, sin(a) * 7.83, 0.14, cos(a) * 7.83, 0.87, 0.065, 0.87, a + PI / 4)
-      box('glow', ice, sin(a) * 7.83, 0.19, cos(a) * 7.83, 0.43, 0.015, 0.43, a + PI / 4)
+      box('glow', ice, sin(a) * 7.83, 0.19, cos(a) * 7.83, size, 0.015, size, a + PI / 4)
     }
   }
   for (let i = 0; i < 12; i++) {
@@ -716,6 +720,7 @@ export function* furnishSteps(region, hall, index, glyph) {
   else if (index === 1) observatory(b, hall)
   else shop(b, hall, index)
   yield
+  if (shapes || layouts) b.finish.pattern = 'hall' + index
   const data = b.finish()
   const root = data.group
   const shafts = windowLight(root, index)

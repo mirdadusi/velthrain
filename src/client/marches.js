@@ -3,6 +3,10 @@ import { practiceSite } from '../world/practice-sites.js'
 import { frontiers, marches, marchAt, marchFeatures, marchHeight, marchPlan } from '../world/marches.js'
 import { marchGates, roadSign, marchShop } from '../world/march-gates.js'
 import { band, route } from './boroughs.js'
+import { roadPatrols } from '../world/road-patrols.js'
+import { regionalSite } from '../core/regional-hunts.js'
+import { regionalWalk } from './regional-guide.js'
+import { discoveryPoints, discoveryRoutes } from './discoveries.js'
 
 const markers = new Map()
 export function marchPoints(room) {
@@ -62,9 +66,15 @@ export function borderPoints(room) {
   return crossings.get(room)
 }
 
-export function marchGoal(p, id) {
+export function marchGoal(p, id, w) {
   const room = marchAt(p.x, p.z)
   if (room && id === 'practice') return practicePoint(room)
+  if (room && /^discovery[0-3]$/.test(id)) return discoveryPoints(room)[Number(id.at(-1))]
+  if (room && id === 'regional') return regionalPoint(room, w)
+  if (room && /^patrol\d+$/.test(id)) {
+    const point = roadPatrols(room)[Number(id.slice(6))]
+    if (point) return { ...point, range: 12 }
+  }
   if (room && /^outer\d+$/.test(id)) return outerPoints(room)[Number(id.slice(5))]
   if (room && /^border\d+$/.test(id)) return borderPoints(room)[Number(id.slice(6))]?.goal
   if (room && /^march\d+$/.test(id)) return marchPoints(room)[Number(id.slice(5))]
@@ -78,13 +88,35 @@ export function byRoad(room) {
   return t('map.byRoad', { distance: Math.round(distance) })
 }
 
-export function marchRoutes(p, room, province = false) {
+// Stop on the approach. Standing on a home can prevent the encounter
+// appearing for everyone, including players who arrived before opening.
+export function regionalPoint(room, w) {
+  const site = regionalSite(room, w)
+  if (site) return { ...site, range: 16, kind: 'boss', name: t('world.regionalHunt'),
+    regionalGuide: room.index, regionalFork: w?.regionalFork === room.index ? room.index : null,
+    accent: '#99deed', label: [0, -1.7] }
+}
+
+function patrolRoutes(p, room, province) {
+  const routes = roadPatrols(room).map((mark, i) => {
+    if (mark.outer !== province) return ''
+    const distance = Math.round(Math.hypot(p.x - mark.x, p.z - mark.z))
+    const levels = t('map.level') + ' ' + mark.minLevel + '–' + (mark.minLevel + 1)
+    return route({ ...mark, accent: '#ff95b8' }, 'patrol' + i, null, levels + ' · ' + distance + ' m', p.combat > 0)
+  })
+  return '<details class="patrolRoutes"><summary>' + t('world.roadPatrols') + '</summary>' +
+    '<small>' + t('world.patrolRule') + '</small>' + routes.join('') + '</details>'
+}
+
+export function marchRoutes(p, room, province = false, w) {
   const gate = roadSign(p)
   const arena = practicePoint(room)
   const metres = Math.hypot(p.x - arena.x, p.z - arena.z)
   const inside = metres <= arena.radius
   const practice = route(arena, 'practice', inside && 'arena',
     inside ? t('map.practiceMenu') : t('map.practiceArena', { distance: Math.round(metres) }), !inside && p.combat > 0)
+  const site = regionalPoint(room, w)
+  const encounters = (site && w ? regionalWalk(w, p, room, site) : '') + patrolRoutes(p, room, province)
   const list = marchPoints(room).map((mark, i) => {
     const distance = Math.hypot(p.x - mark.x, p.z - mark.z)
     const shop = mark.kind === 'village' && distance <= 5 && marchShop(p) >= 0
@@ -104,7 +136,7 @@ export function marchRoutes(p, room, province = false) {
   })
   list.splice(2,0,'<h3>' + t('map.frontiers') + '</h3>',...borders)
   const core = '<p>' + byRoad(room) + '<br><small>' + t('map.straight') + ' · ' + t('map.marchLength') + '</small></p>' + list.join('')
-  if (room.island) return practice + core
+  if (room.island) return practice + encounters + core
   const points = outerPoints(room)
   const distance = mark => Math.hypot(p.x-mark.x,p.z-mark.z)
   const heading = '<h3>' + t('map.outposts') + '</h3>'
@@ -119,7 +151,7 @@ export function marchRoutes(p, room, province = false) {
       '<details class="huntGroup" name="hunts" data-post="'+i+'"><summary>'+t('map.nearbyHunts',{name:v.name})+'</summary>'+fields+'</details>'
   }).join('')
   const region = '<p>'+t('map.regionSize')+'</p>'+heading+outer
-  return practice + (province ? region+core : core+region)
+  return practice + encounters + discoveryRoutes(p,room) + (province ? region+core : core+region)
 }
 
 // Reuse two canvases across all ten regions. A 128 m detail tile has 4 px

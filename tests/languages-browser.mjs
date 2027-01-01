@@ -108,7 +108,7 @@ try {
   await cs.waitForSelector('#quest:has-text("Ujdi 3 m")')
   await cs.keyboard.press('F2')
   await cs.waitForSelector('#panel:has-text("Frost Nova"):has-text("úspěšném krytu")')
-  assert.equal(await cs.textContent('#heading'), 'The Cinder Ring')
+  assert.equal(await cs.textContent('#heading'), 'PvP · The Cinder Ring a souboje')
   await shot(cs, 'cs-ring')
   await cs.keyboard.press('Escape')
   await cs.keyboard.press('m')
@@ -128,6 +128,7 @@ try {
     await cs.waitForSelector('#panel:visible')
     const html = await cs.innerText('#panel')
     assert.ok(html.includes(label), key + ' ' + html.slice(0, 120))
+    if (key === 'h') assert.ok(html.includes('Lov v regionech'))
     assert.doesNotMatch(
       html,
       /\b(?:quest|game|journey|entry|world|map|labels|notices|status|market|shell)\.\w+|\{\w+\}|undefined/,

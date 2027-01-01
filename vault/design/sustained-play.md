@@ -47,7 +47,7 @@ The real update gap remains visible to [diagnostics](../guide/diagnostic-reports
 
 ## Reproduce a session
 
-From the game checkout, use an existing production build or run `npm run build` after the disk check. The [travel profiler](../../tests/travel-profile.mjs) accepts a local production directory after the mode. Leave `ROUNDS`, `FIXED_QUALITY`, `MAP_HOLD_MS` and `WEBKIT_BIN` unset. Each command launches a fresh Chromium process, one loopback server and a synthetic mage. No account is created on a public server. Run one command at a time on an otherwise idle machine.
+From the game checkout, use an existing production build or run `npm run build` after the disk check. The [travel profiler](../../tests/travel-profile.mjs) accepts a local production directory after the mode. Leave `ROUNDS`, `FIXED_QUALITY` and `MAP_HOLD_MS` unset. Use the default Chromium or set `WEBKIT_BIN` to an installed Playwright WebKit launcher. Each command launches a fresh browser process, one loopback server and a synthetic mage. No account is created on a public server. Run one command at a time on an otherwise idle machine.
 
 ```sh
 SOAK_SECONDS=60 node tests/travel-profile.mjs redmi
@@ -78,7 +78,13 @@ The [sustained route](../../tests/sustained-profile.mjs) reuses the same WebGL c
 
 The run checks each zone, the fixed buffer dimensions when applicable, socket continuity, page errors, drawing activity, WebGL context health, spell commands and at least one confirmed cast per stop. An adaptive run reports the actual drawing buffer at the end of each stop. A desktop touch layout cannot measure tablet temperature, battery drain, thermal throttling or native touch delay.
 
+## Rapid crossings
+
+Use `CAVE_HOLD_MS` alone with the [fixed route](../guide/frame-time.md#first-entry-and-the-waterfall). It accepts a positive integer in milliseconds and waits for at least four draws per stop. Each route covers the two cave mouths, interiors, exits and Sanctuary. Count all new programs and the peak per interval separately. `linksAfterReceipt` can exclude work between a sample and the next state. Run the longer adaptive circuit separately.
+
 ## Read the output
+
+* `peakLinks` is the maximum number of observed WebGL link calls between successive frame ticks within a sampled stop. Compare with `newLinks` to distinguish a concentrated burst from the same amount of work across several frames. This test-only counter includes visible draws and previews. It cannot time GPU work or explain a pause by itself. See [the waterfall comparison](../evidence/candidate-0450.md).
 
 Each line is one JSON record. Keep captures under `test-results/` and publish only aggregate results. No screenshots, packet payloads or gameplay accounts are needed.
 
@@ -87,9 +93,15 @@ Each line is one JSON record. Keep captures under `test-results/` and publish on
 * `newLinks` counts newly linked programs since the previous stop. The switched run first reports the menu change and 500 ms after closing it as a separate transition. Use that result as the starting count for the first stop. `linksAfterReceipt` counts links from the first incoming state until the end of a stop, including speculative work. `liveBuffers` counts created WebGL buffers less explicit deletions. Compare corresponding stops on later circuits after the first visit has filled caches.
 * Heap figures are Chromium's reported used JavaScript heap, sampled at the beginning and after each stop without forced collection. They exclude driver storage. A rising peak alone cannot establish a leak. Inspect repeated low points, buffer counts, interval tails and the [tile and room lifetimes](travel-preparation.md) together.
 
+### Compare warm visits
+
+Read `sites` in the summary after at least three circuits. Each site keeps the first observation, the second (`warm`), the last and per-counter peaks at stop boundaries. The delta is last minus second, or `null` with fewer than three visits. Only `peakLiveBuffers` also tracks transient allocations inside stops. A moving crowd or a short spell can change the counts on the same street.
+
+The local harness counts successful WebGL handle creation less observed explicit deletions for buffers, textures, programs, vertex arrays, framebuffers, renderbuffers, shaders and sync objects. Weak sets avoid pinning handles. Unobserved garbage collection and driver storage can differ from these counts. Chromium's separate `backingMiB` field comes from the runtime's backing storage reading. Do not add it to the heap to estimate device RAM. Missing heap, backing or long-task data appears as `null`. These hooks stay outside the shipped renderer. See [Phase 11 measurements](../evidence/session-pressure.md).
+
 ## Locate the longest gap
 
-Each destination reports two independent peaks. `framePeakMs` holds the browser's two animation timestamps spanning `frameMax`. `drawPeak.fromMs` and `drawPeak.toMs` mark the first world draw submissions spanning `drawMax`. The two peaks can fall on different frames. Browser animation timestamps can also precede callback execution. The harness checks each interval against the maximum in its own set of samples.
+Each destination reports two independent peaks. `framePeakMs` holds the two entry times of the harness animation callback spanning `frameMax`. `drawPeak.fromMs` and `drawPeak.toMs` mark the first world draw submissions spanning `drawMax`. The two peaks can fall on different frames. Phase 11 sustained runs use `performance.now()` at callback entry. Older runs used the browser timestamp, which can precede execution. Compare draw intervals across this change. The harness checks each interval against the maximum in its own set of samples.
 
 Both peaks use the first incoming state after the stop begins as time zero, before decoding. A negative endpoint means that the interval began or ended before receipt. A gap crossing zero can include the preceding location. To place a spell press or a long task on this timeline, subtract `receiptMs` from its start offset. Compare the result with `firstDrawMs` to distinguish arrival from a later hitch.
 
@@ -104,3 +116,11 @@ For sustained runs only, the [browser probe](../../tests/travel-profile.mjs) mea
 These add up to `drawMax` within rounding. A draw outside a measured callback leaves affected segments `null`. For example, a 260 ms gap with a 7 ms tail, 238 ms between callbacks and a 15 ms lead warrants inspecting the browser timeline between callbacks. That interval alone cannot establish idle time or a GPU stall.
 
 `drawPeak.links`, `created` and `deleted` count program links, buffer creations and explicit buffer deletions between the two submissions. `drawPeak.longTasks` counts overlapping long tasks reported by the browser at readout. Reports can arrive late and short tasks can accumulate. Use these counts to narrow a replay, then trace the recurring interval before changing the renderer. The probe retains only the winning endpoints and the preceding draw alongside the existing interval samples. It never waits for GPU completion.
+
+## Messages between draws
+
+On the [sustained route](../../tests/travel-profile.mjs), count the existing socket listener's message events after the earlier draw callback returned and before the next draw callback entered. Exclude the welcome. The observer retains just the first time, last time and count on the preceding draw. It creates no timer or extra message and does not decode payloads. A cut can span the start of a new stop.
+
+In [drawPeak](../../tests/sustained-profile.mjs), `socketEvents` is null without known callback boundaries. With valid boundaries zero means no observed message. A positive count makes `firstEventAfterMs` and `lastEventBeforeMs` available, measured from the first callback's end and back from the next callback's start respectively. `timestampAgeMs` is the difference between callback entry and its supplied animation timestamp. Timer resolution and timestamp conventions vary by engine.
+
+A message in the middle proves that JavaScript handled that event during the interval. Several messages clustered at the end can be consistent with a stalled thread or delayed delivery. Silence alone cannot distinguish the two. The loopback source normally sends only ten updates per second. Inspect callback age, long tasks and the server step alongside these readings. See [Phase 12](../evidence/character-return.md).

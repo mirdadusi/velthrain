@@ -1,11 +1,54 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Mesh, PlaneGeometry, Vector3 } from 'three'
-import { actorDestination } from '../src/render/ground-sampling.js'
+import { actorDestination, cameraGround } from '../src/render/ground-sampling.js'
+import { cameraRig } from '../src/render/camera.js'
+import { SELKA, waterLevel } from '../src/expeditions/selka/selka-plan.js'
 import { surfaceCurrent } from '../src/render/world/cascade.js'
 import { height, river } from '../src/world/terrain.js'
 import { CASTLES, interiorAt } from '../src/world/places.js'
 import { airLift } from '../src/expeditions/avara/avara-plan.js'
+
+test('camera slots are per view, exact on both axes and bounded even with extra probes', () => {
+  let calls = 0
+  const sample = (x, z) => { calls++; return x - z }
+  const a = cameraGround(sample), b = cameraGround(sample)
+  const frame = (view, x, z) => {
+    assert.equal(view.center(x, z), x - z)
+    for (let i = 1; i <= 12; i++) assert.equal(view.probe(i, i), 0)
+  }
+  frame(a, 0, 0)
+  assert.equal(calls, 13)
+  frame(a, 0, 0)
+  assert.equal(calls, 14)
+  frame(a, Number.EPSILON, 0)
+  frame(a, Number.EPSILON, Number.EPSILON)
+  assert.equal(calls, 18)
+  frame(b, 0, 0)
+  assert.equal(calls, 31)
+})
+
+test('exact ground reuse preserves camera poses across cuts, stairs, wall damping, lift and tides', () => {
+  let room = 1, rays = 0
+  const prior = cameraRig(() => room)
+  const current = cameraRig(() => { rays++; return room })
+  const floor = cameraGround()
+  for (const [x, z, indoor] of [[0, 0, false], [-125.25, .02, false], [CASTLES[0].cx, -6.5, true],
+    [SELKA, 42, false], [74509, -108, false]]) {
+    for (let i = 0; i < 120; i++) {
+      room = i >= 60 && i < 90 ? .52 : 1
+      if (i === 30) for (const rig of [prior, current]) rig.orbit(.23, -.15, true)
+      const mode = i === 100 ? 0 : i === 101 ? .5 : 1
+      const args = [z, i < 45 ? 1 : .82, 1.5, mode, .3, -.2]
+      const rest = [indoor, 1 / 60, i === 0, x === SELKA ? waterLevel(i) : undefined]
+      const lift = .7 * Math.sin(i / 30)
+      const before = rays
+      assert.deepEqual(current.pose(x, floor.center(x, z) + lift, ...args, floor.probe, ...rest),
+        prior.pose(x, height(x, z) + lift, ...args, height, ...rest))
+      assert.equal(rays - before, mode ? 2 : 0)
+    }
+  }
+})
 
 test('only an exact match to the camera target reuses its ground height', () => {
   const out = new Vector3()

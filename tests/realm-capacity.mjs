@@ -299,6 +299,13 @@ async function run(count, seconds, hz) {
             if (i % 50 === 0) c.world = m.world
             resolve(m)
           }
+          // Public position readers merge the private patch before any
+          // movement, defence, reward or persistence observation.
+          if (m.type === 'state' && m.patch.v === 2) {
+            c.hero = m.hero.id ? m.hero : { ...c.hero, ...m.hero }
+            assert.equal(c.hero.id, c.id)
+            m.hero = c.hero
+          }
           scene?.message(c, m)
           if (m.type === 'chat') c.chat++
           if (m.type === 'state') {
@@ -380,6 +387,8 @@ async function run(count, seconds, hz) {
           type: 'account',
           stream: 2,
           packed: packed ? 1 : undefined,
+          moving: packed && process.env.VELTHRAIN_LEGACY !== '1' ? 1 : undefined,
+          battle: packed && !process.env.VELTHRAIN_LEGACY ? 1 : undefined,
           name: 'Guest' + i,
           action: 'register',
           conduct: true,

@@ -12,6 +12,10 @@ An operator needs to trace a candidate from source to the built browser files an
 
 ## Acceptance criteria
 
+The [editable archive](../design/release-checks.md#local-045-rehearsal) must include the offline Blender launcher, workspace guidance and both reviewed workflow definitions. Check local Vaultbench links in the staged tree before creating the archive. Fail packaging on broken references without replacing the last good ZIP.
+
+When two [local previews](../design/release-checks.md#local-045-rehearsal) share a checkout history, validate each supplied version independently. Rehearse a rollback with that version's own host, save and browser origin. Reject a mislabelled baseline before switching. Identify untested channels separately.
+
 ```gherkin
 Scenario: Catch an edited host even when the version stays the same
   Given a release rehearsal with a recorded source fingerprint
@@ -33,5 +37,7 @@ Scenario: Catch a changed bundle in the release directory
 [Candidate checks](../../tools/release-check.mjs) · [Supervisor](../../tests/observe-realm.mjs) · [Packaging](../../tools/package.mjs)
 
 ## Verification
+
+[0.45.0 candidate](../evidence/candidate-0450.md) · [Local rehearsal](../design/release-checks.md#local-045-rehearsal) · [Host rollback](../../tests/recovery-drill.test.js) · [Regional saves](../../tests/regional-upgrade.mjs)
 
 [Steps](../../tests/release-steps.js) · [Receipt tests](../../tests/release-check.test.js) · [Browser update](../../tests/release-browser.mjs) · [Release decision](../evidence/qualification-0372.md)

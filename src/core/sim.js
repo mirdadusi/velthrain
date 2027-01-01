@@ -4,9 +4,10 @@ import {
   contributed, endPursuit, extract, hostRate, leadingLevel, marked, provoked, recordDamage, restoreDamage,
   restoreSpoil, saveDamage, snapshotLevel, spoil,
 } from './grouped-loot.js'
+import { expireRegional, restoreRegional, tickRegional, validRegional, winRegional } from './regional-hunts.js'
 import { bossReturn, raidHit } from './raid-party.js'
 import { expireGroundDrops, placeGroundDrop } from './ground-loot.js'
-import { mageNeighborhood, stationaryTargets } from './battle-grid.js'
+import { mageNeighborhood, orderedEnemyPass, stationaryTargets } from './battle-grid.js'
 import { arenaZone, inArena } from '../world/arena.js'
 import { canTarget, guardRevival, killedBy, openDefeat, rivalId, sheltered, trackAttack } from './open-combat.js'
 import {
@@ -35,6 +36,7 @@ import { marchActions, marchDoor, marchShop } from '../world/march-gates.js'
 import { marchAt } from '../world/marches.js'
 import { huntingGrounds } from '../world/hunting.js'
 import { fallenHunter, tickHordes, validHordes } from './hordes.js'
+import { fallTomb, validTombs } from './tombs.js'
 import { frontierPosts, reaches } from '../world/frontier.js'
 import { bloodMoon } from '../world/climate.js'
 import { hiddenAt, vigil, defenseRun, finishVigil, cartNear, atTrove, troves } from '../world/vigil.js'
@@ -91,6 +93,8 @@ import {
   ranks,
   advanceHunts,
   huntGuardKind,
+  huntPattern,
+  localWarden,
   dismissHunt,
   restoreHuntGuards,
   validHuntActor,
@@ -343,12 +347,14 @@ function spawnBase(w, kind, x, z, level, site = -1) {
   return spawnFixed(w, kind, x, z, level + w.cycle * 4, site)
 }
 
+const baseHealth = (kind, level, site) =>
+  Math.round(BESTIARY[kind].health * (1 + 0.15 * (level - 1)) * (site >= 0 && site < 3 ? 1.5 : 1))
+
 // Training grounds keep their advertised bands even on later journeys.
 function spawnFixed(w, kind, x, z, level, site = -1) {
   const home = openSpot(x, z)
   const spec = BESTIARY[kind]
-  const guard = site >= 0 && site < 3
-  const maxHp = Math.round(spec.health * (1 + 0.15 * (level - 1)) * (guard ? 1.5 : 1))
+  const maxHp = baseHealth(kind, level, site)
   w.enemies.push({
     id: 'enemy' + ++w.serial,
     kind,
@@ -980,7 +986,8 @@ const defending = (w, p, run) =>
   run && p.vigilRun === run && alive(p) && !dueling(p) && !sheltered(w, p) && p.x * p.x + p.z * p.z > 9
 
 function defeat(w, e, events) {
-  if (e.hunting) fallenHunter(w, e.hunting)
+  if (e.boundGuard) return // Resettable flanks cannot pay separately.
+  if (e.hunting || e.scout) fallenHunter(w, e.hunting ?? e.scout)
   const players = mages(w)
   // Rift waves pay on completion only. A rift warden must never advance
   // the main story, summon the Spire guards, or drop the Warden's armor.
@@ -998,9 +1005,8 @@ function defeat(w, e, events) {
     }
   }
   const award = (world, hero, foe, log) => {
-    // The nearest vanguard can fall inside its waystone's reward radius.
-    // In the public Vale a bystander must participate in this specific kill.
-    if (foe.hunting && world.publicRealm &&
+    // Public road and tomb encounters credit participation in this specific kill.
+    if ((foe.hunting || foe.scout || localWarden(foe)) && world.publicRealm &&
         (!alive(hero) || !(contributed(hero, foe) || marked(world, hero, foe)))) return
     if (!dueling(hero) && !sheltered(world, hero))
       awardLoot(world, hero, foe, log, pending ? pending.get(hero.id) ?? [] : world.drops, level)
@@ -1035,10 +1041,12 @@ function defeat(w, e, events) {
     }
     return
   }
-  if (e.hunt != null) {
+  if (localWarden(e) || e.hunt != null) {
+    if (e.regional != null) winRegional(w)
+    if (e.tomb != null) fallTomb(w, e)
     dismissHunt(w, e)
     for (const p of players) if (dist(p, e) <= 25) award(w, p, e, events)
-    events.push(event('hunted', e, { name: e.name, hunt: e.hunt }))
+    if (e.hunt != null) events.push(event('hunted', e, { name: e.name, hunt: e.hunt }))
     return
   }
   if (e.kind === 'warden' && e.dungeon != null) {
@@ -1158,24 +1166,20 @@ function damage(w, a, power, events, source, rival) {
   if (a.kind === 'warden' && a.wing == null && alive(a) && !a.summoned && a.hp <= a.maxHp * 0.55) {
     a.summoned = true
     // Both flanks open only once, even if a party hits the threshold together.
+    const local = localWarden(a)
+    const kind = local || a.hunt != null ? huntGuardKind(a)
+      : a.dungeon === 0 ? 'archer' : a.dungeon === 1 ? 'knight' : 'wraith'
     for (const sign of [-1, 1]) {
-      const kind =
-        a.hunt != null
-          ? huntGuardKind(a.hunt)
-          : a.dungeon === 0
-            ? 'archer'
-            : a.dungeon === 1
-              ? 'knight'
-              : 'wraith'
-      const guard = spawnBase(
+      const guard = (local ? spawnFixed : spawnBase)(
         w,
         kind,
         a.x + sign * 3.5,
         a.z + 1.1,
-        CAVES[a.cave]?.level ?? vaults[a.vault]?.level ?? 5,
+        local ? a.level : CAVES[a.cave]?.level ?? vaults[a.vault]?.level ?? 5,
       )
       guard.reinforcement = true
-      if (a.hunt != null) guard.huntOwner = a.id
+      if (local || a.hunt != null) guard.huntOwner = a.id
+      if (local) guard.boundGuard = true
       fieldHealth(guard)
       if (a.vault != null) guard.vault = a.vault
       if (a.cave != null) guard.cave = a.cave
@@ -1521,7 +1525,10 @@ function interact(w, p, action, events) {
     w.drops = []
     w.bolts = []
     w.enemies = []
+    delete w.regionalLive
+    delete w.regionalFork
     delete w.hordeReturns
+    delete w.tombs
     for (const player of Object.values(w.players)) {
       if (player.duel) endDuel(w, player, events, 'Challenge ended for a new journey.')
       delete player.arenaReturn
@@ -1864,25 +1871,26 @@ function release(w, e, players, events) {
   }
   // Alternate a telegraphed fissure with a fan of bolts. A wounded Warden
   // attacks faster and closes the gaps in the fan.
-  const count = (e.hp < e.maxHp / 2 ? 3 : 2) + (e.dungeon === 1 || e.hunt === 2 ? 1 : 0)
+  const pattern = huntPattern(e)
+  const count = (e.hp < e.maxHp / 2 ? 3 : 2) + (e.dungeon === 1 || pattern === 2 ? 1 : 0)
   for (let n = -count; n <= count; n++) {
-    const yaw = e.yaw + n * (e.hunt === 1 ? 0.46 : e.dungeon === 1 ? 0.34 : 0.26)
+    const yaw = e.yaw + n * (pattern === 1 ? 0.46 : e.dungeon === 1 ? 0.34 : 0.26)
     shoot(
       w,
       e,
       'shadow',
       { x: Math.sin(yaw), z: Math.cos(yaw) },
-      e.hunt === 2 ? 12 : e.dungeon === 0 || e.hunt === 1 ? 7 : 9,
+      pattern === 2 ? 12 : e.dungeon === 0 || pattern === 1 ? 7 : 9,
       19,
       power * 0.7,
-      e.hunt == null ? 0 : [2, 1, 3][e.hunt],
+      pattern == null ? 0 : [2, 1, 3][pattern],
     )
   }
 }
 
 const knightSweep = { reach: 3.2, radius: 3.2, delay: 1.1 }
 
-function tickEnemy(w, e, players, dt, events, nearby) {
+function tickEnemy(w, e, players, dt, events, nearby, separation) {
   if (!alive(e) || w.won) return
   if (e.intro > 0) {
     e.intro = Math.max(0, e.intro - dt)
@@ -1954,7 +1962,7 @@ function tickEnemy(w, e, players, dt, events, nearby) {
     const fan = boss && e.attacks % 2 === (expedition?.volleyFirst ? 1 : 0)
     expedition?.mark?.(e, fan ? target : null)
     e.windup = fan ? 0.65 : attack.delay
-    e.radius = fan ? 0 : e.hunt === 0 ? 4.1 : attack.radius
+    e.radius = fan ? 0 : huntPattern(e) === 0 ? 4.1 : attack.radius
     const aim = expedition?.aim?.(e, target) ?? target
     e.tx = aim.x
     e.tz = aim.z
@@ -1979,7 +1987,7 @@ function tickEnemy(w, e, players, dt, events, nearby) {
       dz = side * dir.x * 1.6
     }
   }
-  for (const other of w.enemies) {
+  for (const other of separation ? separation(w.enemies, e) : w.enemies) {
     if (other === e || !alive(other) || Math.abs(e.x - other.x) > 1.4 || Math.abs(e.z - other.z) > 1.4)
       continue
     const gap = dist(other, e)
@@ -2072,6 +2080,7 @@ export function advanceTime(w, delta, events = [], combatStep = false) {
   const day = worldDay(w)
   const previous = w.time
   w.time += delta
+  expireRegional(w)
   expireGroundDrops(w)
   if (Math.floor(previous) !== Math.floor(w.time)) repairBreakables(w)
   if (!combatStep) skipRiftTime(w, delta)
@@ -2146,7 +2155,9 @@ export function step(w, inputs = {}, dt = 1 / 60, phase) {
     // Nearby veterans remain targetable, even if a beginner is closer.
     const exposed = w.publicRealm ? players.filter((p) => !sheltered(w, p)) : players
     const nearby = exposed.length > 64 ? mageNeighborhood(exposed) : null
-    for (const e of w.enemies) tickEnemy(w, e, exposed, delta, events, nearby)
+    if (w.enemies.length >= 256)
+      orderedEnemyPass(w.enemies, (e, separation) => tickEnemy(w, e, exposed, delta, events, nearby, separation))
+    else for (const e of w.enemies) tickEnemy(w, e, exposed, delta, events, nearby)
     phase?.('enemiesMs')
     // Enemy positions are now final. Use a much smaller contact radius.
     if (w.bolts.length) {
@@ -2166,6 +2177,7 @@ export function step(w, inputs = {}, dt = 1 / 60, phase) {
     phase?.('projectilesMs')
     w.enemies = w.enemies.filter(alive)
     tickHordes(w, players, previous, spawnFixed)
+    tickRegional(w, players, previous, spawnFixed)
     tickRifts(w, players, events, spawnBase, damage, gainXP)
     tickExpeditions(w, players, delta, events, damage, spawn)
     tickWar(w, delta, events)
@@ -2313,6 +2325,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
         (!e.patrol || position(e.patrol)) &&
         Object.hasOwn(BESTIARY, e.kind) &&
         validHuntActor(e) &&
+        (!localWarden(e) || e.maxHp === baseHealth(e.kind, e.level, e.site)) &&
         (e.reinforcement == null || typeof e.reinforcement === 'boolean') &&
         (e.rank == null || (Number.isInteger(e.rank) && ranks[e.rank])) &&
         (e.vault == null || (Number.isInteger(e.vault) && vaults[e.vault]?.room === interiorAt(e.x, e.z))) &&
@@ -2324,7 +2337,9 @@ export function loadWorld(snapshot, { party = false } = {}) {
         numbers(e, ['level', 'yaw', 'hp', 'maxHp', 'cd', 'frozen', 'windup', 'tx', 'tz', 'attacks', 'site']),
     ) ||
     !w.bolts.every((b) => position(b) && numbers(b, ['vx', 'vz', 'life', 'power'])) ||
+    !validRegional(w) ||
     !validHordes(w) ||
+    !validTombs(w) ||
     !validRifts(w) ||
     !validAbyss(w) ||
     !validExpeditions(w) ||
@@ -2347,6 +2362,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
     return null
 
   const restored = structuredClone(w)
+  restoreRegional(restored)
   restored.lootRate = hostRate(w.lootRate)
   if (!restoreDamage(restored)) return null
   restored.war ??= null
@@ -2399,7 +2415,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
     rankEnemy(e)
     if (e.reinforcement == null && legacyReinforcement(restored, e)) e.reinforcement = true
     fieldHealth(e)
-    if (e.patrol && e.post == null) e.post = postIndex(e)
+    if (e.patrol && !e.scout && e.post == null) e.post = postIndex(e)
     if (e.sailor === 1 || (e.side === -1 && (e.bank != null || e.mirrorHound || e.frostGuard)) ||
       quietWraith(e) ||
       (e.hunting && [2, 3].includes(e.hunting % 5))) e.peaceful = true
@@ -2408,7 +2424,7 @@ export function loadWorld(snapshot, { party = false } = {}) {
     e.home = openSpot(e.home.x, e.home.z)
     if (e.patrol) e.patrol = openSpot(e.patrol.x, e.patrol.z)
   }
-  restoreHuntGuards(restored)
+  if (!restoreHuntGuards(restored)) return null
   for (const d of restored.drops) Object.assign(d, openSpot(d.x, d.z))
   // A host must validate every dormant owner before filtering on entry.
   if (!party) {

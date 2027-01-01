@@ -1,3 +1,4 @@
+import artValues from '../../render/visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { stream } from '../../world/grove.js'
 import { plants } from '../../render/world/wilds.js'
@@ -312,7 +313,7 @@ export function valley(root, piece, surface, sky) {
       y = bankHeight(x, z)
     if (y < stage.value) step(x, z, time)
     trees(hero.x, y, z)
-    boat.position.y = stage.value - 0.31 + 0.09 * sin(time * 1.4)
+    boat.position.y = stage.value - 0.31 + artValues.selkaBoatHeave * sin(time * 1.4)
     boat.rotation.z = 0.039 * sin(time * 1.23)
     floating.position.y = stage.value - 0.57
     floating.rotation.z = 1.5 + 0.09 * sin(time)

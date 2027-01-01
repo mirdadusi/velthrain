@@ -46,7 +46,7 @@ The [architecture manager](../../src/render/world/architecture.js) uses the exis
 
 [Pack management](../../src/core/hordes.js) shares the [Vale timing](hunting-grounds.md#simulation-and-persistence). The server visits up to four camp centres per nearby living player at 4 Hz. Compare the actual pre-step time to the post-step time because subtracting a tick can skip a boundary. In each ward two packs spawn in the fields. Each crypt has four. The 600 slots use 1001 + 20 × room ID + 5 × camp + member, counting camps and members from zero. The initial Vale's slots stay at 1–100. A missing camp or invalid slot cannot load. A save holds only awakened enemies and any 35-second deadlines. Dropping an unoccupied pack does not reset a kill timer.
 
-Ordinary [grouped rewards](grouped-loot.md), Dwarf extraction and public participation apply in every district. [Open combat](open-combat.md) uses the same room and line of sight. [Group bosses](raid-parties.md) retain their original encounter locations. The additional training camps have no boss.
+Ordinary [grouped rewards](grouped-loot.md), Dwarf extraction and public participation apply in every district. [Open combat](open-combat.md) uses the same room and line of sight. [Group bosses](raid-parties.md) retain their original encounter locations. Only the rear crypt camp can awaken a [tomb guardian](necropolis.md#guardian-of-the-rear-tomb). Its five slots pause their refills while an attempt is in progress. The world also saves these attempts and each guardian's recovery deadline.
 
 ## Disposition
 

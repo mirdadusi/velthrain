@@ -16,9 +16,20 @@ In the public Vale a caravan or gate defender joins the fight by landing a hit o
 
 [Hunting grounds](DD-082-hunting.md) apply field combat to veterans and elites. Keep the 100 fixed level slots on their advertised levels across journeys. Only the opening levels 1 and 2 may fall to the geared single-spell audit.
 
+[Regional hunts and rear tombs](DD-092-regional-hunts.md) use the full Warden budget. Match the guards to their owner’s level and use reinforcement health.
+
+Apply the field curve to the [new road patrols](DD-094-road-patrols.md), with the same exception for levels 1 and 2. These pairs keep fixed levels on later journeys.
+
+With [many independent fights](../design/field-combat.md#keeping-space-between-monsters), limit the work of keeping attackers apart to nearby enemies after a short pass over the population. Preserve the exact movement and contact order, even when a previous attacker has moved across a cell or died. New arrivals and exceptional displacements must remain visible to the next attacker.
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A skirmish with a distant population
+  Given twenty advancing wraiths and a distant frozen company
+  When one combat substep separates the attackers
+  Then they move exactly as in the isolated fight without checking every distant enemy twenty times
+
 Scenario: A crowd watching the east gate
   Given a saved Cinderbrand mage at the Rookhaven attack and nineteen onlookers
   When only the defender casts Potency Tempest on the first archer
@@ -63,3 +74,5 @@ Scenario: A later journey keeps the first rift meaningful
 [Executable steps](../../tests/field-combat-steps.js) · [Builds, encounters and saves](../../tests/elite-combat.test.js) · [Campaign](../../tests/sim.test.js) · [Level sweep](../../tests/monster-coverage.test.js) · [Measurements and limitations](../evidence/monster-coverage.md)
 
 [Defender eligibility and saved builds](../../tests/defense-credit.test.js) · [Three sockets across a restart](../../tests/defense-network.test.js) · [Character slots](../../tests/characters.test.js)
+
+[Ordered movement tests](../../tests/combat-index.test.js) · [Simulation profile](../../tests/simulation-profile.mjs) · [Local cost and replay results](../evidence/simulation-0430.md)

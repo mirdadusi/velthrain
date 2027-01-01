@@ -1,3 +1,4 @@
+import artValues from '../../render/visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { finishNow } from '../../render/slices.js'
 import { abyssHeight } from './abyss-plan.js'
@@ -349,7 +350,7 @@ export function* buildAbyssSteps(b, f, glyph) {
     if (!s) return
     const boss = w.enemies.find((e) => e.abyss === f.i && e.kind === 'warden')
     sea.material.uniforms.t.value = time
-    wheel.rotation.y = time * 0.13
+    wheel.rotation.y = time * artValues.abyssWheelSpin
     pulses.rotation.y = -time * (boss?.act === 2 ? 0.37 : 0.11)
     pulses.material.opacity = boss?.intro > 0 ? 0.68 : boss ? 0.19 : 0.058
     pulses.scale.setScalar(boss?.intro > 0 ? 13 + 5 * sin(time * 4) : 19)

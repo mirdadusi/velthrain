@@ -1,12 +1,18 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter } from 'three'
+import { stagedScene } from '../slices.js'
 
 // A shared, deterministic surface field in rest space. R is the relief of
 // each follicle, G the amount of pigment, B a sparse stubble mask and A
 // the colour under the surface. Filtering the field before shading lets
 // the dots and fine hairs disappear naturally at gameplay distances.
-let field
-export function dermis() {
-  if (field) return field
+const skin = stagedScene(build)
+export const dermis = skin.finish
+export function* stageDermis() {
+  yield* skin.prepare()
+  return skin.finish()
+}
+
+function* build() {
   const n = 512
   const pixels = new Uint8ClampedArray(n * n * 4)
   pixels.fill(127)
@@ -23,6 +29,8 @@ export function dermis() {
     }
   }
   for (let i = 0; i < 79000; i++) {
+    // The first stains span much larger patches of the field.
+    if (i && i % (i < 2500 ? 64 : 1024) === 0) yield
     const x = next() * n,
       y = next() * n,
       side = x >= n / 2 ? 1 : -1
@@ -36,7 +44,7 @@ export function dermis() {
       stain(3, x, y, w, 0.84 * w, 0.13 * w * side, (next() - 0.5) * 89)
     }
   }
-  field = new DataTexture(new Uint8Array(pixels.buffer), n, n)
+  const field = new DataTexture(new Uint8Array(pixels.buffer), n, n)
   field.generateMipmaps = true
   field.magFilter = LinearFilter
   field.minFilter = LinearMipmapLinearFilter

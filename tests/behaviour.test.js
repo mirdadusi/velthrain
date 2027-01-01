@@ -1,8 +1,16 @@
+import { visualSteps } from './visual-steps.js'
+import { forkSteps } from './fork-steps.js'
+import { battleSteps } from './battle-steps.js'
+import { discoverySteps } from './discovery-steps.js'
+import { regionalSteps } from './regional-steps.js'
 import { practiceSteps } from './practice-steps.js'
+import { regionalGuideSteps } from './regional-guide-steps.js'
 import { scaleSteps } from './scale-steps.js'
 import { continentSteps } from "./continent-steps.js"
 import { marchSteps } from './march-steps.js'
+import { roadPatrolSteps } from './road-patrol-steps.js'
 import { districtSteps } from './district-steps.js'
+import { tombSteps } from './tomb-steps.js'
 import { huntingSteps } from './hunting-steps.js'
 import { raidSteps } from './raid-steps.js'
 import { inspectionSteps } from './inspection-steps.js'
@@ -52,6 +60,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { horizonSteps } from './horizon-steps.js'
+import { motionSteps } from './motion-steps.js'
 import { atlasSteps } from './atlas-steps.js'
 import { examples } from './specifications.js'
 import { createActor } from '../src/render/actors/actors.js'
@@ -74,15 +83,20 @@ function receive(peer, encode) {
 }
 
 const steps = {
+  ...visualSteps,
+  ...regionalSteps,
   ...groupedLootSteps,
   ...strikeSteps,
   ...raidSteps,
   ...inspectionSteps,
   ...marchSteps,
+  ...roadPatrolSteps,
   ...continentSteps,
   ...practiceSteps,
+  ...regionalGuideSteps,
   ...scaleSteps,
   ...districtSteps,
+  ...tombSteps,
   ...huntingSteps,
   ...observationSteps,
   ...releaseSteps,
@@ -124,6 +138,10 @@ const steps = {
   ...brineSteps,
   ...atlasSteps,
   ...horizonSteps,
+  ...discoverySteps,
+  ...battleSteps,
+  ...forkSteps,
+  ...motionSteps,
   'a mage running north'(ctx) {
     ctx.send = controlChannel()
     assert.ok(ctx.send({ x: 0, z: -1 }, 0))

@@ -7,6 +7,14 @@ area: World
 
 # Building a landscape you can walk through
 
+[Paint terrain or stage room details](world-workshop.md) with the original collision guides. [Ground and layout data](../design/world-workshop.md) · [Verification](../evidence/world-workshop.md)
+
+[Edit a static batch](direct-art.md#adjust-a-mage-or-a-room) for small decorative corrections. World rules and collision stay in the original builders.
+
+[Inspect a district or room in Blender](blender-sync.md#rehearse-a-change) · [Shared finishes and texture controls](visual-catalogue.md#masonry)
+
+[Find every room and regional generator](visual-worlds.md) · [Surface recipes](visual-editing.md#surface-recipes) · [Weather and events](visual-motion.md#world-time)
+
 Stand on the [first suspension bridge](../../previews/dhoram-bridge.jpg). The boards support your feet, the roofs shelter the sides, and lightning can strike the middle. These three things come from different parts of Velthrain. Follow this bridge from a few numbers in a file to a lit scene, then add a small landmark of your own.
 
 In **Vaultbench → Projects → Velthrain**, open [DD-025](../requirements/DD-025-dhoram.md) and follow its implementation and verification links. Keep the [source map](source-map.md) available while exploring. All commands below run in the directory containing the game's `package.json`.

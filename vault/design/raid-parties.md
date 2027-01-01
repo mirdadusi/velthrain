@@ -49,3 +49,7 @@ See the [calendar and room inventory](../evidence/boss-coverage.md) and [ownersh
 ## Verification
 
 Run the [scenarios](../../tests/raid-steps.js), [same-level party and boundary checks](../../tests/raid-party.test.js), [dungeon journeys](../../tests/depths.test.js) and [rift socket recovery](../../tests/rifts.test.js). The nine expedition network tests use three local accounts per host. Two earn quest progression and operate the puzzle. A third casts through the same protocol. A combined run on 28 December 2026 passed 68 tests, including the nine expedition socket tours, the level 1–100 spawn audit, party combat, the calendar, both Vale dungeon journeys and rift recovery. Each of the three hunts fell to three mages at the advertised level using ordinary equipment. The two executable scenarios failed before implementation and passed afterwards. The [client fixture](../../tests/realm-client.js) follows server cue changes and repeats controls if more than one opening is necessary. A public playtest with human coordination and physical devices still needs separate evidence.
+
+## Regional encounters
+
+[Regional hunts](regional-hunts.md) start every four minutes with one slot per region in 36 minutes. The last ward, projectile cleanup and per-owner rules also cover rear tomb guardians. A qualifying public hit and a positive damage contribution are distinct. A fully absorbed strike counts for the ward alone.

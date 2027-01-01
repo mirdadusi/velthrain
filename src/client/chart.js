@@ -1,6 +1,8 @@
 import { t as tr } from '../i18n/index.js'
 import { rifts, RIFT_RANGE } from '../expeditions/rifts/rifts.js'
-import { marchChart, marchPoints, borderPoints, outerPoints, practicePoint } from './marches.js'
+import { marchChart, marchPoints, borderPoints, outerPoints, practicePoint, regionalPoint } from './marches.js'
+import { roadPatrols } from '../world/road-patrols.js'
+import { discoveryPoints } from './discoveries.js'
 import { wardChart, wardPoints, regionGates } from './boroughs.js'
 import { arenaZone, ring as arena } from '../world/arena.js'
 import { finishNow, runSlices } from '../render/slices.js'
@@ -340,6 +342,10 @@ function marker(ctx, x, z, size, kind, done = false, accent) {
     ring(ctx,0,0,.98,fill,.12,ink)
     line(ctx,[[0,-.8],[.49,0],[0,.8],[-.49,0]],.12,ink,true)
     ring(ctx,0,0,.15,ink,.05,ink)
+  } else if (kind === 'discovery') {
+    ring(ctx,0,0,1.02,fill,.1,ink)
+    line(ctx,[[0,-.8],[.23,-.23],[.8,0],[.23,.23],[0,.8],[-.23,.23],[-.8,0],[-.23,-.23]],.12,ink,true)
+    if (done) ring(ctx,0,0,.2,ink,.05,ink)
   } else if (kind === 'practice') {
     ring(ctx, 0, 0, 1.04, fill, 0.11, ink)
     for (const sign of [-1, 1]) {
@@ -1263,8 +1269,13 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     ctx.fillText('The Whitewater', side * 0.57, side * 0.094)
   }
   if (hall && big && !deep && !trip) caption(ctx, mid, side * 0.046, hall.name, side * 0.033)
+  let localBoss
   for (const e of world.enemies) {
-    if (e.hp <= 0 || e.kind === 'warden' || interiorAt(e.x, e.z) !== index) continue
+    if (e.hp <= 0 || interiorAt(e.x, e.z) !== index) continue
+    if (e.kind === 'warden') {
+      if ((march && e.regional === march.index) || (district?.crypt && e.tomb === district.index)) localBoss = e
+      continue
+    }
     const x = X(e),
       y = Z(e)
     if (!big && Math.hypot(x - mid, y - mid) > mid - icon * 0.66) continue
@@ -1308,7 +1319,15 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
                   ...cityDoors(),
                   ...waterfallPlaces(shore),
                 ]
+  if (localBoss) {
+    const pin = { ...localBoss, kind: 'boss', accent: '#ff887c', label: [0, 1.7] }
+    if (march) places.push(pin)
+    else places[4] = pin // The five rear defenders give way to their guardian.
+  } else if (march && march.index && !province) {
+    places.push(regionalPoint(march, world))
+  }
   if (march) {
+    if (!big || province) places.push(...discoveryPoints(march))
     const point = practicePoint(march)
     if (!big) {
       // Draw the real boundary even when the player arrow hides the centre.
@@ -1376,6 +1395,14 @@ export function drawMap(canvas, world, id, big = false, cameraYaw = 0, town = -1
     }
   }
   const occupied = atlas ? places.map((a) => [a.callout?.x ?? X(a), a.callout?.y ?? Z(a), icon * 0.84, icon * 0.86]) : []
+  if (march && big) {
+    for (const patrol of roadPatrols(march)) {
+      if (patrol.outer !== province) continue
+      const x = X(patrol), y = Z(patrol)
+      ring(ctx, x, y, icon * 0.42, '#251524', icon * 0.15, '#ff95b8')
+      occupied.push([x, y, icon * 0.55, icon * 0.55])
+    }
+  }
   const openPost = province ? canvas.dataset?.post : null
   const rim = []
   places.forEach((place) => {

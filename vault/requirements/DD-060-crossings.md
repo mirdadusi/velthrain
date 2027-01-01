@@ -12,6 +12,8 @@ Map previews and the approaching camera may request the same scene. A crossing m
 
 ## Acceptance criteria
 
+At a [cold cave approach](../design/travel-preparation.md#preparing-the-graphics-driver), start preparing the actual shader materials before the full floor exists. Reuse the same materials on completion or retry. Abandon pending preview submissions after a reversal or live entry. Never attach empty geometry to the scene or delay a real crossing.
+
 ```gherkin
 Scenario: Two previews
   Given a staged hall with two building steps
@@ -68,6 +70,8 @@ On first entry and return keep 23 moving sheets at Veilfall and 25 at Wyrmwater.
 [render/slices.js](../../src/render/slices.js) · [render/realm.js](../../src/render/realm.js) · [render/terrain-cache.js](../../src/render/terrain-cache.js) · [render/world/grotto.js](../../src/render/world/grotto.js)
 
 ## Verification
+
+[Rapid and prepared cave entry](../evidence/candidate-0450.md#when-the-player-crosses-immediately) · [Driver preparation](../design/travel-preparation.md#preparing-the-graphics-driver)
 
 [500 room visits](../../tests/streaming-profile.mjs) · [Waterfall comparison](../../tests/falls-profile.mjs) · [Bank checks](../../tests/world-cover.test.js) · [Hall lifetime](../../tests/masonry-lifetime.test.js) · [Masonry batches](../../tests/masonry-slices.test.js) · [Crossing examples](../../tests/crossing-steps.js) · [Cavern comparison](../../tests/cavern-profile.mjs) · [0.34.3 evidence](../evidence/travel-0343.md)
 

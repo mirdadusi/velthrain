@@ -59,6 +59,29 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
         (function() { var state = document.documentElement.dataset.startup;if (state !== undefined) return state;return document.querySelector('#panel button, #play:not([hidden])') ? 'ready' : 'loading'; })()
         """
     private var transfers: [ObjectIdentifier: URL] = [:]
+    // Controller-local readings never enter preferences or the WebView.
+    private var peakHeat = ProcessInfo.processInfo.thermalState
+    private var memoryWarnings = 0
+
+    @discardableResult private func observeHeat() -> ProcessInfo.ThermalState {
+        let state = ProcessInfo.processInfo.thermalState
+        if state.rawValue > peakHeat.rawValue { peakHeat = state }
+        return state
+    }
+
+    @objc nonisolated private func heatChanged(_ notification: Notification) {
+        let state = ProcessInfo.processInfo.thermalState
+        DispatchQueue.main.async { [weak self] in
+            guard let self, state.rawValue > self.peakHeat.rawValue else { return }
+            self.peakHeat = state
+        }
+    }
+
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        memoryWarnings += 1
+    }
+
     private var settings = DeviceSettings.load()
     private var lastHaptic = Date.distantPast
     override var prefersStatusBarHidden: Bool { true }
@@ -67,6 +90,8 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        NotificationCenter.default.addObserver(self, selector: #selector(heatChanged(_:)),
+            name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
         view.backgroundColor = ink
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
@@ -187,7 +212,9 @@ final class GameController: UIViewController, WKNavigationDelegate, WKDownloadDe
         guard cover.isHidden, presentedViewController == nil,
               view.window?.windowScene?.activationState == .foregroundActive else { return }
         if command == "settings" {
-            let sheet = DeviceSheet(settings: settings) { [weak self] value in
+            let thermal = observeHeat()
+            let sheet = DeviceSheet(settings: settings, thermal: thermal, peak: peakHeat,
+                                    memoryWarnings: memoryWarnings) { [weak self] value in
                 self?.settings = value
                 value.save()
                 self?.syncSettings()

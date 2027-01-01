@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { MathUtils } from 'three'
 
 const { clamp, damp, lerp, smoothstep } = MathUtils
@@ -9,22 +10,22 @@ const { sin, cos } = Math
 // existing jaw hinge range, shared by every human, elf and dwarf rig.
 const syllables = [
   // Start, peak, release, aperture
-  [0.07, 0.14, 0.23, 0.32],
-  [0.22, 0.33, 0.46, 0.79],
-  [0.42, 0.51, 0.58, 0.26],
-  [0.63, 0.71, 0.84, 0.41],
-  [0.8, 0.89, 1.03, 0.23],
-  [1.32, 1.41, 1.47, 0.29],
-  [1.48, 1.61, 1.72, 0.59],
-  [1.7, 1.78, 1.88, 0.36],
-  [1.92, 2.01, 2.16, 0.46],
-  [2.28, 2.36, 2.45, 0.24],
-  [2.44, 2.54, 2.64, 0.38],
-  [2.62, 2.77, 2.94, 0.66],
-  [3.42, 3.49, 3.57, 0.26],
-  [3.58, 3.7, 3.82, 0.49],
-  [3.81, 3.87, 3.97, 0.27],
-  [4.02, 4.14, 4.29, 0.35],
+  [0.07, 0.14, 0.23, artValues.syllable1],
+  [0.22, 0.33, 0.46, artValues.syllable2],
+  [0.42, 0.51, 0.58, artValues.syllable3],
+  [0.63, 0.71, 0.84, artValues.syllable4],
+  [0.8, 0.89, 1.03, artValues.syllable5],
+  [1.32, 1.41, 1.47, artValues.syllable6],
+  [1.48, 1.61, 1.72, artValues.syllable7],
+  [1.7, 1.78, 1.88, artValues.syllable8],
+  [1.92, 2.01, 2.16, artValues.syllable9],
+  [2.28, 2.36, 2.45, artValues.syllable10],
+  [2.44, 2.54, 2.64, artValues.syllable11],
+  [2.62, 2.77, 2.94, artValues.syllable12],
+  [3.42, 3.49, 3.57, artValues.syllable13],
+  [3.58, 3.7, 3.82, artValues.syllable14],
+  [3.81, 3.87, 3.97, artValues.syllable15],
+  [4.02, 4.14, 4.29, artValues.syllable16],
 ]
 function pulse(t, start, peak, end) {
   return smoothstep(t, start, peak) * (1 - smoothstep(t, peak, end))
@@ -89,7 +90,7 @@ export function expression(phase) {
     const rest = pulse(voice, 0.99, 1.16, 1.46) + pulse(voice, 3.01, 3.28, 3.51)
     const beat = pulse(voice, 0.08, 0.48, 1.06) + pulse(voice, 2.21, 2.85, 3.63)
     gesture = damp(gesture, speech * beat, 8, dt)
-    const nod = speech * (0.062 * dip - 0.034 * accent + 0.015 * sin(3.2 * t))
+    const nod = speech * (artValues.speakingNod * dip - 0.034 * accent + 0.015 * sin(3.2 * t))
 
     // The closing stroke is faster than the reopening stroke. Keep the
     // lids relaxed between blinks and narrow them slightly on a pause.
@@ -110,7 +111,7 @@ export function expression(phase) {
     // the blink clock, so a new target cannot interrupt a blink.
     attention = damp(attention, alert || talking ? 1 : 0, 9.5, dt)
     const drop = (0.00026 * sin(1.13 * t) - 0.00064 * Math.abs(check)) * (1 - close)
-    const lidRest = 0.121 + 0.019 * cos(1.02 * t) - 0.068 * attention
+    const lidRest = artValues.eyelidRest + 0.019 * cos(1.02 * t) - 0.068 * attention
     return { blink, speech, jaw, nod, brow, shift, drop, rest: lidRest, gesture, look }
   }
 }

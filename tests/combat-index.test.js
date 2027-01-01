@@ -176,3 +176,43 @@ test('Given a mass arrival, adding distant mages leaves every landing unchanged'
   }
   assert.deepEqual(locations(50), locations(120))
 })
+
+test('Ordered separation sees an earlier neighbour across a seam, oversized moves, deaths and reinforcements', () => {
+  const actors = Array.from({ length: 300 }, (_, i) => ({ id: i, hp: 1, x: -300 - i, z: 0 }))
+  // The ninth query builds the index while actor 8 is still 6 m from the seam.
+  for (const [i, x] of [10, 16.1, 48, 16, 15.9, 17.4].entries()) actors[i + 8].x = x
+  const checked = []
+  combat.orderedEnemyPass(actors, (e, candidates) => {
+    if (e.id > 13) return
+    const overlaps = a => a.hp > 0 && a !== e && Math.hypot(a.x - e.x, a.z - e.z) < 1.4
+    const near = candidates(actors, e)
+    assert.deepEqual(near.filter(overlaps), actors.filter(overlaps))
+    if (e.id === 8) e.x = 16
+    if (e.id === 9) {
+      assert.ok(near.length < 20 && near.includes(actors[8]))
+      actors[8].hp = 0
+    }
+    if (e.id === 10) e.x = 16.2
+    if (e.id === 11) {
+      assert.ok(near.includes(actors[10]))
+      actors.push({ id: 300, x: 16.3, z: 0, hp: 1 })
+    }
+    if (e.id === 12) assert.equal(near, actors)
+    if (e.id === 13) {
+      const replacement = [{ id: 301, x: 17, z: 0, hp: 1 }]
+      assert.equal(candidates(replacement, e), replacement)
+    }
+    checked.push(e.id)
+  })
+  assert.equal(checked.length, 14)
+})
+
+test('Idle enemy passes do not build a grid for a handful of movers', () => {
+  const actors = Array.from({ length: 300 }, (_, i) => ({ id: i, x: i * 6, z: 16 }))
+  let reads = 0
+  Object.defineProperty(actors.at(-1), 'x', { get() { reads++; return 1794 } })
+  combat.orderedEnemyPass(actors, (e, candidates) => {
+    if (e.id < 8) assert.equal(candidates(actors, e), actors)
+  })
+  assert.ok(reads <= 1, 'no indexing of the distant enemy')
+})

@@ -7,7 +7,7 @@ import { commitClan, changeClan } from '../src/server/party-store.js'
 import { dormantDrops, packDrops, unpackRoster } from '../src/server/drop-pages.js'
 import { rotateRecovery, matchesRecovery } from '../src/server/account-recovery.js'
 import { moderate } from '../src/server/moderation.js'
-import { prepareActor } from '../src/render/actors/actors.js'
+import { prepareActor, trimIdleOutfits } from '../src/render/actors/actors.js'
 import { runSlices } from '../src/render/slices.js'
 import { textureJobs } from '../src/render/loading.js'
 import { prismMount, prismSource } from '../src/expeditions/dhoram/prism.js'
@@ -119,6 +119,33 @@ export const returnSteps = {
     c.actor.animate(1, 1 / 60, c.chosen)
     assert.ok(head.geometry === face && head.parent.geometry === armor)
     assert.ok(c.actor.root.getObjectByName('forgeInlay').visible)
+    c.actor.dispose()
+  },
+  async 'I leave for the mobile title screen and return before the mesh data is collected'(c) {
+    const first = await runSlices(prepareActor('mage', c.chosen), 2)
+    const head = first.root.getObjectByName('mageHead')
+    c.rig = head.skeleton
+    c.kept = [head.geometry, head.parent.geometry]
+    c.released = []
+    const retire = ({ target }) => c.released.push(target)
+    for (const mesh of c.kept) mesh.addEventListener('dispose', retire)
+    first.dispose()
+    trimIdleOutfits()
+    for (const mesh of c.kept) mesh.removeEventListener('dispose', retire)
+    c.actor = await runSlices(prepareActor('mage', c.chosen), 2)
+  },
+  'the released head and armor reuse their arrays on a new rig with the correct inlay'(c) {
+    try {
+      const head = c.actor.root.getObjectByName('mageHead')
+      assert.equal(c.released.length, 2)
+      assert.ok(c.kept.every(mesh => c.released.includes(mesh)))
+      assert.ok(head.skeleton !== c.rig)
+      assert.ok(head.geometry.attributes.position.array === c.kept[0].attributes.position.array)
+      assert.ok(head.parent.geometry.attributes.position.array === c.kept[1].attributes.position.array)
+      assert.ok(c.actor.root.getObjectByName('forgeInlay').visible)
+    } finally {
+      c.actor.dispose()
+    }
   },
   'two textures with a temporary error on the first'(c) {
     c.uploads = []

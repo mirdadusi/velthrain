@@ -1,3 +1,4 @@
+import { finishes, shade } from '../authored.js'
 import { ShaderChunk } from 'three'
 import { riverFinish, wetClothes, eyeFilm } from './river-finish.js'
 import { attachVisages, pigments } from './visages.js'
@@ -41,6 +42,7 @@ export function finishShader(shader, heroFill = false) {
       .replace('#include <metalnessmap_fragment>', materials)
       .replace('#include <emissivemap_fragment>', relief)
       .replace('#include <aomap_fragment>', bounce)
+  if (finishes && finishes.actorCloth) shade(shader, finishes.actorCloth)
 }
 
 const materials = `

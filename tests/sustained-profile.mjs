@@ -11,7 +11,8 @@ import { realmBroadcast } from '../src/server/realm-stream.js'
 export function watchPresses() {
   let pressed
   const samples = [], tasks = []
-  new PerformanceObserver(list => {
+  const supported = PerformanceObserver.supportedEntryTypes.includes('longtask')
+  if (supported) new PerformanceObserver(list => {
     for (const task of list.getEntries()) tasks.push([task.startTime, task.duration])
   }).observe({ type: 'longtask' })
   addEventListener('pointerdown', e => {
@@ -29,7 +30,7 @@ export function watchPresses() {
     }
     return send.apply(this, arguments)
   }
-  window.pressTimes = () => ({ presses: samples.splice(0), tasks: tasks.splice(0) })
+  window.pressTimes = () => ({ presses: samples.splice(0), tasks: supported ? tasks.splice(0) : null })
 }
 
 // Fixed storage for the whole run. Keep exact spikes separately from the
@@ -42,17 +43,24 @@ export function peakGaps({ framePeak, drawPeak, start, tasks }) {
   const relative = time => round(time - start)
   const { before, after } = drawPeak
   const end = before.callback?.end, begin = after.callback?.start
+  const known = end != null && begin != null
+  const messages = before.messages
+  const stamp = after.callback?.stamp
   return {
     framePeakMs: framePeak.map(relative),
     drawPeak: {
       fromMs: relative(before.at), toMs: relative(after.at),
       tailMs: end == null ? null : round(end - before.at),
-      betweenMs: end == null || begin == null ? null : round(begin - end),
+      betweenMs: known ? round(begin - end) : null,
+      timestampAgeMs: stamp == null ? null : round(begin - stamp),
+      socketEvents: known ? messages?.count ?? 0 : null,
+      firstEventAfterMs: known && messages ? round(messages.first - end) : null,
+      lastEventBeforeMs: known && messages ? round(begin - messages.last) : null,
       leadMs: begin == null ? null : round(after.at - begin),
       links: after.links - before.links,
       created: after.created - before.created,
       deleted: after.deleted - before.deleted,
-      longTasks: tasks.filter(([at, ms]) => at < after.at && at + ms > before.at).length,
+      longTasks: tasks?.filter(([at, ms]) => at < after.at && at + ms > before.at).length ?? null,
     },
   }
 }
@@ -91,6 +99,34 @@ async function switchToLow(page) {
   await page.waitForTimeout(500)
 }
 
+// Only compare a stop to itself. Do not mix the cold first circuit into
+// the warm delta, and never turn one observation into a zero-growth claim.
+export function resourceHistory() {
+  const sites = new Map()
+  return {
+    add(name, values) {
+      let site = sites.get(name)
+      if (!site) {
+        site = { visits: 0, first: { ...values }, peak: { ...values } }
+        sites.set(name, site)
+      }
+      if (++site.visits === 2) site.warm = { ...values }
+      site.last = { ...values }
+      for (const [key, count] of Object.entries(values)) {
+        assert.ok(Number.isInteger(count) && count >= 0 && key in site.peak)
+        site.peak[key] = Math.max(site.peak[key], count)
+      }
+    },
+    read() {
+      return Object.fromEntries([...sites].map(([name, site]) => {
+        const delta = site.visits < 3 ? null : Object.fromEntries(
+          Object.keys(site.last).map(key => [key, site.last[key] - site.warm[key]]))
+        return [name, { ...site, delta }]
+      }))
+    },
+  }
+}
+
 export async function runSustained({ page, device, socket, room, mage, peer, seconds, baseline, errors, stops }) {
   assert.equal(stops.length, 4)
   const adaptive = device === 'adaptive'
@@ -102,15 +138,20 @@ export async function runSustained({ page, device, socket, room, mage, peer, sec
     const change = await page.evaluate(() => ({ ...window.travel.read(), ...window.pressTimes() }))
     console.log(JSON.stringify({ transition: 'Balanced to Low', links: change.links - links,
       frameMax: round(Math.max(...change.frames)), drawMax: round(Math.max(...change.draws)),
-      longTasks: change.tasks.map(([, duration]) => duration) }))
+      longTasks: change.tasks?.map(([, duration]) => duration) ?? null }))
     links = change.links
   }
   const prefs = await page.evaluate(() => JSON.parse(localStorage.getItem('dd.settings')))
   assert.equal(prefs.quality, desktop ? 2 : .75)
   assert.equal(prefs.adaptive, adaptive)
-  const cdp = await page.context().newCDPSession(page)
-  const heap = async () => round((await cdp.send('Runtime.getHeapUsage')).usedSize / 1048576)
-  const startMiB = await heap()
+  const cdp = process.env.WEBKIT_BIN ? null : await page.context().newCDPSession(page)
+  const memory = async () => {
+    const usage = await cdp?.send('Runtime.getHeapUsage')
+    const mib = n => Number.isFinite(n) ? round(n / 1048576) : null
+    return { heapMiB: mib(usage?.usedSize), backingMiB: mib(usage?.backingStorageSize) }
+  }
+  const { heapMiB: startMiB } = await memory()
+  const resources = resourceHistory()
   const allies = Array.from({ length: 6 }, (_, i) => join(room.world, 'ally' + i, 'Ally' + i))
   Object.assign(peer, { input: {}, actions: [] })
   socket.on('message', data => {
@@ -179,16 +220,18 @@ export async function runSustained({ page, device, socket, room, mage, peer, sec
       input.add(row.presses.map(p => p.lag))
       liveBuffers = row.liveBuffers
       peakLiveBuffers = Math.max(peakLiveBuffers, row.peakLiveBuffers)
-      endMiB = await heap()
-      peakMiB = Math.max(peakMiB, endMiB)
+      const { heapMiB, backingMiB } = await memory()
+      endMiB = heapMiB
+      if (endMiB !== null) peakMiB = Math.max(peakMiB, endMiB)
+      resources.add(site, { buffers: liveBuffers, ...row.resources })
       console.log(JSON.stringify({ circuit, site, firstDrawMs: round(row.firstDrawMs),
         frameMax: round(Math.max(...row.frames)), drawMax: round(Math.max(...row.draws)),
         receiptMs: round(row.start - startPage), ...peakGaps(row),
-        buffer: row.buffer, liveBuffers, heapMiB: endMiB, casts: casts - before, newLinks: row.links - links,
+        buffer: row.buffer, liveBuffers, resources: row.resources, heapMiB, backingMiB, casts: casts - before, newLinks: row.links - links, peakLinks: row.peakLinks ?? 0,
         linksAfterReceipt: row.links - row.linksAtReceipt,
         serverMax: round(peakStep), dispatchMax: round(peakDispatch),
         pressAt: row.presses.map(p => round(p.at - startPage)),
-        longTasks: row.tasks.filter(([at, ms]) => at + ms > startPage).map(([at, ms]) => [round(at - startPage), ms]) }))
+        longTasks: row.tasks?.filter(([at, ms]) => at + ms > startPage).map(([at, ms]) => [round(at - startPage), ms]) ?? null }))
       links = row.links
     }
   }
@@ -196,5 +239,5 @@ export async function runSustained({ page, device, socket, room, mage, peer, sec
   assert.ok(metres > circuits && packets > seconds * 8)
   console.log(JSON.stringify({ summary: true, device, adaptive, circuits, seconds, elapsedMs: round(performance.now() - began),
     frameMs: frames.read(), drawMs: draws.read(), pressToSendMs: input.read(), casts, packets, metres: round(metres),
-    startMiB, peakMiB, endMiB, liveBuffers, peakLiveBuffers }))
+    startMiB, peakMiB, endMiB, liveBuffers, peakLiveBuffers, sites: resources.read() }))
 }

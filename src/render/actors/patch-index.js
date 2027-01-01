@@ -1,3 +1,4 @@
+import { gear, expressions } from './character-art.js'
 import { BufferAttribute, BufferGeometry } from 'three'
 
 // Each patch is independent. A coarser index samples the original vertices,
@@ -30,9 +31,17 @@ function bands(n, shape) {
 export function compactSkin(source, patches) {
   const view = new BufferGeometry()
   for (const [name, attribute] of Object.entries(source.attributes)) view.setAttribute(name, attribute)
+  if (expressions && source.morphAttributes.position) {
+    view.morphAttributes.position = source.morphAttributes.position
+    view.morphTargetsRelative = true
+  }
   let count = 0
   for (let i = 0; i < patches.length; i += 3) {
     const cols = patches[i], rows = patches[i + 1], shape = patches[i + 2]
+    if (gear && shape >= 5) {
+      count += source.userData.socketIndices[shape].length
+      continue
+    }
     // Both poles of an oval converge. Emit one fan triangle per segment.
     count += 6 * columns(cols, shape) * (bands(rows, shape) - (shape === OVAL ? 1 : 0))
   }
@@ -40,6 +49,13 @@ export function compactSkin(source, patches) {
   let start = 0, offset = 0, full = 0
   for (let i = 0; i < patches.length; i += 3) {
     const cols = patches[i], rows = patches[i + 1], shape = patches[i + 2]
+    if (gear && shape >= 5) {
+      if (full === source.userData.garmentIndices) view.userData.garmentIndices = offset
+      for (const id of source.userData.socketIndices[shape]) indices[offset++] = start + id
+      start += cols
+      full += rows
+      continue
+    }
     const loop = shape !== OPEN && shape !== DRAPE
     const pitch = loop ? cols : cols + 1
     const across = columns(cols, shape)

@@ -66,7 +66,7 @@ A [private party](../../src/net/party-stream.js) can opt into `partyStream: 3` o
 
 A *snapshot* gives you a whole view. A *delta* or *patch* says which parts changed since the preceding view. Identity comes from an object's stable ID. A moving actor keeps its ID even if its array position changes.
 
-`welcome` introduces the initial world. Modern public clients also request `stream: 2`, `packed: 1` and `reconnect: 1` in the account message. The first subsequent `state` patch resets the view. Later patches can omit unchanged rows. The packed option uses short JSON arrays for frequent changes. Older clients may receive a full view or an earlier patch format. The original full-map route has additional limits for busy realms.
+`welcome` introduces the initial world. Modern public clients also request `stream: 2`, `packed: 1`, `moving: 1`, `battle: 1` and `reconnect: 1` in the account message. The first subsequent `state` patch resets the view. Later patches can omit unchanged rows. The packed option uses short JSON arrays for frequent changes. Older clients may receive a full view or an earlier patch format. The original full-map route has additional limits for busy realms.
 
 | Field in a version 2 state message | What to do with it |
 |---|---|
@@ -79,6 +79,10 @@ A *snapshot* gives you a whole view. A *delta* or *patch* says which parts chang
 | `events` | Decode and play effects for this delivery. A hit animation is temporary. Health lives on the actor. |
 
 [scene-delta.js](../../src/net/scene-delta.js) shares projections with clients that had the same previous visible ID set. [hero-snapshot.js](../../src/net/hero-snapshot.js) compares slower-changing private fields separately. For a packed reader with a stable field layout, a changed inventory can travel as a replacement field alongside movement. A reset or field layout change sends the full hero. [Owner update tests](../../tests/owner-updates.test.js) check simultaneous changes and restoration. [packed.js](../../src/net/packed.js) translates compact effects, equipment and projectile rows. For example, a packed hit `[0,"boss",1250,-3000,70,"mage"]` decodes to a hit at X = 1.25, Z = −3, worth 70, with source `mage`. Motion records use their own layout.
+
+The [battle extension](../design/ADR-003-delivery.md#changing-battle-records) keeps the 0.43 format available. Compare the public roster once per broadcast. On a continuous frame, merge `warDelta` into the prior siege. For a paired expedition, merge only the named slot in `encounterDelta`. Leave the old view intact. A reset always restores the entire scoped record. A numeric bolt ID expands to the canonical string. A six-value player row clears inactive clocks. Use [the actual reader](../../src/net/stream.js) before consuming the hero's controls. Replay [the comparison](../design/network-profile.md) for all five workloads.
+
+With [position updates](../design/ADR-003-delivery.md#position-updates-on-the-marches) a three-number enemy row gives the enemy serial and the change in each horizontal coordinate in millimetres. A fresh arrival is complete. Changes to other motion fields still use the ordinary tuple. Use only a preceding authoritative snapshot. Never use a smoothed mesh or predicted camera position. The private hero can be an empty object when nothing changed. Reconstruct the hero before checking controls. The client renews the opt-in on a ticket return. Both forms of public delivery can coexist with packed or ordinary effects.
 
 The browser calls `decodeEffects` then `readState`. Keep the prior world available for comparisons. The game uses it to notice level changes, update open panels and detect the start of a battle. Changing the previous hero in place can suppress those transitions.
 
@@ -96,7 +100,7 @@ import { readState } from './src/net/stream.js'
 const world = createWorld()
 world.publicRealm = true
 const room = { world }
-const peer = { id: 'me', packed: true }
+const peer = { id: 'me', packed: true, moving: true }
 join(world, peer.id, 'Rune')
 join(world, 'ally', 'Echo')
 let view
@@ -131,6 +135,7 @@ The world can hold more actors than one phone needs to draw. Showing only the re
 
 - The [connection index](../../src/server/realm-ownership.js) gives one socket command authority for each connected mage. A doorway changes the [zone](../design/world-zones.md) derived from the simulation position. Neither an encounter nor a socket owns a second copy of the character.
 - Up to 64 connected players, public scenes group mages by the outdoors or their exact interior. In a larger population, [realm-stream.js](../../src/server/realm-stream.js) groups positions into six-metre cells. It looks outward in rings and keeps up to twelve nearby public mage rows in the base scene. The range is 48 metres from the cell centre. A small preference for previously visible actors reduces flicker near a tie.
+- Marches use the cell range even for a small party. A [regional hunt](../design/regional-hunts.md) shares its timetable and cleared slot across the realm. Only nearby march cells receive its actors. In a tomb the public stream includes just the [current crypt's progress](../design/necropolis.md#guardian-of-the-rear-tomb).
 - The owner receives a private hero. Nearby friends, the duel or trade partner, siege roster and certain encounter roles can add public rows. Select these rows inside the current space. A friend in a different dungeon can stay online through the friends packet. Enemy and dangerous projectile selection is separate. A HUD can show a global player count greater than the number of characters on screen.
 - [region-stream.js](../../src/server/region-stream.js) exposes only the local continent's encounter clocks. In a Dhoram fight the other room gets an idle placeholder. A move between continents clears the old key on the next patch. [Expedition stream tests](../../tests/expedition-stream.test.js) check cases such as a spell still flying at a dock after its caster leaves.
 - A public mage row includes equipped gear. The owner's full inventory, quest changes and loot stay in personal data. Private party members receive a different, shared snapshot. Keep account records outside `world` for both modes.
@@ -169,6 +174,10 @@ Every three seconds an active room normally asks the [ordered writer](../../src/
 4. Rebuild derived stats and inventory in `resumeHero`. Restore temporary encounter credit only when the saved room and run still match. Write tests for the old input, upgraded state, another save and load, and a deliberately inconsistent snapshot. Use a fixture or a disposable world throughout.
 
 ## Verify and operate locally
+
+For [scattered groups](../design/world-zones.md#isolated-travellers), the upper bound on nearby mages lasts one broadcast. It can stop a completed ring search early but never defines the actor list. Compare [frame equality and CPU time](../evidence/timing-0440.md#paired-road-trials) independently.
+
+Follow the [0.44 measurements](../evidence/performance-0440.md#reproduce) for paired battle delivery, reconstructed views, a 200-account restart and a separate CPU contention check. Compare bytes before transport separately from measured intervals between deliveries.
 
 Run these checks from the game root. The first command works entirely on local data structures. The second opens temporary loopback ports, registers two test accounts in a disposable directory and restarts its own host during the Choir's high note. It exercises packed and ordinary version 2 readers.
 

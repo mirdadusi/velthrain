@@ -171,7 +171,9 @@ export function advanceHunts(w, spawn, events) {
 // Only bosses use the hunt index. Each guard and its arrows carry the
 // individual boss ID, so a later visit to the same site starts clean.
 const guards = ['wraith', 'archer', 'knight']
-export const huntGuardKind = i => guards[i]
+export const huntPattern = e => e.regional == null ? e.hunt : e.regional % 3
+export const huntGuardKind = boss => guards[huntPattern(boss) ?? boss.tomb % 3]
+export const localWarden = e => e.regional != null || e.tomb != null
 
 export function dismissHunt(w, boss) {
   // A spell may still hold references to these targets. Make them inert
@@ -191,6 +193,12 @@ const freeFlank = e => e.site === -1 && !e.spireGuard && e.dungeon == null && e.
   e.castle == null && !e.raid
 
 export function validHuntActor(e) {
+  if (localWarden(e))
+    return e.kind === 'warden' && e.rank === 3 && e.hp > 0 && e.hp <= e.maxHp &&
+      (e.regional == null || e.tomb == null) &&
+      Number.isSafeInteger(serial(e.id)) && e.hunt == null && e.huntOwner == null &&
+      freeFlank(e) && !e.reinforcement && !e.boundGuard
+  if (e.boundGuard != null && (e.boundGuard !== true || !e.reinforcement || e.huntOwner == null)) return false
   if (e.hunt != null)
     return e.kind === 'warden' && Number.isInteger(e.hunt) && !!hunts[e.hunt] &&
       Number.isSafeInteger(serial(e.id)) && e.huntOwner == null
@@ -203,9 +211,21 @@ export function validHuntActor(e) {
 // 3.7 m flank displacement and up to 12 m to find open ground. A guard
 // predating the living boss must belong to a previous encounter.
 export function restoreHuntGuards(w) {
-  const active = hunts.map((_, i) => w.enemies.find(e => e.hunt === i && e.summoned && e.hp > 0))
+  const active = new Map(), vale = []
+  // Only new encounters need this additional checkpoint index. Protect both
+  // ends of each ownership link, including collisions with ordinary actors.
+  const ids = w.regionalLive != null || w.tombs ? new Set() : null
+  for (const e of w.enemies) {
+    if (ids) {
+      if (ids.has(e.id) || ((localWarden(e) || e.boundGuard) && serial(e.id) > w.serial)) return false
+      ids.add(e.id)
+    }
+    if ((!localWarden(e) && e.hunt == null) || !e.summoned || e.hp <= 0) continue
+    active.set(e.id, e)
+    if (e.hunt != null) vale[e.hunt] = e
+  }
   const owners = new Map(), gone = new Set()
-  const count = hunts.map(() => 0)
+  const count = new Map()
   w.enemies = w.enemies.filter(e => {
     if (!e.reinforcement || !freeFlank(e)) return true
     const i = guards.indexOf(e.kind)
@@ -213,13 +233,17 @@ export function restoreHuntGuards(w) {
     const site = hunts[i]
     if (e.huntOwner == null && (e.level !== 5 + 4 * w.cycle ||
         Math.hypot(e.home.x - site.x, e.home.z - site.z) > 40 || !Number.isSafeInteger(serial(e.id)))) return true
-    const boss = active[i]
-    const match = boss && (e.huntOwner == null ? serial(e.id) > serial(boss.id) : e.huntOwner === boss.id)
-    if (!match || count[i] >= 2) {
+    const boss = e.huntOwner == null ? vale[i] : active.get(e.huntOwner)
+    const match = boss && serial(e.id) > serial(boss.id) &&
+      (localWarden(boss)
+        ? e.boundGuard && e.level === boss.level && Math.hypot(e.home.x - boss.home.x, e.home.z - boss.home.z) <= 40 &&
+          Math.hypot(e.x - e.home.x, e.z - e.home.z) <= 40 && e.kind === huntGuardKind(boss)
+        : !e.boundGuard && i === boss.hunt)
+    if (!match || count.get(boss.id) >= 2) {
       gone.add(e.id)
       return false
     }
-    count[i]++
+    count.set(boss.id, (count.get(boss.id) ?? 0) + 1)
     e.huntOwner = boss.id
     owners.set(e.id, boss.id)
     return true
@@ -228,6 +252,7 @@ export function restoreHuntGuards(w) {
     if (!b.hostile) return true
     if (gone.has(b.owner)) return false
     if (owners.has(b.owner)) b.huntOwner = owners.get(b.owner)
-    return b.huntOwner == null || active.some(boss => boss?.id === b.huntOwner)
+    return b.huntOwner == null || active.has(b.huntOwner)
   })
+  return true
 }

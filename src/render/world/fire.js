@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import * as T from 'three'
 
 export const turbulence = `
@@ -15,7 +16,7 @@ export const turbulence = `
 
 // Heat climbs through two counter-curling streams. Fine hot filaments
 // survive above the main flame until they cool to wisps of smoke.
-const plane = new T.PlaneGeometry(1.53, 2.22)
+const plane = new T.PlaneGeometry(artValues.flameWidth, artValues.flameHeight)
 const clock = { value: 0 }
 export function flameAt(scene, x, y, z, reach = 34) {
   const fire = new T.Mesh(

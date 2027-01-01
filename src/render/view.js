@@ -21,10 +21,11 @@ import { rifts } from '../expeditions/rifts/rifts.js'
 import { riftArt, riftEffects } from '../expeditions/rifts/rift-art.js'
 import { prepareShadows } from './shadow-programs.js'
 import { configureShadows, ensureShadowTarget } from './shadow-target.js'
-import { yieldTurn, textureJobs, finishUploads, stagePrograms, previewPrograms, watchAssets } from './loading.js'
+import { entryFrame, primeBindings, yieldTurn, textureJobs, finishUploads, stagePrograms, previewPrograms,
+  previewChamber, stageFirstActor, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
 import { present } from './presentation.js'
-import { actorDestination } from './ground-sampling.js'
+import { actorDestination, cameraGround } from './ground-sampling.js'
 import {
   shadowClock, worldShadowSize, lightingQuality, labelScale, lightBudget, lightingChanged,
   reducedActors, compactActors, initialZoom,
@@ -63,8 +64,8 @@ import { climate } from '../world/climate.js'
 import { fauna } from './world/fauna.js'
 import { film } from './motion/film.js'
 import { atmosphere } from './weather.js'
-import { prepareActor, dungeonColor, stageResident, fadedActorSample } from './actors/actors.js'
-import { approachingActor } from './actors/approach.js'
+import { prepareActor, dungeonColor, stageResident, fadedActorSample, stageActorSurfaces, trimIdleOutfits } from './actors/actors.js'
+import { approachingActor, outfitChanges } from './actors/approach.js'
 import { arrivalFigure, dressFigure, figureSamples } from './actors/arrival-figure.js'
 import { elderPreview } from './actors/elder-preview.js'
 import { VILLAGES, INTERIORS, entrance, interiorAt, buildingAt, bossPoint } from '../world/places.js'
@@ -149,6 +150,7 @@ export async function createView(canvas, labels, settings, report) {
   const constrained = () => compactActors(settings)
   // WebGL fixes multisampling at context creation. Avoid extra color and
   // depth samples when entering on mobile Low or the adaptive default.
+  await entryFrame()
   const renderer = new T.WebGLRenderer({
     canvas, antialias: !settings.mobile || settings.quality > 1, powerPreference: 'high-performance',
   })
@@ -159,6 +161,8 @@ export async function createView(canvas, labels, settings, report) {
   if (import.meta.env?.PROD) renderer.debug.checkShaderErrors = false
   const uploads = textureJobs(renderer, reduced())
   startGround(settings)
+  warmGround(uploads)
+  const faces = prepareVisages().then(() => uploadVisages(uploads))
   await yieldTurn()
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.13
@@ -215,11 +219,19 @@ export async function createView(canvas, labels, settings, report) {
     uploads.stage(group)
     return warmPrograms(group, () => session === arrival && (!retained || retained()))
   }
-  const terrain = await createRealmAsync(scene, camera, skyView.uniforms, warm, settings)
+  const [terrain] = await Promise.all([
+    createRealmAsync(scene, camera, skyView.uniforms, warm, settings),
+    runSlices(stageActorSurfaces(uploads), 2),
+  ])
   await yieldTurn()
-  const grotto = createGrotto(scene, camera, warm)
+  const grotto = createGrotto(scene, camera, root => uploads.stage(root), (samples, retained) => {
+    const session = arrival
+    return previewChamber(samples, warmPrograms, () => session === arrival && retained())
+  })
   await yieldTurn()
-  const wildlife = fauna(scene, camera)
+  const samples = new T.Group()
+  samples.visible = false
+  const wildlife = fauna(scene, camera, samples)
   await yieldTurn()
   const wagon = createWagon(scene)
   const caches = troves.map(({ x, z }) => {
@@ -248,6 +260,7 @@ export async function createView(canvas, labels, settings, report) {
     return { buried, light, glint }
   })
   const rig = cameraRig(lensClearance())
+  const floorSamples = cameraGround()
   let cinematic = false,
     tilt = 0
   const startingZoom = initialZoom(settings)
@@ -327,6 +340,8 @@ export async function createView(canvas, labels, settings, report) {
   }
   resize()
   await yieldTurn()
+  const faded = fadedActorSample()
+  await lens.prepareReflections(scene, camera, faded)
   let resizing = false
   window.addEventListener('resize', () => {
     if (resizing) return
@@ -488,8 +503,8 @@ export async function createView(canvas, labels, settings, report) {
     spray(pos, color, 90, r, 0.8)
   }
   const styles = spellEffects(effect, settings)
-  const rubble = breakableArt(scene, spray, surface)
-  const breaches = riftArt(scene, camera, settings)
+  const rubble = breakableArt(scene, spray, surface, uploads)
+  const breaches = riftArt(scene, camera, settings, { surface, glowMap })
   const surge = riftEffects({ at, pulse, spray, effect, flat, halo, glyph })
   const ritual = ritualFX({ effect, flashLine, flat, pulse, spray, at, halo })
   function respond(e, me) {
@@ -985,9 +1000,9 @@ export async function createView(canvas, labels, settings, report) {
   }
 
   function actorStyle(p, rival, world) {
-    const hunt = hunts[p.hunt]
-    const rank = ranks[p.rank || 0]
     const look = expeditionCast(p)
+    const hunt = hunts[look.hunt ?? p.hunt]
+    const rank = ranks[p.rank || 0]
     const abyss = look.abyss ?? p.abyss
     const origin = look.ward && world[expeditionAt(p.x)?.key]
     const ward = look.ward && origin?.[look.ward]
@@ -1003,6 +1018,7 @@ export async function createView(canvas, labels, settings, report) {
   }
 
   const approaching = approachingActor()
+  const changes = outfitChanges()
   function distantMage(position, wasDistant = false) {
     const limit = (reduced() ? 12 : 21) - (wasDistant ? 3 : 0)
     return camera.position.distanceToSquared(position) > limit * limit
@@ -1018,7 +1034,7 @@ export async function createView(canvas, labels, settings, report) {
     if (p.kind) {
       return yield* prepareActor(p.kind, {
         reduced: reducedActors(settings), pressure: constrained,
-        hunt: p.hunt, accent: style.accent, dungeon: p.dungeon, wing: p.wing, cave: p.cave,
+        hunt: style.look.hunt ?? p.hunt, accent: style.accent, dungeon: p.dungeon, wing: p.wing, cave: p.cave,
         rift: p.riftBoss ? p.rift : undefined, abyss: style.abyss, rank: p.rank, variant: style.look.variant,
       })
     }
@@ -1108,6 +1124,7 @@ export async function createView(canvas, labels, settings, report) {
       mill: p.selkaBoss === 1 ? world.selka?.mill : null,
       fade,
       distant: a.distant,
+      changes: remote ? changes : undefined,
       yaw: heading,
       alert: p.kind ? p.aggro : p.combat > 0,
       movingAngle,
@@ -1282,9 +1299,10 @@ export async function createView(canvas, labels, settings, report) {
     a.dispose()
   }
   const prismCharm = prismMount(undefined, 0.17)
-  function clearActors() {
+  function clearActors({ title = false } = {}) {
     prismCharm.update(null)
     approaching.clear()
+    changes.clear()
     tailoring.clear()
     riverElders.clear()
     grotto.cancel()
@@ -1292,6 +1310,10 @@ export async function createView(canvas, labels, settings, report) {
     arrival++
     for (const a of actors.values()) discardActor(a)
     actors.clear()
+    if (title && settings.mobile) {
+      terrain.trimIdle()
+      trimIdleOutfits()
+    }
     heroTrack = {}
     aimedDuel = null
     for (const m of [shots, loot]) {
@@ -1334,7 +1356,7 @@ export async function createView(canvas, labels, settings, report) {
     const follow = (v, d) => (jumped || network ? d : T.MathUtils.damp(v, d, 21, dt))
     cx = follow(cx, pos.x)
     cz = follow(cz, pos.z)
-    const groundY = height(cx, cz)
+    const groundY = floorSamples.center(cx, cz)
     const elevation = groundY + airLift(hero)
     cy = jumped ? elevation : T.MathUtils.damp(cy, elevation, 12, dt)
     if (jumped) panX = panZ = 0
@@ -1345,7 +1367,8 @@ export async function createView(canvas, labels, settings, report) {
     const floor = floorAt(cx)
     const lord =
       floor && world.enemies.find((e) => e.abyss === floor.i && e.kind === 'warden' && hypot(e.x - cx, e.z - cz) < 18)
-    const hunt = lord || world.enemies.find((e) => e.hunt != null && hypot(e.x - hero.x, e.z - hero.z) < 18)
+    const hunt = lord || world.enemies.find((e) =>
+      (e.hunt != null || e.regional != null) && hypot(e.x - hero.x, e.z - hero.z) < 18)
     const focus = hunt || ((hero.northQuest >= 3 || hero.selkaQuest >= 2 || hero.dhoramQuest >= 2 || hero.lethraQuest >= 2 || hero.avaraQuest >= 2 || hero.mirethQuest >= 2 || hero.othrysQuest >= 2) && world.enemies.find(
       e => (e.northBoss || e.selkaBoss || e.dhoramBoss || e.lethraBoss || e.avaraBoss || e.mirethBoss || e.othrysBoss) && e.hp > 0 && hypot(e.x - hero.x, e.z - hero.z) < 18,
     ))
@@ -1381,7 +1404,7 @@ export async function createView(canvas, labels, settings, report) {
       camera.updateProjectionMatrix()
     }
     const water = valley === 0 ? waterLevel(world.time) : undefined
-    const pose = rig.pose(cx, cy, cz, q, camera.aspect, mode, panX, panZ, height, room >= 0, dt, jumped, water)
+    const pose = rig.pose(cx, cy, cz, q, camera.aspect, mode, panX, panZ, floorSamples.probe, room >= 0, dt, jumped, water)
     const entranceShot = lord?.intro > 0 && lord.act === 0 && hero.hp > 0 && hero.z < -117
     if (entranceShot) directBoss(pose, lord, cy, camera.aspect)
     camera.position.set(pose.eyeX + shake * (random() - 0.5), pose.eyeY, pose.eyeZ + shake * (random() - 0.5))
@@ -1453,8 +1476,11 @@ export async function createView(canvas, labels, settings, report) {
       scene.fog.far = 63
     }
     arena(hero, t)
+    if (loading) yield* skyView.prepare(low, room)
     skyView.update(camera, low, room, t, world, air)
-    wildlife(hero, world, t, north >= 0 ? interiorAt(cx, cz) : room, air)
+    const wildlifeRoom = north >= 0 ? interiorAt(cx, cz) : room
+    if (loading) yield* wildlife.prepare(hero, world, wildlifeRoom)
+    wildlife(hero, world, t, wildlifeRoom, air)
     plates.length = companions.length = 0
     ctx.clearRect(0, 0, innerWidth, innerHeight)
     const localName = (point, rise, color) =>
@@ -1480,6 +1506,10 @@ export async function createView(canvas, labels, settings, report) {
     terrain(cx, cz, t, world, hunt, hero, air, lamps, groundY,
       renderer.shadowMap.enabled ? moon.shadow.getFrustum() : null)
     targetRing.visible = false
+    if (loading) {
+      yield
+      yield* breaches.prepare(hero)
+    }
     breaches(hero, world, t, dt, (site) =>
       nameplate(site.name, ...project(at(site.x, site.z, 5.32)), site.color, 16),
     )
@@ -1525,6 +1555,7 @@ export async function createView(canvas, labels, settings, report) {
     for (const a of actors.values()) a.seen = false
     const near = (p) => hypot(p.x - cx, p.z - cz) < 27
     approaching.begin()
+    changes.begin()
     for (const group of [Object.values(world.players), world.enemies]) {
       for (const p of group) {
         const d2 = (p.x - cx) ** 2 + (p.z - cz) ** 2
@@ -1552,6 +1583,7 @@ export async function createView(canvas, labels, settings, report) {
       }
     }
     approaching.end()
+    changes.end()
     // In Dhoram the unlocked instrument echoes on the local mage's staff.
     const prismBearer = gorge >= 0 && hero.dhoramQuest >= 1 && hero.hp > 0
     prismCharm.update(prismBearer ? actors.get(me)?.tip : null, world.time)
@@ -1725,31 +1757,37 @@ export async function createView(canvas, labels, settings, report) {
       // Keep exactly one material instance per common missile variant.
       // This also keeps their GPU programs alive between casts. These
       // unplaced samples take part in compilation only, never drawing.
-      const faces = prepareVisages()
-      const samples = new T.Group()
-      samples.visible = false
       await runSlices(figureSamples(samples), 2)
       // The last impact and flask can despawn between casts. Pin their
       // program variants to avoid linking again on the next hit or drop.
-      samples.add(shockwave(0xff6017, 1, false, false), dropMesh('potion', 0xff676e), fadedActorSample())
+      samples.add(shockwave(0xff6017, 1, false, false), dropMesh('potion', 0xff676e), faded)
       for (let style = 0; style < 3; style++) {
         const sample = new T.Group()
         styleMissile(sample, { kind: 'fire', style, vx: 0, vz: 1 }, 0xff6017)
         samples.add(sample)
       }
       scene.add(samples)
-      const programs = lens.prepare(scene, camera)
-      const mage = tiles.then(async () => {
+      // Resolve the ready bindings alongside the remaining terrain work.
+      // Sign-in can show the form again, so finish under this cover.
+      let preparing = true
+      const linked = lens.prepare(scene, camera)
+      const programs = primeBindings(renderer, () => preparing, linked, uploads)
+      const mage = stageFirstActor(tiles, prepareActor('mage', mageOptions(spawn))).then(async actor => {
+        firstMage = actor
         await yieldTurn()
-        firstMage = await runSlices(prepareActor('mage', mageOptions(spawn)))
         return lens.prepare(scene, camera, firstMage.root)
       })
-      await Promise.all([tiles, faces, cave])
-      await imageBatches.settled()
-      warmGround(uploads)
-      uploadVisages(uploads)
-      uploads.stage(scene)
-      await Promise.all([programs, mage, uploads.drain({ retry: true })])
+      const maps = Promise.all([tiles, faces, cave]).then(async () => {
+        await imageBatches.settled()
+        warmGround(uploads)
+        uploads.stage(scene)
+        return uploads.drain({ retry: true })
+      })
+      try {
+        await Promise.all([programs, mage, maps])
+      } finally {
+        preparing = false
+      }
     },
     // The first real snapshot supplies the right wardrobe, enemies, lights
     // and camera. Compile them before drawing and yield between GPU batches.

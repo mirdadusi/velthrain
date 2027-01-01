@@ -2,6 +2,42 @@ import assert from 'node:assert/strict'
 import { approachingActor } from '../src/render/actors/approach.js'
 
 export const crowdSteps = {
+  async 'a remote mage with a complete outfit and a cold replacement'(c) {
+    const { createActor } = await import('../src/render/actors/actors.js')
+    const { outfitChanges } = await import('../src/render/actors/approach.js')
+    c.mage = createActor('mage')
+    c.body = c.mage.root.children[0]
+    c.face = c.mage.root.getObjectByName('mageHead')
+    c.original = [c.body.geometry, c.face.geometry]
+    let now = 0
+    c.queue = outfitChanges(1, () => now++)
+    c.look = { remote: true, changes: c.queue, armor: 6, weapon: 4, dwarf: true, starMantle: true, moving: true, velocity: 4 }
+  },
+  'the first fitting step consumes the shared frame allowance'(c) {
+    c.fit = i => {
+      c.queue.begin()
+      c.mage.animate(i / 60, 1 / 60, c.look)
+      c.queue.end()
+    }
+    c.fit(1)
+  },
+  'keep the previous outfit moving until the new face body and inlay are ready together'(c) {
+    try {
+      const leg = c.body.skeleton.getBoneByName('leg-1')
+      const first = leg.rotation.x
+      for (let i = 2; i < 1000; i++) {
+        assert.equal(c.body.geometry, c.original[0])
+        assert.equal(c.face.geometry, c.original[1])
+        assert.ok(!c.mage.root.getObjectByName('forgeInlay'))
+        c.fit(i)
+        if (i === 2) assert.notEqual(leg.rotation.x, first)
+        if (c.body.geometry !== c.original[0]) break
+      }
+      assert.notEqual(c.body.geometry, c.original[0])
+      assert.notEqual(c.face.geometry, c.original[1])
+      assert.ok(c.mage.root.getObjectByName('forgeInlay').visible)
+    } finally { c.queue.clear(); c.mage.dispose() }
+  },
   'an unfinished distant outfit and two cold attackers'(c) {
     c.time = 0
     c.queue = approachingActor(1, () => c.time)

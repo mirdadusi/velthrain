@@ -6,12 +6,15 @@ The destination must be new. Review before replacing a versioned asset.
 """
 import math
 from pathlib import Path
+import runpy
 import sys
 import bpy
 
 target = Path(sys.argv[sys.argv.index('--') + 1]).resolve()
 if target.exists() or target.suffix != '.glb' or not bpy.app.background:
     raise ValueError('Run in background and choose an unused GLB path')
+
+values = runpy.run_path(str(Path(__file__).with_name('visual_sync.py')))['read_source']()
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -66,7 +69,7 @@ collar = bpy.data.objects.new('PrismCollar', mesh)
 scene.collection.objects.link(collar)
 for label, tint, metal, rough, glow in [
     ('Verdigris', (0.047, 0.109, 0.104, 1), 0.6, 0.53, 0),
-    ('Hammered brass', (0.75, 0.36, 0.09, 1), 0.7, 0.31, 0),
+    ('Hammered brass', (0.75, 0.36, 0.09, 1), 0.7, values['prismBrassRoughness'], 0),
     ('Skyglass', (0.055, 0.59, 0.79, 1), 0.1, 0.21, 0.95),
 ]:
     material = bpy.data.materials.new(label)

@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { aimPolearm } from './choreography.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
 
@@ -65,7 +66,7 @@ export function avaraMotion(b, gaol) {
     b.hips.position.y -= 0.046 * brace + 0.093 * brake + 0.158 * open + 0.059 * coil + 0.106 * drive
     b.hips.position.z += 0.117 * drive - 0.061 * coil + 0.045 * plant - 0.039 * brace
     b.hips.rotation.y += pivot - 0.225 * coil + 0.218 * drive
-    b.spine.rotation.x += lean + 0.39 * open - 0.252 * coil + heave * drive
+    b.spine.rotation.x += lean + artValues.avaraLean * open - 0.252 * coil + heave * drive
     b.spine.rotation.y += 0.74 * pivot + (gaol ? 0.21 : 0.377) * (cut - coil)
     b.spine.rotation.z += (gaol ? 0.09 : -0.17) * haul - 0.127 * open - 0.073 * lift
     b.head.rotation.x += 0.163 * open - 0.24 * chain + 0.061 * brake - 0.56 * heave * drive - 0.091 * coil

@@ -1,9 +1,9 @@
-import { visualEvent, projectile, equipped } from './packed.js'
+import { visualEvent, projectile, equipped, boltId, battleMotion } from './packed.js'
 // A projection is valid for one broadcast only. Neighbours may reuse it if
 // and only if the previous public row IDs are the very same set. Changing
 // cells, dropping a packet, and joining mid-stream each get the right base.
 const idleStatuses = ',0,0,0,0,0,0]'
-function rowJSON(entry, packed) {
+function rowJSON(entry, packed, battle) {
   // Preserve the established 22-field tuple when possible. New optional
   // cosmetics and active rides use the regular public object.
   const row = entry.row
@@ -11,17 +11,27 @@ function rowJSON(entry, packed) {
     packed &&
     (entry.shot || (!row.kind && !row.novice && row.leap == null && !row.sunMantle && !row.starMantle && !row.darkElf && !row.dwarf && !row.gust))
   ) {
+    if (entry.shot && battle) {
+      if (!entry.battleBirth) {
+        const shot = projectile(row)
+        shot[0] = boltId(shot[0])
+        entry.battleBirth = JSON.stringify(shot)
+      }
+      return entry.battleBirth
+    }
     return (entry.birth ??= JSON.stringify(entry.shot ? projectile(row) : equipped(row)))
   }
   return (entry.full ??= JSON.stringify(row))
 }
-function project(idSet, previous, players, foes, shots, packed) {
+function project(idSet, previous, players, foes, shots, packed, moving, battle) {
   function encode(list) {
     const changes = []
     for (const entry of list) {
       entry.prepare()
       let change
-      if (entry.replace || !previous?.has(entry.id)) change = rowJSON(entry, packed)
+      if (entry.replace || !previous?.has(entry.id)) change = rowJSON(entry, packed, battle)
+      else if (moving && entry.shift) change = entry.shift
+      else if (battle && entry.delta && (entry.shot || !entry.row.kind)) change = entry.battleMotion ??= battleMotion(entry)
       else if (packed && !entry.row.kind && entry.delta?.endsWith(idleStatuses)) {
         // The fixed six trailing status flags default to zero on the reader.
         change = entry.short ??= entry.delta.slice(0, -idleStatuses.length) + ']'
@@ -31,7 +41,7 @@ function project(idSet, previous, players, foes, shots, packed) {
     return changes.join(',')
   }
   const gone = []
-  if (previous) for (const id of previous) if (!idSet.has(id)) gone.push(id)
+  if (previous) for (const id of previous) if (!idSet.has(id)) gone.push(battle ? boltId(id) : id)
   return {
     players: encode(players),
     foes: encode(foes),
@@ -75,18 +85,19 @@ export function sceneDelta(scene, shots, actions) {
   let plainEvents, compactEvents
   const base = ids(players, scene.foes, missiles)
   const publicRows = Object.freeze({ base, local: none })
-  const plainCache = new Map(),
-    compactCache = new Map()
+  // A shared cell may serve old and new readers with either effect format.
+  const caches = []
   return (peer, extra, privateEvents, world) => {
     const prior = peer.rows
     const packed = peer.packed
-    const cache = packed ? compactCache : plainCache
+    const format = (packed ? 1 : 0) + (peer.moving ? 2 : 0) + (peer.battle ? 4 : 0)
+    const cache = caches[format] ??= new Map()
     const publicEvents = packed
       ? (compactEvents ??= JSON.stringify(events.map(visualEvent)).slice(1, -1))
       : (plainEvents ??= JSON.stringify(events).slice(1, -1))
     let visible = cache.get(prior?.base)
     if (!visible) {
-      visible = project(base, prior?.base, players, scene.foes, missiles, packed)
+      visible = project(base, prior?.base, players, scene.foes, missiles, packed, peer.moving, peer.battle)
       cache.set(prior?.base, visible)
     }
     // When ownership switches between layers, the old ID is removed first
@@ -104,7 +115,7 @@ export function sceneDelta(scene, shots, actions) {
       }
       if (add.length || bolts.length) {
         local = ids(add, bolts)
-        own = project(local, prior?.local, add, [], bolts, packed)
+        own = project(local, prior?.local, add, [], bolts, packed, false, peer.battle)
       }
     }
     if (local === none && prior?.local.size) own = project(none, prior.local, [], [], [])

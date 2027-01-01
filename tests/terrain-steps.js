@@ -71,6 +71,26 @@ export const terrainSteps = {
     }
     assert.ok(c.startup.next().done)
   },
+  async 'the mobile session releases its idle terrain and the worker answers late'(c) {
+    c.visible = [...c.tiles.values()].filter(tile => tile.visible)
+    const outstanding = c.jobs.filter(job => job.current())
+    assert.ok(outstanding.length)
+    c.patch.trimIdle()
+    c.patch.trimIdle()
+    for (const job of outstanding) {
+      assert.equal(job.current(), false)
+      job.resolve(job.job)
+    }
+    await Promise.resolve()
+  },
+  'only visible ground survives and returning to the same place refills the reserve'(c) {
+    assert.equal(c.tiles.size, c.visible.length)
+    assert.ok(c.visible.length)
+    for (const tile of c.visible) assert.equal(c.tiles.get(tile.key), tile)
+    for (let frame = 0; frame < 250; frame++) c.patch(0, 0)
+    assert.equal(c.tiles.size, 32)
+    for (const tile of c.visible) assert.equal(c.tiles.get(tile.key), tile)
+  },
   'settled ground in Sanctuary and an off-site Veilfall preview'(c) {
     c.jobs = []
     c.tiles = new Map()

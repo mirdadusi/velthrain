@@ -15,6 +15,11 @@ Walking or travelling into a [hunting ground](DD-082-hunting.md) keeps the same 
 ## Acceptance criteria
 
 ```gherkin
+Scenario: Leave a prepared journey at the mobile title screen
+  Given settled ground in Sanctuary and an off-site Veilfall preview
+  When the mobile session releases its idle terrain and the worker answers late
+  Then only visible ground survives and returning to the same place refills the reserve
+
 Scenario: Share an unfinished build
   Given a plot with a partially prepared arch
   When the player arrives before the idle task finishes
@@ -58,6 +63,8 @@ Scenario: Recover a missing prefiltered tile
 
 ## Decisions
 
+[Changing a paired texture](../design/texture-delivery.md#rebuild-or-replace-a-map) · [Artist procedure](../guide/visual-editing.md#surface-recipes). The compact and full variants should depict the same surface with the same orientation. A compact-only repaint is lost on regeneration.
+
 [Pace cold crossings](../design/renderer-pacing.md). When a cut beats a forest preview, keep nearby trees and rocks in place from the first frame. Spread optional grass and litter sampling over subsequent frames. Verify the same blocker transforms before and after the cover appears in the [forest replay](../../tests/streaming.test.js).
 
 [Terrain streaming](../design/terrain-streaming.md) keeps the 42-tile limit and the full local catchment. During startup and travel previews, give pending worker replies a bounded opportunity to supply the original vertex and detail buffers. A live arrival must complete the ground underfoot in that frame. Retire obsolete work when the player changes destinations or leaves the realm. After preparing a distant landing, use only spare worker slots for the next urgent tiles. Keep the current catchment, preview mesh count and first-frame visibility unchanged. Never wait for these optional replies.
@@ -66,7 +73,11 @@ Scenario: Recover a missing prefiltered tile
 
 [Implementation guide](../guide/cinder-ring.md)
 
+At the mobile title screen [release idle terrain](../design/terrain-streaming.md#mobile-session-exit) and unowned costumes. Keep visible ground and shared actors valid. Preserve warm reconnects, brief menus, active journeys and desktop cache policy. Check repeated departures and returns with the same renderer.
+
 ## Implementation
+
+[Session exit](../../src/main.js) · [View lifetime](../../src/render/view.js) · [Outfit pins](../../src/render/actors/pattern-cache.js)
 
 [Realm previews](../../src/render/realm.js) · [Device jobs](../../src/client/world-jobs.js) · [Vertex and index buffers](../../src/render/terrain-data.js)
 
@@ -75,6 +86,10 @@ Scenario: Recover a missing prefiltered tile
 [render/slices.js](../../src/render/slices.js) · [render/terrain-cache.js](../../src/render/terrain-cache.js) · [render/world/architecture.js](../../src/render/world/architecture.js) · [server/static-site.js](../../src/server/static-site.js)
 
 ## Verification
+
+[Mobile character return](DD-067-return-loading.md) · [Phase 12 measurements](../evidence/character-return.md)
+
+[Phase 11 evidence](../evidence/session-pressure.md) · [Return to play](../../tests/return-browser.mjs) · [Shared outfits](../../tests/actor-pressure.test.js)
 
 [Terrain steps](../../tests/terrain-steps.js) · [Terrain scheduling](../../tests/terrain-cache.test.js) · [Worker transfers](../../tests/world-worker.test.js)
 

@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 // The same profiles drive the armor, welt, groove and stitching. Small
 // offsets from each profile keep the inlaid details in place across tiers.
 const { PI, sin, cos, sqrt } = Math
@@ -33,7 +34,7 @@ export function* cuirass(g, tier, plate, trim) {
     g.grid(tier ? iron : stitch, 48, 1, (u, v) => layer(u * tau, 0.195 + 0.014 * v, 0.0019), true)
     // Paired rivets and engraved laurel across the front of each lame.
     for (const s of [-1, 1]) {
-      const sweep = tier === 5 || tier === 7 ? 0.145 : 0.082
+      const sweep = tier === 5 || tier === 7 ? artValues.laurelSweep : artValues.laurelNarrow
       for (let j = 0; j < 4; j++) {
         const a = 0.205 + 0.285 * j
         const [x, y, z] = layer(s * a, 0.14, 0.003)

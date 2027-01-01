@@ -70,6 +70,28 @@ test('Windowed features agree with the static collision catalogue, including dis
   }
 })
 
+test('Survey, terrain and obstacle order never alter a seeded road or grove', async () => {
+  const atlas = await import('../src/world/marches.js?atlas-first')
+  const travel = await import('../src/world/marches.js?travel-first')
+  const charts = atlas.marches.map(atlas.marchPlan)
+  assert.ok(charts.every(p => p.groves.length && !p.grading.size))
+  for (const room of travel.marches.toReversed()) {
+    const plan = travel.marchPlan(room), chart = charts[room.index]
+    // Visit far enough to reuse both height pages and road cells, then
+    // populate scenery. In the other agent, populate before any height read.
+    const samples = []
+    for (let x=-room.halfWidth+9;x<room.halfWidth;x+=128)
+      for (let z=-room.halfDepth+4;z<room.halfDepth;z+=128)
+        samples.push([x,z,travel.marchHeight(room,x,z)])
+    for (const key of ['roads','groves','trees','rocks','buildings','walls','collision'])
+      assert.deepEqual(plan[key],chart[key],room.land+' '+key)
+    for (const [x,z,value] of samples.reverse())
+      assert.equal(atlas.marchHeight(chart.room,x,z),value)
+    assert.deepEqual(travel.marchPath(room,...plan.gates),atlas.marchPath(chart.room,...chart.gates))
+    for (const p of [chart,plan]) assert.ok(p.grading.size > 0 && p.grading.size <= 1024)
+  }
+})
+
 import { createWorld, join, step } from '../src/core/sim.js'
 import { walkGuide, followGuide } from '../src/world/paths.js'
 import { roadSign } from '../src/world/march-gates.js'

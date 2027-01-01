@@ -1,12 +1,14 @@
 // Test the real settings flow without a game server, account or report upload.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import { createServer, preview } from 'vite'
 import { validReport } from '../src/net/diagnostics.js'
 
 // TABLET_MINUTE=1 runs the full local stopwatch on the production bundle.
 const minute = process.env.TABLET_MINUTE === '1'
+const launcher = process.env.WEBKIT_BIN
+assert.ok(!minute || !launcher, 'The touch steering script needs Chrome. Use CROWD_MINUTE=1 for sustained WebKit.')
 const server = minute ? await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' }) : await createServer({
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
   logLevel: 'error',
@@ -14,11 +16,12 @@ const server = minute ? await preview({ preview: { host: '127.0.0.1', port: 0 },
 let browser
 try {
   if (!minute) await server.listen()
-  browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
+  browser = launcher ? await webkit.launch({ executablePath: launcher })
+    : await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
   for (const locale of minute ? ['en-US'] : ['en-US', 'cs-CZ']) {
     const page = await browser.newPage({
       locale, viewport: { width: 1097, height: 659 }, isMobile: true, hasTouch: true, deviceScaleFactor: minute ? 1.75 : 1,
-      userAgent: 'Mobile Chrome', serviceWorkers: 'block',
+      ...(launcher ? {} : { userAgent: 'Mobile Chrome' }), serviceWorkers: 'block',
     })
     const errors = []
     let posts = 0
@@ -51,6 +54,26 @@ try {
     await page.click('.gateway [data-do=enter]')
     await page.waitForSelector('#heroName')
     await page.waitForSelector('#loading', { state: 'hidden' })
+    if (!minute) {
+      // Observe successive HUD and map refreshes without suppressing a real change.
+      const repeats = await page.evaluate(async () => {
+        const duplicates = []
+        const observer = new MutationObserver(list => {
+          for (const { target, attributeName, oldValue } of list) {
+            if (target.getAttribute(attributeName) === oldValue) duplicates.push(target.id)
+          }
+        })
+        for (const id of ['ultimate', 'riftTrack', 'riftAlert', 'quest']) {
+          observer.observe(document.getElementById(id), {
+            attributeFilter: [id === 'quest' ? 'data-do' : 'hidden'], attributeOldValue: true,
+          })
+        }
+        await new Promise(resolve => setTimeout(resolve, 600))
+        observer.disconnect()
+        return duplicates
+      })
+      assert.deepEqual(repeats, [])
+    }
     await diagnostics()
     const menuReport = await report()
     assert.match(await page.textContent('#profileToggle'), locale === 'en-US' ? /Start measuring/ : /Spustit měření/)
@@ -77,13 +100,17 @@ try {
     const summary = await page.innerText('#profileResults')
     assert.match(summary, locale === 'en-US' ? /Scene preparation/ : /Příprava scény/)
     for (const label of (locale === 'en-US'
-      ? ['Frame p99', 'Camera and world', 'Characters and monsters', 'Effects and labels', 'Scene matrices', 'draw calls', 'textures']
-      : ['99. percentil', 'Kamera a svět', 'Postavy a nestvůry', 'Efekty a popisky', 'Matice scény', 'příkazy', 'textury']))
+      ? ['Frame p99', 'Longest interval', 'Browser timestamp age', 'Camera and world', 'Characters and monsters', 'Effects and labels', 'Scene matrices', 'draw calls', 'textures']
+      : ['99. percentil', 'Nejdelší interval', 'Stáří časové značky', 'Kamera a svět', 'Postavy a nestvůry', 'Efekty a popisky', 'Matice scény', 'příkazy', 'textury']))
       assert.ok(summary.includes(label), label)
     // The existing rolling report has separate draw and triangle counts.
+    assert.ok(!activeReport.includes('until next callback') && !activeReport.includes('Stáří časové značky'))
     assert.ok(!/geometries|textures|transforms|resources|castsObserved/.test(activeReport))
     if (minute) assert.match(summary, /^60(?:\.\d)? s/)
-    else if (locale === 'en-US') assert.match(summary, /No GPU timings available/)
+    else if (locale === 'en-US') {
+      assert.match(summary, /No GPU timings available/)
+      assert.match(summary, /No GPU sample for this draw/)
+    }
     assert.ok(await page.locator('#profileResults dd').count() >= 4)
     await page.setViewportSize({ width: 320, height: 568 })
     assert.ok(await page.locator('#panel').evaluate(el => el.scrollWidth <= el.clientWidth + 1))

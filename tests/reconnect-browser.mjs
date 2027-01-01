@@ -26,14 +26,19 @@ try {
   browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
   for (const citizen of [true, false]) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: true })
-    const errors = [], requests = [], welcomes = []
+    const errors = [], requests = [], welcomes = [], motionFlags = []
     let casts = 0, deltas = 0
     page.on('pageerror', e => errors.push(e.message))
     page.setDefaultTimeout(15000)
     page.on('websocket', ws => {
       let first = true
       ws.on('framesent', ({ payload }) => {
-        if (first) requests.push(JSON.parse(payload).type)
+        if (first) {
+          const request = JSON.parse(payload)
+          requests.push(request.type)
+          motionFlags.push(request.moving)
+          assert.equal(request.battle, request.moving)
+        }
         first = false
       })
       ws.on('framereceived', ({ payload }) => {
@@ -62,6 +67,7 @@ try {
     await page.waitForSelector('#loading:not([hidden])')
     await ready()
     assert.deepEqual(requests, citizen ? ['account','resume'] : ['join','join'])
+    assert.deepEqual(motionFlags, citizen ? [1,1] : [undefined,undefined])
     assert.equal(welcomes.length, 2)
     assert.equal(welcomes[0].id, welcomes[1].id)
     assert.equal(welcomes[0].code, welcomes[1].code)

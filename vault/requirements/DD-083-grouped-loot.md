@@ -16,6 +16,10 @@ A Dwarf can mark one nearby foe with Spoil. Success depends on skill and level d
 
 A public hunting-ground kill requires a living mage within 25 m who damaged that exact monster or has a successful unexpired Spoil mark on it. A bystander at a waystone, a dead contributor and a mage with an expired mark receive no XP, quest progress, gold or items. Solo and invitation parties retain their proximity rules.
 
+Use these contributor rules for [regional and rear tomb bosses](DD-092-regional-hunts.md). Exclude their resettable guards from rewards and Spoil.
+
+[Road patrols](DD-094-road-patrols.md) award ordinary personal drops. Apply the hunting-ground participation check to each scout separately.
+
 ## Acceptance criteria
 
 ```gherkin

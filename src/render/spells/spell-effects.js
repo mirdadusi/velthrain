@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { glowMaterial as material, shards, stamp } from './crystal.js'
 import { duelEffects } from './duel-effects.js'
 import { weaponTrail } from './weapon-trail.js'
@@ -19,13 +20,13 @@ function coilGeometry(funnel) {
     const n = 64
     for (let j = 0; j <= n; j++) {
       const t = j / n
-      const angle = (t - 1) * tau * (funnel ? 1.06 : 1.55)
+      const angle = (t - 1) * tau * (funnel ? artValues.vortexTurns : artValues.helixTurns)
       const radius = funnel ? 0.08 + 0.92 * t : 0.62 + 0.38 * t
       const x = sign * cos(angle),
         z = sign * sin(angle)
       const base = pos.length / 3
       for (const side of [-1, 0, 1]) {
-        const r = radius + side * t * (funnel ? 0.034 : 0.118)
+        const r = radius + side * t * (funnel ? artValues.vortexWidth : artValues.helixWidth)
         pos.push(x * r, t + side * t * 0.018, z * r)
         const light = (0.29 + 0.71 * t) * (side === 0 ? 1.7 : 0.17)
         paint.push(light, light, light)
@@ -131,7 +132,7 @@ export function styleMissile(obj, bolt, color) {
     obj.add(trail)
     obj.userData.animate = (t) => {
       trail.material.uniforms.age.value = t
-      trail.rotation.y = t * 4.3
+      trail.rotation.y = t * artValues.trailSpin
       if (!arrow) orb.scale.y = size * (0.28 + sin(t * 19) * 0.046)
     }
   }

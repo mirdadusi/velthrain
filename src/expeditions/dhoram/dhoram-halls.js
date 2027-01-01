@@ -1,3 +1,4 @@
+import artValues from '../../render/visual-values.json' with { type: 'json' }
 import {
   iron,
   basalt,
@@ -178,7 +179,7 @@ function foundry(piece, lava) {
     wheel.position.y = 16
     return wheel
   })
-  return (t) => wheels.forEach((v, i) => (v.rotation.z = sides[i] * (0.23 * t + 0.6 * sin(0.94 * t))))
+  return (t) => wheels.forEach((v, i) => (v.rotation.z = sides[i] * (artValues.dhoramWheelSpin * t + 0.6 * sin(0.94 * t))))
 }
 export function hall(zone, root, piece) {
   piece((b) => gallery(b, zone === 1))

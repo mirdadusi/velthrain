@@ -1,4 +1,4 @@
-import { readProjectile, readEquipped } from './packed.js'
+import { readProjectile, readEquipped, movedEnemy } from './packed.js'
 // Diffs are computed once on the sanitized public view, never on a save or a private hero.
 // WebSockets keep message order. After backpressure the sender restarts with a full frame.
 export function streamFrame(view, prior) {
@@ -58,6 +58,10 @@ function readLocalFrame(before, patch) {
   const enemies = new Map(world.enemies?.map((e) => [e.id, e]))
   const bolts = new Map(world.bolts?.map((b) => [b.id, b]))
   for (const id of patch.gone) {
+    if (typeof id === 'number') {
+      bolts.delete('bolt' + id)
+      continue
+    }
     delete players[id]
     enemies.delete(id)
     bolts.delete(id)
@@ -66,6 +70,13 @@ function readLocalFrame(before, patch) {
     if (Array.isArray(row)) {
       if (row.length === 22) {
         players[row[0]] = readEquipped(row)
+        continue
+      }
+      if (row.length === 6) {
+        const [id, x, z, yaw, hp, flags] = row
+        players[id] = { ...players[id], x: x/1000, z: z/1000, yaw: yaw/1000, hp,
+          hurt: 0, frozen: 0, combat: flags & 1, safe: flags >> 1, rescue: 0, respawn: 0 }
+        if (players[id].gust != null) delete players[id].gust
         continue
       }
       const [id, x, z, yaw, hp, hurt = 0, frozen = 0, combat = 0, safe = 0, rescue = 0, respawn = 0] = row
@@ -80,6 +91,17 @@ function readLocalFrame(before, patch) {
   ]) {
     for (const row of patch[key]) {
       if (Array.isArray(row)) {
+        if (key === 'enemies' && row.length === 3) {
+          const id = 'enemy' + row[0]
+          table.set(id, movedEnemy(table.get(id), row[1], row[2]))
+          continue
+        }
+        if (key === 'bolts' && typeof row[0] === 'number') {
+          const id = 'bolt' + row[0]
+          if (row.length === 13) table.set(id, { ...readProjectile(row), id })
+          else table.set(id, { ...table.get(id), x: row[1]/1000, z: row[2]/1000, life: row[3]/1000 })
+          continue
+        }
         if (key === 'bolts' && row.length === 13) {
           table.set(row[0], readProjectile(row))
           continue
@@ -93,7 +115,17 @@ function readLocalFrame(before, patch) {
       } else table.set(row.id, row)
     }
   }
-  return { ...world, ...patch.world, players, enemies: [...enemies.values()], bolts: [...bolts.values()] }
+  const result = { ...world, ...patch.world, players, enemies: [...enemies.values()], bolts: [...bolts.values()] }
+  if (patch.world.warDelta) {
+    result.war = { ...world.war, ...patch.world.warDelta }
+    delete result.warDelta
+  }
+  if (patch.world.encounterDelta) {
+    const [region, slot, state] = patch.world.encounterDelta
+    result[region] = { ...world[region], [slot]: state }
+    delete result.encounterDelta
+  }
+  return result
 }
 
 export function readState(before, message, id) {

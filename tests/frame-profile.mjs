@@ -6,6 +6,9 @@ import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
+import { callbackStats, range } from './frame-cadence.js'
+import { firstUse } from './first-use.js'
+assert.ok(!process.env.STARTUP_ONLY || process.env.FIRST_USE !== '1', 'First use needs the full movement route')
 const data = mkdtempSync(join(tmpdir(), 'velthrain-frames-'))
 const port = 5038
 const server = spawn(process.execPath, ['server.js'], {
@@ -48,6 +51,16 @@ try {
     errors.push(e.message)
     console.error(e.message)
   })
+  // Measure this viewport on about:blank before any realm or WebGL work.
+  const blank = callbackStats(await page.evaluate(async () => {
+    const rows = []
+    for (let i=0; i<111; i++) {
+      if (document.hidden) throw Error('Blank reference needs a visible page')
+      const time = await new Promise(requestAnimationFrame)
+      if (i>=10) rows.push([time])
+    }
+    return rows
+  }))
   await page.addInitScript(
     ({ quality, reduced }) => {
       if (quality) localStorage.setItem('dd.settings', JSON.stringify({
@@ -113,6 +126,11 @@ try {
       }
       window.framesLog = []
       window.loadLog = []
+      const callbacks = window.callbackLog = []
+      function pause() {
+        if (callbacks.at(-1)) callbacks.push(null)
+      }
+      document.addEventListener('visibilitychange', pause)
       let lastTime
       const tick = (time) => {
         const el = document.getElementById('realm')
@@ -120,7 +138,12 @@ try {
           window.loadLog.push([+(time - lastTime).toFixed(2), calls, +peak.toFixed(2), slow])
         }
         lastTime = time
-        if (calls && !document.getElementById('play')?.hidden && document.getElementById('loading')?.hidden)
+        const playing = !document.getElementById('play')?.hidden && document.getElementById('loading')?.hidden
+        // This observer precedes the game callback. Calls belong to the
+        // interval just ended. Keep zero-draw intervals in the new series.
+        if (playing && !document.hidden && document.getElementById('veil')?.hidden) callbacks.push([time,calls])
+        else pause()
+        if (calls && playing)
           framesLog.push([time, calls, tris, el.width, el.height, x, z, peak, slow])
         peak = 0
         slow = ''
@@ -131,6 +154,7 @@ try {
     },
     { quality: +process.env.FIXED_QUALITY || 0, reduced: process.env.LIGHT_SCENE === '1' },
   )
+  const first = process.env.FIRST_USE === '1' ? await firstUse(page) : null
   await page.goto('http://127.0.0.1:' + port + '/')
   await page.waitForSelector('.census.ready')
   const password = randomBytes(18).toString('base64url')
@@ -160,18 +184,15 @@ try {
       width,
       height,
       deviceScaleFactor,
+      blank,
       info,
       version: browser.version(),
       entryMs: Date.now() - start,
     }),
   )
   const report = async (name) => {
-    const frames = await page.evaluate(() => framesLog.splice(0))
+    const [frames, callbacks] = await page.evaluate(() => [framesLog.splice(0), callbackLog.splice(0)])
     assert.ok(frames.length > 2)
-    const range = (data) => {
-      const a = data.sort((a, b) => a - b)
-      return [0.5, 0.95, 1].map((q) => Math.round(a[Math.ceil(q * a.length) - 1] * 10) / 10)
-    }
     const ms = frames.slice(1).map(([time], i) => time - frames[i][0])
     const speed = ms.flatMap((dt, i) => {
       const a = frames[i],
@@ -183,6 +204,7 @@ try {
     console.log(
       JSON.stringify({
         name,
+        callbacks: callbackStats(callbacks),
         seconds: +(span / 1000).toFixed(2),
         fps: +((ms.length * 1000) / span).toFixed(1),
         frameMs: range(ms),
@@ -214,6 +236,7 @@ try {
   })
   console.log(JSON.stringify(startup))
   await report('arrival')
+  first?.impact()
   if (!process.env.STARTUP_ONLY) {
     await page.waitForTimeout(4000)
     await report('standing')
@@ -232,6 +255,7 @@ try {
     await page.waitForTimeout(3600)
     await page.keyboard.up('s')
     await report('straight')
+    await first?.check()
   }
   assert.deepEqual(errors, [])
 } finally {

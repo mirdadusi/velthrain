@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { MathUtils } from 'three'
 
 const { damp, smoothstep } = MathUtils
@@ -50,7 +51,7 @@ export function foundryMotion(b, choir) {
     b.hips.position.y -= 0.074 * stance + 0.102 * stagger + 0.136 * falloff * free
     b.hips.position.z += 0.137 * falloff * free - 0.057 * stance
     b.hips.rotation.y += 0.14 * angle
-    b.spine.rotation.x += 0.54 * falloff * free - 0.16 * stance + 0.28 * stagger
+    b.spine.rotation.x += artValues.foundryLean * falloff * free - 0.16 * stance + 0.28 * stagger
     b.spine.rotation.y += 0.16 * angle
     b.head.rotation.x += -0.22 * stance + 0.17 * stagger - 0.26 * cut * free
     b.head.rotation.y -= 0.21 * angle

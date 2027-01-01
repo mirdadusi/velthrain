@@ -124,6 +124,39 @@ function insert(grid, item, x0, z0, x1, z1) {
       grid.get(k).push(item)
     }
 }
+// An atlas needs the roads but no terrain cells. Store one row span
+// per segment in each affected column, preserving survey order. Resolve
+// the same 32 m cells on demand in a 1,024 m window. Consumers finish
+// reading a cell before the next query can reuse its slot.
+function roadGrades() {
+  const columns = new Map(), slots = []
+  return {
+    add(segment) {
+      const { a, b, radius } = segment, margin = radius + 85
+      const first = Math.floor((Math.min(a.x,b.x)-margin)/32)
+      const last = Math.floor((Math.max(a.x,b.x)+margin)/32)
+      const span = { segment, lo: Math.floor((Math.min(a.z,b.z)-margin)/32),
+        hi: Math.floor((Math.max(a.z,b.z)+margin)/32) }
+      for (let i=first; i<=last; i++) {
+        if (!columns.has(i)) columns.set(i,[])
+        columns.get(i).push(span)
+      }
+    },
+    at(x,z,scratch) {
+      const i = Math.floor(x/32), j = Math.floor(z/32)
+      const key = i*256+j, index = (i&31)*32+(j&31)
+      const slot = scratch ?? (slots[index] ??= {items:[]})
+      if (slot.key === key) return slot.items
+      slot.key = key
+      slot.items.length = 0
+      const column = columns.get(i)
+      if (column) for (const span of column)
+        if (j>=span.lo && j<=span.hi) slot.items.push(span.segment)
+      return slot.items
+    },
+    get size() { return slots.filter(Boolean).length },
+  }
+}
 const sq = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2
 function distance2(segment, x, z) {
   const u = x - segment.x, v = z - segment.z
@@ -152,13 +185,12 @@ function survey(room) {
   const villages = names.map((name, i) => ({
     name, x: (i - 1) * 338 + vary(27), z: bends[i], stock: (i + index) % 2,
   }))
-  const camps = [], roads = [], trails = [], segments = [], grading = new Map()
+  const camps = [], roads = [], trails = [], segments = [], grading = roadGrades()
   function grade(a, b, radius) {
-    const dx = b.x - a.x, dz = b.z - a.z, margin = radius + 85
+    const dx = b.x - a.x, dz = b.z - a.z
     const segment = { a, b, x: a.x, z: a.z, dx, dz, inv: a === b ? 0 : 1 / (dx*dx + dz*dz), radius }
     if (a !== b) segments.push(segment)
-    insert(grading, segment, Math.min(a.x, b.x) - margin, Math.min(a.z, b.z) - margin,
-      Math.max(a.x, b.x) + margin, Math.max(a.z, b.z) + margin)
+    grading.add(segment)
   }
 
   const towns = [gates[0], ...villages, gates[1]]
@@ -245,9 +277,11 @@ function survey(room) {
   }
   // Old positions stay put. Only remove natural obstacles on the new
   // approaches, and only after the original seeded survey is complete.
-  const approaches = new Set(segments.slice(firstBranch))
+  // Survey passes scatter queries across the map. One transient slot
+  // suffices without filling or evicting the traveller's local cells.
+  const scratch = {items:[]}, approaches = new Set(segments.slice(firstBranch))
   const clear = p => (p.x-court.x)**2 + (p.z-court.z)**2 < (24+p.r)**2 ||
-    grading.get(bucket(p.x,p.z))?.some(s=>approaches.has(s) && distance2(s,p.x,p.z)<12**2)
+    grading.at(p.x,p.z,scratch).some(s=>approaches.has(s) && distance2(s,p.x,p.z)<12**2)
   const cut = new Set([...trees,...rocks].filter(clear))
   const keep = p => !cut.has(p)
   for (const [k,v] of collision) collision.set(k,v.filter(keep))
@@ -271,8 +305,8 @@ function survey(room) {
     for (const {x,z,stone} of clusters) {
       for (let j=0;j<8;j++) {
         const p = { x:x+vary(38), z:z+vary(38), r:stone ? 1.3+random()*2.2 : .4+random()*.35 }
-        const nearby = grading.get(bucket(p.x,p.z))
-        if (nearby?.some(s=>distance2(s,p.x,p.z)<(s.inv ? 17 : s.radius+10)**2)) continue
+        const nearby = grading.at(p.x,p.z,scratch)
+        if (nearby.some(s=>distance2(s,p.x,p.z)<(s.inv ? 17 : s.radius+10)**2)) continue
         if (crowded(collision,p)) continue
         wall(p)
         const list = stone ? outcrops : forest
@@ -334,8 +368,7 @@ function sample(plan, index, col, row) {
   // A common border has the exact same heights on both sides. A gentle
   // blend preserves the local hills further inland.
   let grade = Math.min(1, (w - Math.abs(x))/55, (h - Math.abs(z))/55)
-  const nearby = plan.grading.get(bucket(x, z))
-  if (nearby) for (const segment of nearby) {
+  for (const segment of plan.grading.at(x,z)) {
     const d = Math.sqrt(distance2(segment, x, z)) - segment.radius
     if (d <= 0) {
       grid[pos] = 32768
@@ -412,7 +445,7 @@ function joinRoad(plan, edges, origin) {
   // road. Match the current stretch of track before considering shortcuts.
   const key = bucket(origin.x, origin.z)
   let track, best = 3**2
-  for (const segment of plan.grading.get(key) || []) {
+  for (const segment of plan.grading.at(origin.x,origin.z)) {
     if (!segment.inv) continue
     const d = distance2(segment, origin.x, origin.z)
     if (d < best) { track = segment; best = d }

@@ -32,9 +32,14 @@ function timings() {
 export function localProfile(clock = () => performance.now()) {
   let running = false, data, timer
   let lastFrame, lastUpdate, lastGap, frameStart, sceneStart, sceneEnd, drawStart, drawEnd, hudStart
-  let actorStart, effectStart, transformStart
+  let actorStart, effectStart, transformStart, finished
+  function gpuResult(ms, owner) {
+    data.gpu.add(ms)
+    // An available query may be several callbacks older than the current gap.
+    if (data.worst?.owner === owner) data.worst.gpu = ms
+  }
   function pause() {
-    lastFrame = lastUpdate = lastGap = frameStart = undefined
+    lastFrame = lastUpdate = lastGap = frameStart = finished = undefined
   }
   function stop() {
     running = false
@@ -51,6 +56,7 @@ export function localProfile(clock = () => performance.now()) {
     data = {
       frame: timings(), client: timings(), scene: timings(), draw: timings(), gpu: timings(), updates: timings(),
       world: timings(), actors: timings(), effects: timings(), transforms: timings(),
+      sequence: 0, maximum: 0, worst: null,
       draws: 0, calls: 0, triangles: 0, textures: 0, geometries: 0,
       elapsedMs: 0, hitches50: 0, hitches250: 0, jitter: 0, changes: 0,
     }
@@ -78,8 +84,8 @@ export function localProfile(clock = () => performance.now()) {
     transforms() { transformStart = clock() },
     beginDraw(gl) {
       sceneEnd = clock()
-      timer ??= gpuProfile(gl, data.gpu.add)
-      timer.begin(sceneEnd)
+      timer ??= gpuProfile(gl, gpuResult)
+      timer.begin(sceneEnd, data.sequence)
       drawStart = clock()
     },
     endDraw(info) {
@@ -108,26 +114,41 @@ export function localProfile(clock = () => performance.now()) {
         data.transforms.add(sceneEnd - transformStart)
       }
       data.draw.add(drawEnd - drawStart)
+      finished = end
       frameStart = undefined
     },
   }
-  function frame(now, began) {
+  function frame(scheduled, began) {
     if (!running) return
-    const interval = now - lastFrame
-    lastFrame = now
+    // Close the previous loop before this one overwrites its draw boundaries.
+    // The animation timestamp may already be stale when the callback starts.
+    const interval = began - lastFrame
     if (interval > 0) {
+      if (interval > data.maximum) {
+        data.maximum = interval
+        data.worst = lastFrame <= drawStart && drawStart <= drawEnd && drawEnd <= finished && finished <= began
+          ? { owner: data.sequence, work: finished - lastFrame, draw: drawEnd - drawStart,
+              after: began - finished, age: Math.max(0, began - scheduled), gpu: null }
+          : null
+      }
       data.frame.add(interval)
       data.elapsedMs += interval
       if (interval >= 50) data.hitches50++
       if (interval >= 250) data.hitches250++
       if (data.elapsedMs >= 60000) return stop()
     }
-    frameStart = began
+    data.sequence++
+    finished = drawStart = drawEnd = undefined
+    lastFrame = frameStart = began
     return sample
   }
   function read() {
     if (!data) return null
+    const peak = data.worst
+    const round = ms => Math.round(ms * 10) / 10
     return {
+      worst: peak && { work: round(peak.work), draw: round(peak.draw), after: round(peak.after),
+        age: round(peak.age), gpu: peak.gpu === null ? null : round(peak.gpu) },
       elapsedMs: Math.round(data.elapsedMs), hitches50: data.hitches50, hitches250: data.hitches250,
       frame: data.frame.read(), client: data.client.read(), scene: data.scene.read(), draw: data.draw.read(),
       world: data.world.read(), actors: data.actors.read(), effects: data.effects.read(), transforms: data.transforms.read(),

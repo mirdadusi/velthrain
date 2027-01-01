@@ -1,3 +1,4 @@
+import artValues from '../../render/visual-values.json' with { type: 'json' }
 import { barge } from '../mireth/mireth-plan.js'
 import { AVARA } from './avara-plan.js'
 import { avaraHeight } from './avara-terrain.js'
@@ -69,6 +70,6 @@ export function reedPier(piece) {
   branch.position.y = y + 4.1
   return (t) => {
     branch.rotation.z = 0.1 * Math.sin(t * 0.84)
-    branch.rotation.y = 0.27 * Math.sin(t * 0.62)
+    branch.rotation.y = artValues.avaraBranchYaw * Math.sin(t * 0.62)
   }
 }

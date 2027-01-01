@@ -50,6 +50,25 @@ The [renderer](../../src/render/view.js) stages the selected face, armor and sta
 
 Run `node tests/return-browser.mjs` with other workloads stopped. The [test](../../tests/return-browser.mjs) creates synthetic saves, interrupts one arrival and compares the drawn head, armor and inlay against the chosen character. Check the browser's frame intervals alongside total preparation and arrival time. A fast average can hide a single long frame. See [DD-067](../requirements/DD-067-return-loading.md).
 
+## Repeat a mobile return
+
+1. Use a disposable local game. Note the selected character's face, equipped staff and forge detail in the Crypt. Return to the title screen.
+2. Open a different character in another room, leave for the title screen and choose the first character again. Check the first visible frame for a wrong face or missing equipment. Move and cast a spell.
+3. Repeat with light characters and then full characters, keeping the other settings fixed. A longer wait after switching apps can include a rebuild. A missing character, wrong gear or unresponsive spell still needs investigation.
+4. Restore the original character detail setting. Nothing is written to a save by the reuse mechanism. Closing the page drops its references.
+
+For a local automated version use the [return test](../../tests/return-browser.mjs). No accounts or device connection are required. Set `WEBKIT_BIN` to an installed Playwright WebKit launcher for a second engine. Run the commands one at a time.
+
+```sh
+MOBILE_RETURN=1 RETURN_ROUNDS=8 node tests/return-browser.mjs
+MOBILE_RETURN=1 RETURN_LIGHT=1 RETURN_ROUNDS=8 node tests/return-browser.mjs
+MOBILE_RETURN=1 RETURN_TRACE=1 RETURN_ROUNDS=8 node tests/return-browser.mjs
+```
+
+The first two arrivals are the Vale and Crypt. Each subsequent pair interrupts an arrival before the Cathedral and returns to the Crypt. The test compares mesh IDs without keeping past meshes alive. `reused` is null on the first observation of a slot. A miss can be correct. Check `correct`, the drawn mage count and WebGL status regardless. Compare readiness separately from the longest animation gap.
+
+Trace mode times selected WebGL calls and records the existing fence boundaries in milliseconds from entry. The first pair spans the upload fence and its polling. The second follows the draw. Compare `peakFromMs` through `peakFromMs + worstMs` against those pairs and the slowest observed call at `atMs`. That call can fall outside the worst interval. This probe adds timing overhead and cannot establish when pixels appeared. See [measurements](../evidence/character-return.md).
+
 ## Rejoin the Hanging Choir
 
 At Sada’s prism in Karstwatch, watch the new brass rings tilt. After starting the quest in Dhoram, inspect the smaller ornament on your staff. The [original Blender source](../../tools/prism-collar.py) generates a rigid GLB with a four-second clip. The [mount](../../src/expeditions/dhoram/prism.js) samples world time, shares geometry and materials, and only attaches a clone on a current frame. The staff mount is a child of the casting tip. A child transform cannot move its parent. The optional model can fail and retry after 30 seconds. Interaction range, spell origin and rewards still come from the simulation. See [DD-068](../requirements/DD-068-prism.md) and the [workshop](art-workshop.md).

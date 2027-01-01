@@ -20,6 +20,32 @@ function patrol(c, kind, z) {
 }
 
 export const fieldCombatSteps = {
+  'twenty advancing wraiths and a distant frozen company'(c) {
+    c.w = createWorld()
+    Object.assign(join(c.w, 'me', 'Mara'), { z: -5, safe: 0 })
+    const wraith = c.w.enemies.find(e => e.kind === 'wraith' && !e.patrol && !e.peaceful)
+    c.w.enemies = Array.from({ length: 20 }, (_, i) => {
+      const x = (i % 5 - 2) * 0.6, z = -9 - Math.floor(i / 5) * 0.6
+      return { ...wraith, id: 'enemy' + i, home: { x, z }, x, z, aggro: true }
+    })
+    c.isolated = structuredClone(c.w)
+    c.reads = 0
+    // Frozen enemies have no movement work of their own. Count visits to
+    // one distant position instead of testing wall time on a busy machine.
+    for (let i = 0; i < 256; i++)
+      c.w.enemies.push({ ...wraith, id: 'enemy' + (i + 20), x: 100 + i, frozen: 1 })
+    Object.defineProperty(c.w.enemies.at(-1), 'x', { get() { c.reads++; return 355 } })
+  },
+  'one combat substep separates the attackers'(c) {
+    c.events = step(c.w, {}, 1/30)
+    c.alone = step(c.isolated, {}, 1/30)
+  },
+  'they move exactly as in the isolated fight without checking every distant enemy twenty times'(c) {
+    assert.ok(c.w.enemies[0].z !== -9)
+    assert.deepEqual(c.events, c.alone)
+    assert.deepEqual(c.w.enemies.slice(0, 20), c.isolated.enemies)
+    assert.ok(c.reads <= 12, 'distant position reads ' + c.reads)
+  },
   'a saved Cinderbrand mage at the Rookhaven attack and nineteen onlookers'(c) {
     cinderbrand(c)
     c.w.publicRealm = true

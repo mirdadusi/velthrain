@@ -11,6 +11,8 @@ The [field combat requirement](../requirements/DD-073-field-combat.md) covers th
 
 ## Which enemies change
 
+The [104 road patrols](road-patrols.md) follow their own fixed regional levels in every journey. The [opening-spell audit](../../tests/monster-coverage.test.js) covers all 208 of their home slots, separately from the original Vale patrols below.
+
 The [hunting grounds](hunting-grounds.md) add up to 100 ordinary field enemies on demand. The 98 slots above level 2 use the same tactical movement and health floor as camps and patrols. An enemy keeps its slot through a checkpoint, including the level 5 knight who would otherwise resemble a legacy boss reinforcement.
 
 On the initial map, 24 veterans and 98 elites have a camp slot or a patrol route. These 122 enemies use the field health curve and the movement tactics below. Other veteran and elite groups use a separate health curve. The nine starter enemies, five level 2 guards at the first seal and five level 1 enemies at Lantern Scar keep their original budgets. PvP rules are unchanged.
@@ -69,6 +71,14 @@ The [level sweep](../evidence/monster-coverage.md) covers levels 1–100, the ni
 
 The side of approach depends on the post and attack count. The simulation reuses those fields, obstacle checks and the existing [attack warning](../../src/render/view.js). No extra per-frame target search, random roll or network message is needed.
 
+## Keeping space between monsters
+
+[DD-073](../requirements/DD-073-field-combat.md) preserves the 1.4 m spacing rule for moving attackers. Each considers the current positions of living neighbours in simulation order. Earlier enemies may already have moved during this substep. Keep the same strict distance test and order of floating point additions so changing the number of distant encounters cannot change local positions, contact or loot.
+
+The [enemy pass](../../src/core/sim.js) originally walked the entire enemy list for every separation query. With at least 256 enemies, use the [ordered combat grid](../../src/core/battle-grid.js) after the first eight queries. A quiet pass never builds the grid. Insert enemies in original order with an 8 m margin. A neighbour that moved up to 6 m per axis since insertion and now overlaps the 1.4 m circle must have started within 7.4 m per axis. The remaining margin covers rounding. Recheck life and distance on the live objects. Discard the grid if an earlier move exceeds that allowance. Use the complete live list on a roster change. The grid belongs to one enemy pass and never crosses a substep, a network frame or a checkpoint.
+
+Compare [local simulation cost and replay](../evidence/simulation-0430.md) independently of projection and transport. A crowded single point can still require all nearby pairs. The index targets the cost of many distant fights.
+
 ## Reproducing the balance check
 
 Run `node --test tests/elite-combat.test.js tests/behaviour.test.js tests/sim.test.js`. [The combat tests](../../tests/elite-combat.test.js) place real enemies on clear ground, retain their AI and exercise actual spell casts. The table counts enemies whose full HP a single opening Tempest could remove when the mage and enemy levels match. Each target is measured separately.
@@ -91,3 +101,7 @@ For a second check, a solo mage in ordinary gear faces a knight and archer six m
 | 16 · Scepter of the Drowned | 9 | 339 / 403 |
 
 These are deterministic simulation samples. A level 10 knight and wraith can still be defeated without taking damage by interrupting their approach. Terrain, movement, crowding and player timing will change the result. Tablet playtesting should verify that warnings are readable and that ordinary fights stay enjoyable over a longer journey.
+
+## Regional encounters
+
+[Regional hunts and rear guardians](regional-hunts.md) have the base Warden profile, 2,250 HP multiplied by 1 + 0.15 × (level − 1), rounded once. Their two guards use the existing light reinforcement floor at the current boss level, independent of journey. A regional opponent retains the Vale namesake’s telegraph and fan pattern.

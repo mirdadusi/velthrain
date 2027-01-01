@@ -1,15 +1,168 @@
 import assert from 'node:assert/strict'
-import { Box3, Group, PerspectiveCamera, Vector3 } from 'three'
+import { Box3, Color, Group, PerspectiveCamera, Scene, Vector3 } from 'three'
+import { riftArt } from '../src/expeditions/rifts/rift-art.js'
+import { stageMountainBelt } from '../src/render/world/escarpment.js'
+import { fauna } from '../src/render/world/fauna.js'
+import { finishNow } from '../src/render/slices.js'
+import { breakableArt } from '../src/render/world/breakable-art.js'
+import { breakables } from '../src/core/breakables.js'
 import { actorVisibility } from '../src/render/actor-visibility.js'
 import { buildingFrustum } from '../src/render/world/visibility.js'
 import { cacheableAsset } from '../src/server/static-site.js'
 import { wheelZoom } from '../src/client/controls.js'
+import { ultimateButton } from '../src/client/grimoire.js'
 import { frameReport } from '../src/client/frame-report.js'
 import { localProfile } from '../src/client/local-profile.js'
 import { present } from '../src/render/presentation.js'
 import { adaptiveBuffer, lightingChanged, lightingQuality, shadowClock, worldShadowSize } from '../src/render/frame-budget.js'
 import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
+import { callbackStats } from './frame-cadence.js'
+import { cameraRig } from '../src/render/camera.js'
+import { cameraGround } from '../src/render/ground-sampling.js'
 export const frameSteps = {
+  'a cold outdoor arrival'(c) {
+    c.scene = new Scene()
+    c.hero = { x: 0, z: 0 }
+    c.world = { players: { me: c.hero }, time: 1 }
+  },
+  'the entrance builds the desktop mountain ring'(c) {
+    c.steps = 0
+    const job = stageMountainBelt(false)
+    let step
+    while (!(step = job.next()).done) c.steps++
+    c.belt = step.value
+  },
+  'yield between terrain sections and finish the full ring'(c) {
+    assert.ok(c.steps >= 12, 'the entire ring was built in one task')
+    assert.equal(c.belt.attributes.normal.count, 768 * 55)
+    assert.equal(c.belt.index.count, 768 * 54 * 6)
+    c.belt.dispose()
+  },
+  'a new entry interrupts the first stag and then returns'(c) {
+    c.wildlife = fauna(c.scene)
+    c.original = c.scene.children.length
+    const job = c.wildlife.prepare(c.hero, c.world, -1)
+    assert.equal(job.next().done, false)
+    job.return()
+    c.abandoned = c.scene.children.length
+  },
+  'attach one finished stag and reuse its skeleton'(c) {
+    assert.equal(c.abandoned, c.original)
+    finishNow(c.wildlife.prepare(c.hero, c.world, -1))
+    const stag = c.scene.children.at(-1)
+    assert.equal(stag.skeleton.bones.filter(b => b.name === 'Hoof').length, 4)
+    c.wildlife(c.hero, c.world, 1, -1, { kind: 'storm' })
+    assert.equal(stag.visible, true)
+    assert.equal(c.wildlife.prepare(c.hero, c.world, -1).next().done, true)
+    assert.equal(c.scene.children.length, c.original + 1)
+    assert.equal(c.scene.children.at(-1), stag)
+  },
+  'an arrival beside Lantern Scar is abandoned during construction'(c) {
+    c.gate = riftArt(c.scene, new PerspectiveCamera(), { quality: 1 }, { surface: () => null, glowMap: null })
+    const job = c.gate.prepare(c.hero)
+    assert.equal(job.next().done, false)
+    job.return()
+  },
+  'keep the gate detached until a new arrival completes it once'(c) {
+    assert.equal(c.scene.children.length, 0)
+    const steps = Array.from(c.gate.prepare(c.hero))
+    assert.ok(steps.length >= 4)
+    assert.equal(c.scene.children.length, 2)
+    assert.equal(c.scene.children[0].children[0].children.length, 3)
+    assert.equal(c.gate.prepare(c.hero).next().done, true)
+    assert.equal(c.scene.children.length, 2)
+  },
+  'a hidden signature control and a mage without a school'(c) {
+    c.writes = []
+    c.visible = false
+    c.refresh = () => ultimateButton({
+      get hidden() { return !c.visible },
+      set hidden(value) { c.writes.push(value); c.visible = !value },
+    }, {}, false)
+  },
+  'the HUD refreshes twice and a stale control becomes visible between refreshes'(c) {
+    c.refresh()
+    c.visible = true
+    c.refresh()
+  },
+  'only the stale control is hidden and the next refresh leaves it alone'(c) {
+    assert.equal(c.visible, false)
+    c.refresh()
+    assert.deepEqual(c.writes, [true])
+  },
+  'a landscape camera with an unobstructed view'(c) {
+    c.samples = 0
+    const floor = cameraGround(() => { c.samples++; return 0 })
+    c.rig = cameraRig()
+    c.look = water => c.rig.pose(0, floor.center(0, 0), 0, 1, 1.5, 1, 0, 0, floor.probe, false, 1/60, false, water)
+    c.start = c.look(0)
+    assert.equal(c.samples, 10)
+  },
+  'the water rises under the stationary lens and the player turns'(c) {
+    c.high = c.look(4)
+    c.beforeTurn = c.samples
+    c.rig.orbit(0.1, 0, true)
+    c.end = c.look(4)
+  },
+  'the tide lifts the camera without more ground samples and the turn refreshes the nine sightline points'(c) {
+    assert.ok(c.start.eyeY < c.high.eyeY)
+    assert.equal(c.high.eyeY, 4.34)
+    assert.notEqual(c.high.eyeX, c.end.eyeX)
+    assert.equal(c.beforeTurn, 10)
+    assert.equal(c.samples, 19)
+  },
+  'the empty wood and ceramic pools at entry'(c) {
+    const scene = new Group()
+    c.art = breakableArt(scene, () => {})
+    c.pools = scene.children.filter(m => !m.material.vertexColors)
+    assert.deepEqual(c.pools.map(m => m.count), [0, 0])
+    c.initial = c.pools.map(m => m.instanceColor)
+  },
+  'a crate breaks, its pieces expire and a mana urn breaks'(c) {
+    const burst = kind => {
+      const prop = breakables.find(p => p.kind === kind)
+      c.art.hit({ slot: prop.slot, yaw: 0 })
+      c.art.tick({ time: 0 }, prop, 0.01)
+      return c.pools.map(m => ({
+        count: m.count, tint: m.count ? new Color().fromArray(m.instanceColor.array, 3).getHex() : null,
+        ranges: [m.instanceMatrix, m.instanceColor].map(a => a.updateRanges.slice()),
+      }))
+    }
+    c.wood = burst('crate')
+    for (let i = 0; i < 80; i++) c.art.tick({ time: 0 }, breakables[0], 0.05)
+    assert.deepEqual(c.pools.map(m => m.count), [0, 0])
+    c.urn = burst('mana')
+  },
+  'both pools reuse their prepared colours and upload only live pieces'({ initial, pools, wood, urn }) {
+    for (const [i, pool] of pools.entries()) {
+      assert.ok(initial[i], 'instance colours must exist during loading')
+      assert.equal(pool.instanceColor, initial[i])
+      assert.equal(initial[i].count, 192)
+    }
+    assert.deepEqual(wood.map(m => m.count), [12, 4])
+    assert.deepEqual(urn.map(m => m.count), [0, 16])
+    assert.equal(wood[0].tint, 0xa86847)
+    assert.equal(urn[1].tint, 0x1589ae)
+    for (const { count, ranges } of [...wood, ...urn]) {
+      if (count) assert.deepEqual(ranges, [16, 3].map(size => [{ start: 0, count: count * size }]))
+    }
+  },
+  'a visible blank page delivering sixty animation callbacks per second'(c) {
+    c.blank = Array.from({length:61},(_,i)=>[i*1000/60])
+  },
+  'only alternate active callbacks draw the world on either side of a pause'(c) {
+    const part = start => c.blank.map(([t],i)=>[start+t,i%2 ? 0 : 35])
+    c.play = [...part(0),null,...part(6000)]
+  },
+  'the frame harness reports sixty callbacks and thirty drawn intervals per second with the pause excluded'(c) {
+    assert.deepEqual(callbackStats(c.blank),{intervals:60,hz:60,frameMs:[16.7,16.7,16.7]})
+    assert.deepEqual(callbackStats(c.play),{intervals:120,hz:60,frameMs:[16.7,16.7,16.7],
+      withDraw:60,skipped:60,drawHz:30})
+    // The same draw rate can also result from keeping up with every callback.
+    const paced = c.blank.filter((_,i)=>!(i%2)).map(([time])=>[time,35])
+    assert.deepEqual(callbackStats(paced),{intervals:30,hz:30,frameMs:[33.3,33.3,33.3],
+      withDraw:30,skipped:0,drawHz:30})
+  },
   'a touch display holding Balanced at sixty frames per second'(c) {
     c.detail = adaptiveGraphics()
     c.detail.reset(1)
@@ -118,6 +271,25 @@ export const frameSteps = {
     assert.deepEqual([p.client.mean, p.scene.mean, p.draw.mean], [2, 8, 4])
     assert.deepEqual(p.resources, { calls: 120, triangles: 360000, textures: 35, geometries: 82 })
     assert.equal(p.gpu, null)
+  },
+  'a late first timestamp precedes a real 266 millisecond gap and a much slower draw'(c) {
+    for (const [scheduled, entry, work] of [[0, 250, 3], [266, 266, 3], [282, 532, 90], [640, 640, 5]]) {
+      const sample = c.profile.frame(scheduled, entry)
+      c.clock = entry
+      sample.scene()
+      c.clock++
+      sample.beginDraw(null)
+      c.clock = entry + work
+      sample.endDraw()
+      sample.finish(c.clock)
+    }
+  },
+  'pair the gap with three milliseconds of game work and 263 milliseconds before the next callback'(c) {
+    const p = c.profile.read()
+    assert.equal(p.elapsedMs, 390)
+    assert.equal(p.frame.max, 266)
+    assert.equal(p.hitches250, 1)
+    assert.deepEqual(p.worst, { work: 3, draw: 2, after: 263, age: 250, gpu: null })
   },
   'a player starts the local profiler'(c) {
     c.profile = localProfile(() => c.clock)

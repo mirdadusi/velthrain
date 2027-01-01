@@ -1,3 +1,5 @@
+import { shapes, shapeBatch } from '../authored.js'
+import artValues from '../visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { height } from '../../world/land.js'
@@ -29,6 +31,10 @@ export function* waystones(scene, surface, glyph, halo, camera) {
     drum(0.53, 0.43, 1.96, 0.14),
     new T.TorusGeometry(0.435, 0.028, 8, 48).translate(0, 2.51, 0),
   ])
+  if (shapes) {
+    yield* shapeBatch(basalt, 'beacon-stone')
+    yield* shapeBatch(brass, 'beacon-metal')
+  }
   const iron = new T.MeshStandardMaterial({ color: 0xb99158, roughness: 0.32, metalness: 0.71 })
   const stone = new T.MeshStandardMaterial({
     color: 0x9ca8bc,
@@ -37,7 +43,7 @@ export function* waystones(scene, surface, glyph, halo, camera) {
     normalMap: surface('rock_wall_08', true),
   })
   const focus = new T.Vector3()
-  const crystal = new T.OctahedronGeometry(0.21).scale(1, 1.58, 1)
+  const crystal = new T.OctahedronGeometry(artValues.crystalRadius).scale(1, 1.58, 1)
   const guides = []
   for (const [i, { x, z, color }] of beacons.entries()) {
     yield
@@ -52,7 +58,7 @@ export function* waystones(scene, surface, glyph, halo, camera) {
       new T.MeshStandardMaterial({
         color: 0x9daece,
         emissive: color,
-        emissiveIntensity: 1.75,
+        emissiveIntensity: artValues.crystalGlow,
         flatShading: true,
         metalness: 0.22,
         roughness: 0.12,
@@ -82,9 +88,9 @@ export function* waystones(scene, surface, glyph, halo, camera) {
       g.group.visible = alpha > 0
       if (!g.group.visible) continue
       for (const fade of g.fade) fade(alpha)
-      g.gem.rotation.y = t * 1.12
-      g.seal.rotation.y = t * 0.087
-      g.glow.material.opacity = alpha * (0.66 + 0.18 * Math.cos(t * 2.7)) * (1 - T.MathUtils.smoothstep(d, 17, 35))
+      g.gem.rotation.y = t * artValues.crystalSpin
+      g.seal.rotation.y = t * artValues.sealSpin
+      g.glow.material.opacity = alpha * (0.66 + artValues.crystalPulse * Math.cos(t * 2.7)) * (1 - T.MathUtils.smoothstep(d, 17, 35))
     }
   }
 }

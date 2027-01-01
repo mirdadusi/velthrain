@@ -545,3 +545,74 @@
   min-height: 56px;
   white-space: normal;
 }
+
+/* Times can change without replacing a focused button or closing the list. */
+.regionalBook,
+.regionalWalk,
+.tombNotice {
+  display: grid;
+  width: 100%;
+  gap: 5px;
+  margin: 12px auto;
+  padding: 10px 12px;
+  border: 1px solid #78c5d54d;
+  background: linear-gradient(115deg, #14344b99, #09182477);
+  text-align: left;
+  font: 16px/1.16 var(--body);
+  font-variant-numeric: tabular-nums;
+  color: #f8ecd5;
+}
+.regionalBook > div,
+.regionalBook li {
+  display: flex;
+  gap: 5px 16px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.regionalBook > strong {
+  font: 560 18px var(--display);
+}
+.regionalBook > div b,
+.regionalWalk b,
+.tombNotice b {
+  color: #99deed;
+}
+#regionalTime,
+#panel #regionalLocal,
+#tombProgress {
+  color: #ffce89;
+}
+.regionalBook summary,
+.patrolRoutes summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px 0;
+  color: #eacc99;
+  font: 550 14px/1.3 var(--display);
+}
+.regionalBook ol {
+  margin: 8px 0;
+  padding: 0;
+}
+.regionalBook li {
+  border-top: 1px solid #92b8c12e;
+  padding: 7px 0;
+}
+.regionalBook li span:first-child {
+  min-width: 100px;
+  color: #efcf97;
+}
+.regionalBook li span + span {
+  flex: 1 1 200px;
+}
+.regionalBook li small {
+  display: block;
+}
+.regionalWalk:enabled:hover {
+  border-color: #99deed;
+}
+.patrolRoutes {
+  text-align: left;
+  margin: 4px auto;
+}

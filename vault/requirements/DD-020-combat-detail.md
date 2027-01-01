@@ -26,6 +26,8 @@ Scenario: Change playback speed
 
 ## Decisions
 
+[Shared visual editing](DD-097-visual-sync.md) · [Study and production boundaries](../design/visual-sync.md)
+
 [Rig ownership](../design/ADR-002-rigs.md) · [Visual acceptance](../design/shores-art.md)
 
 ## Implementation

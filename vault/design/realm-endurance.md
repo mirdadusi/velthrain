@@ -134,3 +134,11 @@ The fixture and checkout changed between these short trials. The [first two-hour
 Starting in 0.33.3, the report also retains the [slowest synchronous save](realm-ops.md#find-the-cost-of-a-synchronous-save). The server records when it ended, how large it was and which phase occupied the time. Compare it with the worst server interval. Either can happen outside the other. The receiver uses its own monotonic clock, so close timestamps alone cannot establish cause.
 
 [Two-hour Ubuntu run and blocking flush](../evidence/endurance-0333.md)
+
+## Checking contention
+
+For [DD-006](../requirements/DD-006-capacity.md) sample elapsed and CPU at the start, between simulation and projection, and after encoding. Keep the cycle index, elapsed and CPU per phase, elapsed less thread CPU (floored at zero) and process-wide involuntary switch count on the longest flagged cycle. Where only process CPU is available, omit the thread difference. Process counters may include other threads. A coincident collection or switch does not establish cause. Preserve the uninstrumented timing path and isolate contention runs from quiet profiles.
+
+[DD-006](../requirements/DD-006-capacity.md) uses [the patrol replay](../../tests/patrol-profile.mjs) for an isolated diagnostic. Set `VELTHRAIN_STALLS=1` for one 1,200-cycle sample. Report intervals strictly over 50 ms, their measured CPU time and the number overlapping any reported collection. An interval ending exactly at the start is outside the sample. Exclude warm-up. Leave receiver decoding and simultaneous comparisons out of the diagnostic. This is separate from direct loopback delivery. No collectors or extra traffic enter the game.
+
+[The mixed exercise](../../tests/realm-capacity.mjs) requests the battle format with packed readers. Apply the private patch before reading controls and active fight changes before checking station handoffs. Keep the previous format available for comparison. Records are synthetic. Do not treat 60 seconds of direct connections as a completed endurance or encrypted trial.

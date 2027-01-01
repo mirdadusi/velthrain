@@ -2,6 +2,8 @@
 // nearby scenes, and never puts a private hero into a shared row cache.
 import { personal } from '../net/hero-snapshot.js'
 import { sceneDelta } from '../net/scene-delta.js'
+import { positionDelta } from '../net/packed.js'
+import { battleGrid } from '../core/battle-grid.js'
 import { inRift, rifts } from '../expeditions/rifts/rifts.js'
 import { beginBroadcast } from '../net/continuity.js'
 import { streamZone, siegePriority, worldZones } from './world-zones.js'
@@ -47,7 +49,8 @@ const tile = 6
 const stride = 4096
 const group = (p) => Math.floor(p.x / tile) * stride + Math.floor(p.z / tile)
 const distance = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2
-const localRange = 48 ** 2
+const viewRadius = 48
+const localRange = viewRadius ** 2
 // A cell key is linear in its grid coordinates. Precompute the offsets in
 // X then Z order so equal scores retain the same order across all cells.
 const rings = Array.from({ length: 1 + Math.ceil(Math.sqrt(localRange) / tile) }, (_, radius) => {
@@ -58,7 +61,8 @@ const rings = Array.from({ length: 1 + Math.ceil(Math.sqrt(localRange) / tile) }
   return offsets
 })
 
-function nearbyMages(byCell, key, center, kept) {
+export function nearbyMages(zone, key, center, kept) {
+  const byCell = zone.cells
   const list = [], scores = []
   for (const ring of rings) {
     for (const offset of ring) {
@@ -85,7 +89,14 @@ function nearbyMages(byCell, key, center, kept) {
       }
     }
     // A later bucket in the same ring can still displace the last row.
-    if (list.length === nearbyLimit) break
+    if (list.length === nearbyLimit || list.length === zone.mages.size) break
+    // On scattered roads most of the remaining 280 cells are empty.
+    // The coarse bucket contains every possible neighbour, sometimes more.
+    // Use only its count. The fine rings still decide membership and order.
+    if (ring === rings[1]) {
+      zone.magesNear ??= battleGrid(zone.mages.values(), viewRadius)
+      if (list.length === zone.magesNear(center).length) break
+    }
   }
   return list
 }
@@ -210,9 +221,11 @@ function encode(next, previous, row, shot = false) {
       }
       const motion = JSON.stringify(tuple)
       const shape = staticFields(row, shot)
-      next.set(id, { shape, motion })
+      const enemy = !shot && row.kind ? tuple : undefined
+      next.set(id, { shape, motion, enemy })
       this.replace = old?.shape !== shape
       this.delta = old?.motion === motion ? null : motion
+      if (enemy && this.delta && !this.replace) this.shift = positionDelta(enemy, old.enemy)
     },
   }
 }
@@ -248,6 +261,24 @@ function staticFields(row, shot) {
   return JSON.stringify(fixed)
 }
 
+// Only compare the public bulletin. A detached prior serialization detects
+// in-place edits to the roster. All battle readers reuse the same result.
+function siegeChanges(prior, war) {
+  if (!prior || !war) return
+  const old = JSON.parse(prior)
+  if (!old || old.id !== war.id) return
+  const keys = Object.keys(war)
+  if (keys.length !== Object.keys(old).length) return
+  const fields = {}
+  for (const key of keys) {
+    const value = war[key]
+    if (value === undefined || !Object.hasOwn(old, key)) return
+    if (value !== old[key] && (typeof value !== 'object' || JSON.stringify(value) !== JSON.stringify(old[key])))
+      fields[key] = value
+  }
+  return fields
+}
+
 function globalState(room, globals) {
   const next = new Map(),
     changed = {}
@@ -256,8 +287,17 @@ function globalState(room, globals) {
     next.set(key, packed)
     if (room.globalRows?.get(key) !== packed) changed[key] = value
   }
+  if (!next.has('regionalFork') && room.globalRows?.has('regionalFork')) changed.regionalFork = null
+  const fields = siegeChanges(room.globalRows?.get('war'), changed.war)
   room.globalRows = next
-  return JSON.stringify(changed)
+  const ordinary = JSON.stringify(changed)
+  if (fields) {
+    delete changed.war
+    changed.warDelta = fields
+    const battle = JSON.stringify(changed)
+    if (battle.length < ordinary.length) return { ordinary, battle }
+  }
+  return { ordinary, battle: ordinary }
 }
 
 // All views in the same six-metre square share the same ordered set of
@@ -332,16 +372,20 @@ export function realmBroadcast(room, events) {
     const near = (p) => streamZone(p.x, p.z) === zone.key && inRange(p)
     let list
     if (crowded) {
-      list = nearbyMages(zone.cells, k, center, lastVisible?.get(k)).map(mageRow)
+      list = nearbyMages(zone, k, center, lastVisible?.get(k)).map(mageRow)
       room.visibleCells.set(k, new Set(list.map(r => r.id)))
     } else if (march) {
       list = []
       for (const p of zone.mages.values()) if (inRange(p)) list.push(mageRow(p))
     } else list = Array.from(zone.mages.values(), mageRow)
+    // One mainland can contain hundreds of distant packs. Pay for a
+    // lookup only when several different cells need the same roster.
+    if (march && zone.foes.length >= 64 && zone.views.size >= 4)
+      zone.foesNear ??= battleGrid(zone.foes, viewRadius)
     const visibleFoes = []
-    for (const e of zone.foes) {
+    for (const e of zone.foesNear ? zone.foesNear(center) : zone.foes) {
       // Keep every guardian on an interior map, including the far seals.
-      if ((zone.key && !march) || inRange(e) || e.kind === 'warden' || e.site >= 0)
+      if ((zone.key && !march) || inRange(e) || (!march && (e.kind === 'warden' || e.site >= 0)))
         visibleFoes.push(publicRow(e, publicEnemy))
     }
     const scene = {

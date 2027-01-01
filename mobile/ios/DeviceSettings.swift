@@ -36,9 +36,22 @@ struct DeviceSettings: Codable, Equatable {
 
 struct DeviceSheet: View {
     @State var settings: DeviceSettings
+    let thermal: ProcessInfo.ThermalState
+    let peak: ProcessInfo.ThermalState
+    let memoryWarnings: Int
     var apply: (DeviceSettings) -> Void
     @Environment(\.dismiss) private var dismiss
     private let gold = Color(red: 0.894, green: 0.765, blue: 0.518)
+
+    private func label(_ state: ProcessInfo.ThermalState) -> String {
+        switch state {
+        case .nominal: return "Nominal"
+        case .fair: return "Fair"
+        case .serious: return "Serious"
+        case .critical: return "Critical"
+        @unknown default: return "Unavailable"
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -64,6 +77,12 @@ struct DeviceSheet: View {
                     }.foregroundStyle(gold)
                 } footer: {
                     Text("Choose Low for longer battery life. Combat haptics respond to spells, hits and level ups on supported devices.")
+                }
+                .listRowBackground(Color(red: 0.064, green: 0.131, blue: 0.171))
+                Section("At opening") {
+                    LabeledContent("Thermal state", value: label(thermal))
+                    LabeledContent("Peak in this window", value: label(peak))
+                    LabeledContent("Memory warnings in this window", value: String(memoryWarnings))
                 }
                 .listRowBackground(Color(red: 0.064, green: 0.131, blue: 0.171))
             }

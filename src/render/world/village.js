@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { marketHouses, stalls, villageLamps } from '../../world/plan.js'
 import { stream } from '../../world/grove.js'
 
@@ -12,12 +13,12 @@ const ochre = 0xff9337,
 
 export function lantern(b, x, y, z, glow = false) {
   const { drum, box, light } = b
-  drum('glow', 0xff832a, x, y, z, 0.135, 0.11, 0.34, 6)
+  drum('glow', 0xff832a, x, y, z, 0.135, 0.11, artValues.lanternHeight, 6)
   drum('metal', iron, x, y + 0.23, z, 0.07, 0.224, 0.16, 6)
   drum('metal', iron, x, y - 0.22, z, 0.17, 0.078, 0.1, 6)
   for (const a of [-1, 1])
     for (const d of [-1, 1]) box('metal', iron, x + 0.096 * a, y, z + 0.09 * d, 0.024, 0.38, 0.024)
-  if (glow) light(x, y, z, ochre, 17, 2.1)
+  if (glow) light(x, y, z, ochre, artValues.lanternPower, 2.1)
 }
 
 export function barrel(b, x, z, h = 1, y = 0.1) {
@@ -27,7 +28,7 @@ export function barrel(b, x, z, h = 1, y = 0.1) {
   drum('wood', oak, x, y + h * 0.74, z, r, r * 1.1, 0.5 * h)
   for (const k of [0.085, 0.29, 0.71, 0.925]) {
     const w = r * (1.145 - 0.23 * Math.abs(k - 0.5))
-    drum('metal', iron, x, y + k * h, z, w, w, 0.053 * h)
+    drum('metal', iron, x, y + k * h, z, w, w, artValues.barrelHoop * h)
   }
   drum('wood', dark, x, y + 1.01 * h, z, r * 0.95, r * 0.95, 0.05 * h)
 }

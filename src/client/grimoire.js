@@ -101,8 +101,9 @@ function signatureKey() {
 }
 export function ultimateButton(el, p, fighter) {
   const r = riteOf(p)
-  el.hidden = !r || fighter
-  if (el.hidden) return
+  const hidden = !r || fighter
+  if (el.hidden !== hidden) el.hidden = hidden
+  if (hidden) return
   const key = signatureKey()
   if (el.dataset.school !== r.key || el.dataset.shortcut !== key) {
     el.dataset.school = r.key
@@ -112,5 +113,7 @@ export function ultimateButton(el, p, fighter) {
     el.title = el.ariaLabel = r.name + ' (' + key + ') · ' + signatureCost + ' ' + tr('labels.gear.mana')
   }
   el.classList.toggle('dim', p.signatureCd > 0 || p.mp < signatureCost)
-  el.querySelector('kbd').textContent = p.signatureCd > 0 ? Math.ceil(p.signatureCd) : key
+  const shortcut = el.querySelector('kbd')
+  const label = p.signatureCd > 0 ? String(Math.ceil(p.signatureCd)) : key
+  if (shortcut.textContent !== label) shortcut.textContent = label
 }

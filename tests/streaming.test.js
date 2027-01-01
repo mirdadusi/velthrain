@@ -444,7 +444,12 @@ test('A waterfall approach prepares the original full-density cavern off scene a
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera()
   const ready = []
-  const grotto = createGrotto(scene, camera, (root) => ready.push(root))
+  let samples, current
+  const grotto = createGrotto(scene, camera, root => ready.push(root), (batch, retained) => {
+    assert.equal(ready.length, 0)
+    samples = batch
+    current = retained
+  })
   const { x, z, cx, entryZ } = CAVES[0]
   const step = (x, z) => grotto(x, z, 0, {}, {})
   step(x, z)
@@ -454,17 +459,49 @@ test('A waterfall approach prepares the original full-density cavern off scene a
   assert.equal(scene.children.length, 0)
   assert.equal(ready.length, 1)
   const [chamber] = ready
+  assert.ok(current())
+  assert.equal(samples.length, 5)
+  for (const sample of samples) {
+    assert.equal(sample.parent, null)
+    for (const key of ['position', 'normal']) assert.equal(sample.geometry.attributes[key].count, 0)
+    const materials = [sample.material].flat()
+    assert.equal(materials.reduce((sum, m) => sum + (m.transparent ? 2 : 1), 0), 2)
+    for (const m of materials) assert.ok(chamber.children.some(part => part.material === m))
+  }
   const meshes = chamber.children.filter((mesh) => mesh.geometry?.attributes.color)
   assert.ok(meshes.some((mesh) => mesh.geometry.attributes.position.count === 70252))
   assert.ok(meshes.some((mesh) => mesh.geometry.index?.count === 151656))
   assert.ok(meshes.every((mesh) => mesh.geometry.boundingSphere?.radius > 0))
   step(cx, entryZ)
   assert.equal(chamber.parent, scene)
+  assert.equal(current(), false)
   step(x, z)
   assert.equal(chamber.parent, null)
   step(cx, entryZ)
   assert.equal(chamber.parent, scene)
   assert.equal(ready.length, 1)
+})
+
+test('An abandoned cavern stops its samples and reuses their exact materials on retry', async t => {
+  canvasStub(t)
+  t.mock.method(T.ImageLoader.prototype, 'load', () => undefined)
+  const { createGrotto } = await import('../src/render/world/grotto.js')
+  const scene = new T.Scene(), jobs = []
+  const grotto = createGrotto(scene, new T.PerspectiveCamera(), undefined, (samples, retained) => {
+    jobs.push({ samples, retained })
+    if (jobs.length === 1) queueMicrotask(() => grotto.cancel())
+  })
+  const { x, z } = CAVES[1]
+  await grotto.prime(x, z)
+  assert.equal(jobs[0].retained(), false)
+  const retry = grotto.prime(x, z)
+  assert.equal(jobs[0].retained(), false)
+  await retry
+  assert.equal(jobs[1].retained(), true)
+  const materials = job => job.samples.flatMap(mesh => mesh.material)
+  const first = materials(jobs[0])
+  materials(jobs[1]).forEach((m, i) => assert.equal(m, first[i]))
+  assert.equal(scene.children.length, 0)
 })
 
 test('A foreground suit built between shelter passes cannot overwrite a staged suit’s normals or shadows', async () => {

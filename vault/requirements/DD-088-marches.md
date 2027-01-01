@@ -37,6 +37,8 @@ Scenario: Hunt in different parts of a busy world
 
 ## Decisions
 
+[Patrols](DD-094-road-patrols.md) move beside the central route in all ten lands. Mark their branches and give the remaining road distance to the next turn during a guided walk. Keep a safe line through the villages and avoid the courts and gate approaches.
+
 [Geography, navigation and multiplayer](../design/marches.md)
 
 ## Implementation

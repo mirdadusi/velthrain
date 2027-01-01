@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { LIMIT } from '../../world/geography.js'
+import { finishNow } from '../slices.js'
+import { stageNormals } from '../vertex-normals.js'
 import { patina } from '../patina.js'
 
 // The belt starts beyond the corners of the playable square. Its two folds
@@ -19,12 +21,17 @@ function ridge(x, z) {
 }
 
 export function mountainBelt(coarse) {
+  return finishNow(stageMountainBelt(coarse))
+}
+
+export function* stageMountainBelt(coarse) {
   const segments = coarse ? 384 : 768
   const rows = coarse ? 28 : 54
   const points = new Float32Array(segments * (rows + 1) * 3)
   const faces = new Uint16Array(segments * rows * 6)
   const radius = Math.SQRT2 * LIMIT + 51
   for (let i = 0; i < segments; i++) {
+    if (i && i % 32 === 0) yield
     const theta = i * 2 * Math.PI / segments
     const sx = Math.sin(theta), sz = -Math.cos(theta)
     // Keep an open pass towards the eclipse.
@@ -61,11 +68,12 @@ export function mountainBelt(coarse) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(points, 3))
   geo.setIndex(new T.BufferAttribute(faces, 1))
-  geo.computeVertexNormals()
+  yield
+  yield* stageNormals(geo)
   return geo
 }
 
-export function escarpment(scene, key) {
+export function escarpment(scene, key, geometry) {
   const uniforms = {
     grain: { value: patina() },
     mist: { value: scene.fog.color },
@@ -75,7 +83,7 @@ export function escarpment(scene, key) {
     frost: { value: 0 },
   }
   const peaks = new T.Mesh(
-    mountainBelt(matchMedia('(pointer:coarse)').matches),
+    geometry,
     new T.ShaderMaterial({
       uniforms,
       vertexShader: `

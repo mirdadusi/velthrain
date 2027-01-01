@@ -437,7 +437,7 @@ export function attachRooms(
     if (result.characters) {
       // The socket holds the proof. Neither the password nor a bearer token
       // is needed for selection, and a pending choice takes no world slot.
-      peer.choice = { hash, stream: data.stream, packed: data.packed, reconnect: data.reconnect }
+      peer.choice = { hash, stream: data.stream, packed: data.packed, moving: data.moving, battle: data.battle, reconnect: data.reconnect }
       choosing.add(peer)
       peer.choiceTimeout = setTimeout(
         () => reject(ws, 'Character selection expired. Sign in again.'),
@@ -460,6 +460,8 @@ export function attachRooms(
       room: realm,
       hash,
       packed: data.stream === 2 && data.packed === 1,
+      moving: data.stream === 2 && data.moving === 1,
+      battle: data.stream === 2 && data.packed === 1 && data.moving === 1 && data.battle === 1,
       stream: data.stream === 2 ? 2 : data.stream === 1,
     })
     const world = battlefield(realm.world, id)
@@ -483,7 +485,7 @@ export function attachRooms(
     const result = chooseCharacter(realm, ticket.hash, { action: 'enter', slot: ticket.slot }, capacity, checkpoint)
     if (result.error || result.retry) return reject(ws, result.error || 'Sign in again.')
     ops?.reconnect()
-    welcomeCitizen(peer, result, { stream: 2, packed: 1, reconnect: 1 })
+    welcomeCitizen(peer, result, { stream: 2, packed: 1, moving: data.moving, battle: data.battle, reconnect: 1 })
   }
 
   function enter(peer, data, budget) {

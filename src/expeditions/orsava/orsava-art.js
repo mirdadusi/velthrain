@@ -1,3 +1,4 @@
+import artValues from '../../render/visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { expeditionArt } from '../expedition-art.js'
 import { sunCenters, stops, orsavaZone } from './orsava-plan.js'
@@ -59,7 +60,7 @@ function waymarks(zone, root) {
       ring.material.opacity = active ? 0.7 + 0.11 * sin(t * 3) : 0.24
       ring.rotation.y = t * 0.15
       light.visible = beacon.visible = active && d > 3 && d < 35 && (!door || portal)
-      beacon.rotation.y = t * 1.72
+      beacon.rotation.y = t * artValues.orsavaBeaconSpin
       beacon.scale.set(1, 1.9 + 0.3 * sin(t * 4.4), 1)
       if (!keeper && d < (portal ? 21 : anchor ? 25 : 14) && (active || door || i === 6 || i === 7)) {
         label(p, door ? 2.45 : i === 6 || i === 7 ? 3.72 : anchor ? 3.5 : 2.6, active ? '#ffe9b7' : '#9db6c6')

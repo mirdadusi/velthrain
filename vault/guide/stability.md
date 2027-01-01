@@ -5,7 +5,51 @@ area: Engineering
 status: active
 ---
 
-# Architecture and stability · 0.42.0
+# Architecture and stability · 0.45.0
+
+## Trace a standing pause
+
+Use the [standing comparison](frame-time.md#standing-in-chrome) to separate browser cadence, callback work and driver calls. The view owns [twelve static terrain samples](client-lifetime.md#camera-ground). The HUD checks the actual elements before changing visibility or actions. If the host also slows, compare elapsed time, thread CPU and context switches with the [local suite](../design/architecture.md#testing-beside-the-preview) stopped. A new camera or game session takes no scheduling state from a previous one.
+
+For a pause as players change outfits, run the [crowd probe](frame-time.md#crowd-and-outfit-changes). Check both the longest callback interval and the last completed outfit. [Live refits](../design/renderer-pacing.md#live-outfit-changes) share one per-view deadline and release intermediate meshes when the camera or session changes.
+
+For a pause after drawing, use the [longest interval](frame-time.md#read-the-longest-interval) in the opt-in local test. Its clock, draw sequence and GPU sample stay local and expire with the session. A second task and command fence are available only in the [browser experiment](../evidence/callback-pacing.md). They add no per-frame work to the shipped renderer.
+
+For pauses during repeated journeys, compare [the second and last visit to the same destination](../evidence/session-pressure.md). Check [mobile cleanup](../design/terrain-streaming.md#mobile-session-exit) separately. An uninterrupted route never exercises title-screen release.
+
+For a slow return to a character, compare [the first and later arrivals](safe-return.md#repeat-a-mobile-return) with the same equipment. Check [messages between draws](../design/sustained-play.md#messages-between-draws) separately during sustained travel. Neither the exit cache nor the test observers run on a simulation tick.
+
+## What crosses the network
+
+The [siege bulletin](../design/ADR-003-delivery.md#changing-battle-records) comes from one host. Its previous serialized fields live for one broadcast. The [reader](../../src/net/stream.js) merges only on a continuous stream. A missing send or reconnect replaces the baseline, and a different room replaces both encounter slots. Neither a siege clock nor a client discovery grants a reward. Test with [mixed readers](../../tests/battle-stream.test.js) and [paired replays](../evidence/performance-0440.md).
+
+The [journal](../../src/client/discoveries.js) remembers recognised location IDs in `dd.discoveries` for this browser origin. An inaccessible store falls back to memory. [Trail marks](../../src/world/road-forks.js) and [waymarks](../../src/world/discoveries.js) use fixed coordinates, local scenery and the existing guide. They do not become actors or add state to the saved mage. See [the ownership and rollback checks](../evidence/world-0440.md).
+
+## Trace a first draw
+
+For [0.45.0](../evidence/candidate-0450.md), check the [first actor and cave preview](../design/renderer-pacing.md#cold-entry-and-cave-previews) separately. The cave builder prepares five batches of shader samples while building the floor. A queued preview may stop after the live scene takes ownership. The first draw still has to prepare every visible object.
+
+For a pause after welcome with no draws, follow [first arrival](../evidence/snapshot-0440.md) through [the view](../../src/render/view.js). Check cancellation while building the mountain belt, a deer and the gate. Only a completed object may enter the scene. The next arrival must reuse it or build it once. Check the first warning on an active rift as well as a quiet gate. If the scene fails to appear, restore the previous complete client bundle and repeat on the same local save. This change requires no data conversion.
+
+The [entry comparison](../evidence/graphics-entry-0440.md) separates the cost of a graphics call from the whole interval between browser callbacks. The view owns the link promise. [Texture jobs](../../src/render/loading.js) release the large upload limit on success or failure. [Film](../../src/render/motion/film.js) restores the target before the next task and retains the original reflection filter. Exercise [link failure, retry and target restoration](../../tests/loading.test.js). If an actual device loses reflections, delays the first turn or uploads a tile twice, restore the previous client bundle together. No world migration is involved.
+
+For [remaining loading pauses](../evidence/entry-0440.md), separate the submit gesture, graphics setup, server reply and final cover release. A single delayed callback can include several tasks. Check for face atlas fallback, a late ground image or a blocking program query and compare with an ordinary uninstrumented run.
+
+For [first entry](../evidence/loading-0440.md), trace the sound gesture before the WebGL context, then measure the reflection draws, texture transfers and first world frame separately. Cover release must still follow the latest image batch and the actual spawn. The [target restoration checks](../../tests/loading.test.js) include a failed compile and the Low path.
+
+The view retains [two deer coat materials and two fragment buffers](../design/renderer-pacing.md#first-use-on-a-turn) across scene changes. The samples stay hidden and own no skeleton. The server still owns destruction and repair. An interrupted or restored graphics context uses the normal renderer path. Compare [program links and first draws](frame-time.md#first-turn-and-impact) before blaming packet delivery. Roll back the client if a real animal disappears on return, fragments change colour or first-use work returns to the turn.
+
+## Trace a public road update
+
+The [isolated traveller check](../design/world-zones.md#isolated-travellers) bounds the search for nearby mages without changing receiver priority. Count fine cell probes separately from the once-per-zone index. The [timing follow-up](../evidence/timing-0440.md) distinguishes time charged to the main thread, elapsed time for one broadcast and intervals between browser callbacks.
+
+Follow a player at Harrow Dell from [the road plan](../../src/world/marches.js) through [ordered enemy movement](../../src/core/battle-grid.js) and [cell selection](../../src/server/realm-stream.js). Each tick still belongs to the host. The server and client retain one matching set of public positions for [short updates](../design/ADR-003-delivery.md#position-updates-on-the-marches). On a gap the [gateway](../design/delivery-gateway.md) forgets the baseline, and the next delivery replaces the owner's private data and the local scene. Compare [world cost](../evidence/performance-0430.md), [route lengths](../evidence/world-scale-0430.md) and [combat and saves](../evidence/simulation-0430.md).
+
+## Trace a regional fight
+
+At noon in Eirn the [calendar](../../src/core/regional-hunts.js) and [journal](../../src/client/regional-guide.js) agree on the level 17 Mire Queen. Walk from either gate to the [clearing near Netters’ Rest](../design/regional-hunts.md#approaches). At 32 m the next quarter-second check can create a boss. The solo simulation or online room owns all spawns. The [actor selector](../../src/render/actors/expedition-cast.js) shares her Vale costume. The [public projection](../../src/server/realm-stream.js) keeps the actor near the visitor. The remote calendar uses world time and victory plus a temporary land number only while a restored 0.43 encounter remains on its original fork. Check the [upgrade and expiry drill](../evidence/hunts-0440.md#compatibility).
+
+Compare the lifetime of a [patrol pair](../design/road-patrols.md) with [rear seal progress](../../src/core/tombs.js). Both reuse the [pack census](../../src/core/hordes.js). Camps and patrols store death deadlines. A guardian attempt also holds defeated slots during the fight. Hostile shots belong to one boss or its guards. The [loader](../../src/core/sim.js) rejects inconsistent encounter records. See [room recovery](realm-architecture.md#regional-encounters), [client lifetime](client-lifetime.md#regional-guides-and-actors), [the test route](world-testing.md#regional-encounters) and [results and rollback](../evidence/world-0430.md).
 
 ## Trace a long road
 
@@ -170,7 +214,19 @@ The [browser recorder](../../src/client/delivery-report.js) keeps counters, the 
 
 ## Architecture review and change discipline
 
-The [source audit](../../tools/code-atlas.mjs) found 495 source entries in this revision. The browser reaches 460 and the host reaches 138, including 107 shared by both. The simulation reaches 102. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
+The [Blender workflow](../requirements/DD-097-visual-sync.md) shares one source record among builders. [Vite](../../vite.config.js) validates and replaces named reads with literals before bundling. [The collar recipe](../../tools/prism-collar.py) reads brass offline. The colour checker changes reviewed RGB digits directly. No runtime editor, server import, frame callback or player message is involved. Review the [authoring boundary](../design/visual-sync.md) and [rollback](blender-sync.md#verify-and-undo).
+
+The [Phase 8 compiler](../design/art-compiler.md) owns a disposable local cache. The renderer owns [typed buffers](../../src/render/art-buffers.js) and each eligible room releases its [instanced boxes](../../src/render/world/repeated-boxes.js). Revalidation precedes reuse. [Artist rollback](art-compiler.md) · [Cost and comparison results](../evidence/art-compiler.md).
+
+The [Phase 7 design](../design/world-workshop.md) keeps [ground edits](../../src/render/world/ground-art.js) in the preparation worker and local fallback. The renderer owns the [world material and time data](../../src/render/world/world-art.js). A failed review leaves the accepted record intact. Use [Workshop history](world-workshop.md) to roll back. [Tests and cost](../evidence/world-workshop.md).
+
+The [Phase 6 character compiler](../design/character-workshop.md) validates compatible rigs and socket meshes in the offline workflow. [Character playback](../../src/render/actors/character-art.js) belongs to the existing renderer. Cached suits own their geometry and relative face attributes. Actors own pose channels and expression weights. Revert through [Workshop history](blender-workshop.md). [Measured costs and limits](../evidence/character-workshop.md).
+
+The [Phase 5 workshop](../design/blender-workshop.md) owns private snapshots, guarded file replacement and a disposable loopback preview of the existing development server. Blender owns the child lifetime. No simulation, host or browser module imports the tools. See [conflicts and recovery](blender-workshop.md#when-a-check-stops-you) and [the restart check](../../tests/blender-workshop.py).
+
+[Direct edits](../design/direct-art.md) use a separate [source record](../../src/render/art-edits.json) and [renderer helpers](../../src/render/authored.js). The build validates the source and strips inactive features. Active geometry corrections happen at construction. Active wrist curves use a bounded lookup at recovery. Material expressions join existing programs. See the [cost comparison](../evidence/direct-art.md) and [rollback](direct-art.md#export-and-review).
+
+The [source audit](../../tools/code-atlas.mjs) found 515 source entries in this revision. The browser reaches 480 and the host reaches 141, including 110 shared by both. The simulation reaches 105. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
 
 Run `node tools/code-atlas.mjs --audit` and then `node tools/code-atlas.mjs src/server/progress-commit.js` to find consumers before editing. The [boundary examples](../../tests/dhoram-steps.js) check that browser modules cannot import server code, rules cannot import a rendering adapter and server rooms cannot pull in the browser. The [Vaultbench workflow](../workflow.md) links an observable requirement, failing example, design decision, code and regression. Update this guide and the owning table whenever a resource, trust boundary, schema or lifetime changes.
 

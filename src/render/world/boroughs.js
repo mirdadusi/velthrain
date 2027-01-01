@@ -1,3 +1,6 @@
+import { layouts } from './world-art.js'
+import { shapes } from '../authored.js'
+import artValues from '../visual-values.json' with { type: 'json' }
 import { wardPlan } from '../../world/boroughs.js'
 import { barrel, lantern } from './village.js'
 
@@ -137,7 +140,7 @@ export function* wardArt(b, room) {
       b.box('stone', stone, 60*s, 2.58, t*36, 1.4, 5.16, 62)
       b.box('stone', stone, s*32.5, 2.58, 67*t, 55, 5.16, 1.4)
       for (let j = 8; j < 59; j += 3) {
-        b.box('stone', stone, s*j, 5.73, t*67, 1.45, 1.15, 1.36)
+        b.box('stone', stone, s*j, 5.73, t*67, artValues.wallCrown, 1.15, 1.36)
         b.box('stone', stone, s*60, 5.73, t*j, 1.36, 1.15, 1.45)
       }
       lantern(b, t*4.05, 2.68, s*64.71, true)
@@ -170,5 +173,6 @@ export function* wardArt(b, room) {
     const a = j * Math.PI / 24
     b.sphere('stone', ridge, Math.cos(a)*153, -7, Math.sin(a)*110, 30, 20 + j*71%29, 24)
   }
+  if (shapes || layouts) b.finish.pattern = 'ward' + room.id
   return { ...b.finish(), dispose: b.dispose }
 }

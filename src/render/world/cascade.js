@@ -1,3 +1,5 @@
+import { grounds, groundMask } from './ground-art.js'
+import artValues from '../visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { stagedScene } from '../slices.js'
 import { reflectSky } from './water-sky.js'
@@ -172,6 +174,7 @@ export function surfaceCurrent(soil, wind, age, sky, weather = { value: new T.Ve
       attrs[k * 3] = depth
       attrs[k * 3 + 1] = offset
       attrs[k * 3 + 2] = currentStrength(x, z, offset, depth)
+      if (grounds) attrs[k * 3 + 2] *= 1 + groundMask(x, z, 3) * 0.15
     }
     const g = new T.BufferGeometry()
     const Index = count <= 65535 ? Uint16Array : Uint32Array
@@ -830,7 +833,7 @@ function spray(group, mat, rand, halo) {
         1.89 + age * (1.79 + 0.56 * cos(j * 2.74)),
       )
       m.scale.set(3.47 + age * 2.94, 1.83 + age * 2.9, 1)
-      m.material.opacity = 0.55 * sin(age * PI)
+      m.material.opacity = artValues.sprayOpacity * sin(age * PI)
     }
   }
 }

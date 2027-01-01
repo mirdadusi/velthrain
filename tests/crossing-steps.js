@@ -128,6 +128,24 @@ export const crossingSteps = {
   async 'the room is retired before compilation returns'(c) {
     await c.prepare('old', () => c.live)
   },
+  async 'a detached cave queues several surfaces and I enter during the preview'(c) {
+    const samples = [[1, 2], [3, 4], [5], [6], [7]]
+    c.batches = []
+    const pending = []
+    await loading.previewChamber(samples, (batch, current) => {
+      c.batches.at(-1).push(...batch)
+      pending.push(c.prepare(batch, current))
+    }, () => c.live, resume => {
+      c.batches.push([])
+      if (c.batches.length === 4) c.live = false
+      resume()
+    })
+    await Promise.all(pending)
+  },
+  'submit only one pair or one two-sided surface per frame until the crossing'(c) {
+    assert.deepEqual(c.batches, [[1, 2], [3, 4], [5], []])
+    assert.deepEqual(c.reads, [])
+  },
   async 'skip the abandoned program and prepare the next live room'(c) {
     await c.prepare('new')
     assert.deepEqual(c.reads, ['new'])

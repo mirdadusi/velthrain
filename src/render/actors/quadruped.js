@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 // A separate quadruped rig. The breast and pelvis carry opposing pairs of
 // two-link legs. A hind hock bends towards the head, a fore elbow away.
 import { Bone, Group, MathUtils, Object3D, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
@@ -149,8 +150,8 @@ export function* quadruped(Suit, surface, build, { scale, motion } = {}) {
       0.17 * lateral,
     )
     jaw.rotation.x =
-      0.055 + 0.052 * sin(5 * t + phase) + 0.73 * wind + 0.054 * swing + 0.063 * coil + 0.18 * stagger
-    tail.rotation.set(0.21 * sin(t * 3 + phase) + 0.24 * speed - 0.34 * tuck, 0.49 * sin(t * 4.2 + phase), 0)
+      0.055 + 0.052 * sin(5 * t + phase) + artValues.beastJaw * wind + 0.054 * swing + 0.063 * coil + 0.18 * stagger
+    tail.rotation.set(artValues.beastTailPitch * sin(t * 3 + phase) + 0.24 * speed - 0.34 * tuck, artValues.beastTailYaw * sin(t * 4.2 + phase), 0)
     brush.rotation.set(
       0.24 * sin(t * 3 + phase - 1.6) + 0.25 * wind - 0.29 * check,
       0.39 * sin(t * 4.2 + phase - 1.05),

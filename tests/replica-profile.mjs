@@ -11,7 +11,8 @@ for (let i = 0; i < n; i++) {
   const id = 'p' + (1000000000000000 + i)
   join(world, id, 'Guest' + i)
   room.byId.set(id, { profile: { friends: [] } })
-  room.members.push({ id, packed: !process.argv.includes('--plain') })
+  room.members.push({ id, packed: !process.argv.includes('--plain'), moving: process.env.VELTHRAIN_LEGACY !== '1',
+    battle: !process.env.VELTHRAIN_LEGACY && !process.argv.includes('--plain') })
   inputs[id] = { action: 'travel:' + (i % 12) }
 }
 step(world, inputs, 0.05)

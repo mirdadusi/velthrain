@@ -1,3 +1,4 @@
+import artValues from '../../render/visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { masonryKit } from '../../render/world/masonry.js'
 import { EIRN, onEirn, ports, shoreHeight, tideLevel } from './eirn-plan.js'
@@ -131,7 +132,7 @@ function build(root, sky, shade) {
     sea(world.time, t, hero)
     sail(world.time, t, s, dt)
     ferry.position.y=tideLevel(world.time)+0.12+0.07*sin(t*1.6)
-    ferry.rotation.z=0.045*sin(t*1.3)
+    ferry.rotation.z=artValues.eirnFerryRoll*sin(t*1.3)
     if (hypot(x-cutter.x,z-cutter.z)<18) label(cutter,2.9,'#c8ffcc')
     nave(s, t)
     actors(hero, camera, t, dt, label)

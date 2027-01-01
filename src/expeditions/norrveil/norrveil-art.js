@@ -1,3 +1,4 @@
+import artValues from '../../render/visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { expeditionArt } from '../expedition-art.js'
 import { glyph, halo } from '../../render/realm.js'
@@ -64,7 +65,7 @@ function waymarks(zone, root) {
       ring.rotation.y = t * 0.23
       glow.visible = marker.visible =
         d < 38 && (star || (active && d > 3 && !pipe && (!door || i === 4 || i === 10)))
-      marker.rotation.y = t * 1.94
+      marker.rotation.y = t * artValues.norrveilStarSpin
       marker.scale.set(star ? 2 : 1, 2 + sin(t * 3) * 0.28, star ? 2 : 1)
       if (
         !npc &&

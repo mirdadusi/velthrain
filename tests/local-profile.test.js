@@ -124,3 +124,97 @@ test('The test is idle by default, stops after a minute of play and forgets the 
   profile.reset()
   assert.equal(profile.read(), null)
 })
+
+function loop(gl) {
+  let time
+  const p = localProfile(() => time)
+  p.start()
+  return {
+    p,
+    draw(entry, work = 5, scheduled = entry) {
+      const sample = p.frame(scheduled, entry)
+      if (!sample) return
+      time = entry + 1
+      sample.scene()
+      time++
+      sample.beginDraw(gl)
+      time = entry + work - 1
+      sample.endDraw()
+      sample.finish(entry + work)
+    },
+  }
+}
+
+test('a late GPU result belongs only to the loop that issued it', () => {
+  for (const replace of [false, true]) {
+    const { gl, calls } = context()
+    const { p, draw } = loop(gl)
+    draw(10)
+    draw(300, 12, 280)
+    const previous = p.read()
+    assert.deepEqual(previous.worst, { work: 5, draw: 2, after: 285, age: 20, gpu: null })
+    gl.ready = true
+    draw(replace ? 630 : 510)
+    assert.equal(p.read().gpu.count, 1)
+    assert.equal(p.read().worst.gpu, replace ? null : 23.5)
+    assert.equal(p.read().worst.work, replace ? 12 : 5)
+    assert.equal(previous.worst.gpu, null)
+    p.stop()
+    assert.equal(calls.at(-1), 'delete')
+  }
+})
+
+test('a paused or unfinished loop cannot claim a later callback and the last full gap survives automatic stop', () => {
+  const { p, draw } = loop(null)
+  draw(0, 5)
+  p.pause()
+  draw(120000, 6)
+  assert.equal(p.read().worst, null)
+  draw(120020)
+  assert.equal(p.read().worst.after, 14)
+  p.frame(120040, 120040)
+  draw(120300)
+  assert.equal(p.read().worst, null)
+  draw(180000)
+  assert.equal(p.running, false)
+  assert.deepEqual(p.read().worst, { work: 5, draw: 2, after: 59695, age: 0, gpu: null })
+  p.start()
+  assert.equal(p.read().worst, null)
+})
+
+test('an old first timestamp and a backwards ending timestamp cannot manufacture a freeze', () => {
+  const { p, draw } = loop(null)
+  draw(400, 6, 12)
+  draw(416, 5, 433)
+  assert.deepEqual(p.read().worst, { work: 6, draw: 3, after: 10, age: 0, gpu: null })
+  assert.equal(p.read().frame.max, 16)
+  assert.equal(p.read().hitches250, 0)
+})
+
+test('a disjoint GPU sample stays unavailable even when its draw owns the longest interval', () => {
+  const { gl, calls } = context()
+  const { p, draw } = loop(gl)
+  draw(0)
+  gl.ready = gl.disjoint = true
+  draw(300)
+  assert.equal(p.read().worst.gpu, null)
+  assert.equal(p.read().gpu, null)
+  assert.ok(!calls.includes('result'))
+  p.stop()
+})
+
+test('the first interval wins a tie and a second measurement cannot inherit its query', () => {
+  const { gl, calls } = context()
+  const { p, draw } = loop(gl)
+  draw(10, 5)
+  gl.ready = true
+  draw(40, 15)
+  draw(70)
+  assert.deepEqual(p.read().worst, { work: 5, draw: 2, after: 25, age: 0, gpu: 23.5 })
+  p.start()
+  draw(80)
+  assert.equal(p.read().worst, null)
+  assert.equal(p.read().gpu, null)
+  p.stop()
+  assert.equal(calls.filter(c => c === 'delete').length, 2)
+})

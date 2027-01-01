@@ -9,6 +9,8 @@ status: active
 
 Ask the tester to open **Settings → Game diagnostics** during the affected session. In Czech the path is **Nastavení → Diagnostika hry**. The report is available to solo and online players. **How to play** also offers diagnostics from the menu, where there are no active-play samples. The tester can inspect the complete data, copy a snapshot or close the panel. Where submissions are enabled the tester can choose a problem category, check the one-time consent box and press **Send to developer**. Changing the category clears consent. Keep the receipt code if follow-up or early deletion is needed.
 
+The [one-minute local test](frame-time.md#read-the-longest-interval) has a separate clock. Its longest interval, prior work, WebGL time, browser timestamp age and matched GPU value stay on the device. They do not appear in the report. Refer to the same run and measurement method when comparing numbers. The reporting clock can differ from actual callback entry, particularly after a delay.
+
 ## What is in memory
 
 [The recorder](../../src/client/frame-report.js) overwrites the oldest of 60 summaries. Each covers roughly a second of active frame intervals. The newest can be partial. A long frame belongs to one interval and can extend it. For each interval, the client combines frame count, elapsed time, worst frame, frames taking at least 250 ms, mean game loop time, mean draw and triangle counts, last buffer dimensions and the weather effects tier. The chart caps each bar at 60 fps. The raw counters preserve higher rates. Session percentiles at 1023 mean at least 1023 ms. Individual timeline durations saturate at 60,000 ms.

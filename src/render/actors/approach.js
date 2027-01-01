@@ -1,6 +1,6 @@
 // One partial costume per lane. A cold background job must not consume
 // the allowance for a newly attacking monster, or vice versa.
-function lane(milliseconds, now) {
+function lane(milliseconds, now, maxSteps = 12) {
   let pending, seen, deadline, started, steps
   function clear() {
     pending?.work.return()
@@ -16,7 +16,7 @@ function lane(milliseconds, now) {
       if (pending && pending.id !== id) return
       // Bound both iterator calls and completed actors, even on a coarse
       // clock. The deadline includes time between requests in this frame.
-      if (started >= 4 || steps >= 12) return
+      if (started >= 4 || steps >= maxSteps) return
       if (!started) deadline = now() + milliseconds
       else if (now() >= deadline) return
       started++
@@ -29,7 +29,7 @@ function lane(milliseconds, now) {
           pending = null
           return step.value
         }
-      } while (steps < 12 && now() < deadline)
+      } while (steps < maxSteps && now() < deadline)
     },
     end() {
       if (!seen) clear()
@@ -50,4 +50,10 @@ export function approachingActor(milliseconds = 1, now = () => performance.now()
     end() { close.end(); far.end() },
     clear() { close.clear(); far.clear() },
   }
+}
+
+// Live refits share one partial recipe per view, independent of arrivals.
+// The key identifies geometry, so another mage can finish the same job.
+export function outfitChanges(milliseconds = 3, now = () => performance.now()) {
+  return lane(milliseconds, now, 64)
 }

@@ -18,6 +18,8 @@ Show the [new district gates](DD-086-districts.md) on local maps, keep guide and
 
 For the central roads in [DD-088](DD-088-marches.md), show both the straight-line gate separation and the walking distance via the three villages. Preserve both gates, three villages and eight hunting grounds in every land.
 
+Use the [regional guide](DD-095-regional-guide.md) to find patrols, scheduled hunts beyond the Vale and the inner tomb guardians. Keep the local walks separate from world atlas inspection.
+
 The [world atlas](../design/world-atlas.md) must show all ten lands from any local map, including a tomb. Mark the current land and show both settlements, their wards and tombs, trading villages and hunting levels for the selected land. A player can zoom, pan, reset the view and return to the same local map using touch, mouse or keyboard. Labels and artwork must stay separate from the simulation.
 
 Under [DD-089](DD-089-continents.md), draw eight mainland provinces with continuous roads at all nine shared borders. Show Eirn and Othrys offshore. Anchor each of the three ferries to its actual docks and keep the channel over water. The chart may compress sea distances. Use original artwork for all relief and shorelines.

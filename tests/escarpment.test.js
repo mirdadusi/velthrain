@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mountainBelt } from '../src/render/world/escarpment.js'
+import { mountainBelt, stageMountainBelt } from '../src/render/world/escarpment.js'
+import { finishNow } from '../src/render/slices.js'
 import { LIMIT } from '../src/world/geography.js'
 
 for (const coarse of [true, false]) {
@@ -11,6 +12,13 @@ for (const coarse of [true, false]) {
     assert.ok(position.count < (coarse ? 12000 : 65536))
     assert.ok(position.array.every(Number.isFinite))
     assert.ok(normal.array.every(Number.isFinite))
+    const staged = finishNow(stageMountainBelt(coarse))
+    assert.deepEqual(staged.index.array, mesh.index.array)
+    assert.deepEqual(staged.attributes.position.array, position.array)
+    mesh.deleteAttribute('normal')
+    mesh.computeVertexNormals()
+    assert.deepEqual(staged.attributes.normal.array, mesh.attributes.normal.array)
+    staged.dispose()
     let maxHeight = -Infinity
     for (let i = 0; i < position.count; i++) {
       const r = Math.hypot(position.getX(i), position.getZ(i))

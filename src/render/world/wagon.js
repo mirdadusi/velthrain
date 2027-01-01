@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 // Lacquered itinerant shop. Hoops, harness, wheels and horse share one
 // skeleton and one draw call. Local +Z points from the wagon to the bit.
 import * as T from 'three'
@@ -727,11 +728,11 @@ export function createWagon(scene) {
     b.head.rotation.y = 0.076 * (1 - m) * sin(2 * t)
     b.tail.rotation.x = 0.103 * sin(2.48 * t)
     b.tail.rotation.z = 0.209 * sin(1.55 * t) + 0.087 * sin(4 * t)
-    b.driver.rotation.x = 0.043 * sin(1.8 * t) + 0.037 * m * sin(2 * stride)
+    b.driver.rotation.x = artValues.driverNod * sin(1.8 * t) + 0.037 * m * sin(2 * stride)
     b.driver.rotation.y = 0.17 * sin(0.814 * t)
     for (let i = 0; i < 2; i++) b['axle' + i].rotation.x = (travel / axles[i][1]) % TAU
     for (const s of sides) {
-      b['lamp' + s].rotation.x = 0.089 * sin(2.07 * t + s) + 0.161 * m * sin(2 * stride - 0.76 * s)
+      b['lamp' + s].rotation.x = artValues.wagonLamp * sin(2.07 * t + s) + 0.161 * m * sin(2 * stride - 0.76 * s)
       for (const f of sides) {
         const id = s + ':' + f
         const phase = stride + (s < 0 ? PI : 0) + (f < 0 ? 1.54 : 0)

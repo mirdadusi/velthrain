@@ -55,8 +55,10 @@ function changed(p, peer) {
   const keys = Object.keys(p)
   const prev = peer.cold
   if (!sameLayout(p, keys, prev)) {
-    const fields = keys.filter((k) => !moving.has(k))
-    const motion = keys.filter((k) => moving.has(k)).map((key) => ({ key, defined: p[key] !== undefined }))
+    // Position-aware readers also merge movement and controls from the
+    // previous private frame. Compare them with the same detached baseline.
+    const fields = peer.moving ? keys : keys.filter((k) => !moving.has(k))
+    const motion = peer.moving ? [] : keys.filter((k) => moving.has(k)).map((key) => ({ key, defined: p[key] !== undefined }))
     peer.cold = { id: p.id, keys, motion, fields, values: structuredClone(fields.map((k) => p[k])) }
     return p
   }
@@ -66,9 +68,10 @@ function changed(p, peer) {
     const key = prev.fields[i]
     const value = p[key]
     if (value !== prev.values[i] && !equal(value, prev.values[i])) {
-      if (!peer.packed || value === undefined || prev.values[i] === undefined) full = true
+      if ((!peer.packed && !peer.moving) || value === undefined || prev.values[i] === undefined) full = true
       if (!full) (updates ??= Object.create(null))[key] = value
-      prev.values[i] = value !== null && typeof value === 'object' ? structuredClone(value) : value
+      prev.values[i] = key === 'cd' && Array.isArray(value) ? value.slice() :
+        value !== null && typeof value === 'object' ? structuredClone(value) : value
     }
   }
   return full ? p : updates
@@ -111,6 +114,7 @@ export function partyFrames(world, events) {
 }
 
 export function personal(p, peer) {
+  if (peer.moving) return changed(p, peer) ?? {}
   // Include one explicit zero on landing. A changing flight clock must
   // never resend the owner's full inventory on every network frame.
   const reportFlight = p.gust || peer.riding

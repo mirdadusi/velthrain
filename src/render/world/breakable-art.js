@@ -118,7 +118,15 @@ function vessel(kind) {
 
 const lifetime = 3.8
 const capacity = 192
-export function breakableArt(scene, spray, surface) {
+
+// Each tick rewrites every live slot, including any still awaiting upload.
+function uploadLive(attribute, count) {
+  attribute.clearUpdateRanges()
+  attribute.addUpdateRange(0, count * attribute.itemSize)
+  attribute.needsUpdate = true
+}
+
+export function breakableArt(scene, spray, surface, uploads) {
   const batches = new Map()
   function batch(geometry, instances, vertexColors) {
     const mat = new T.MeshStandardMaterial({
@@ -144,8 +152,8 @@ export function breakableArt(scene, spray, surface) {
       const m = mesh.material
       if (surface) {
         const map = ceramic(kind) ? 'clay_plaster' : 'wood_planks'
-        if (!ceramic(kind)) m.map = surface(map)
-        m.normalMap = surface(map, true)
+        if (!ceramic(kind)) m.map = surface(map, false, uploads)
+        m.normalMap = surface(map, true, uploads)
         m.normalScale.setScalar(ceramic(kind) ? 0.18 : 0.72)
       }
       if (ceramic(kind)) {
@@ -163,6 +171,12 @@ export function breakableArt(scene, spray, surface) {
   // One bounded instance pool for all debris. No per-particle GPU resources.
   const beams = batch(new T.BoxGeometry(), capacity, false)
   const chips = batch(new T.TetrahedronGeometry(0.87), capacity, false)
+  // Select the coloured variant at scene compilation. No fragment is
+  // drawn until a hit overwrites its tint and increases the batch count.
+  for (const mesh of [beams, chips]) {
+    mesh.setColorAt(0, mesh.material.color)
+    mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+  }
   const debris = []
   let cursor = 0
   function hit(event) {
@@ -240,8 +254,11 @@ export function breakableArt(scene, spray, surface) {
       d.mesh.setColorAt(d.mesh.count, d.tint)
       d.mesh.setMatrixAt(d.mesh.count++, scale.matrix)
     }
-    for (const mesh of [beams, chips])
-      if (mesh.count) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true
+    for (const mesh of [beams, chips]) {
+      if (!mesh.count) continue
+      uploadLive(mesh.instanceMatrix, mesh.count)
+      uploadLive(mesh.instanceColor, mesh.count)
+    }
   }
   return { hit, tick }
 }

@@ -3,6 +3,7 @@ import { t } from '../i18n/index.js'
 import { districtAtX, districts, gateNear, localShop, wardExit, wardPlan } from '../world/boroughs.js'
 import { necropolis } from '../world/necropolis.js'
 import { expeditionAt } from '../expeditions/regions.js'
+import { tombNotice } from './regional-guide.js'
 
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const gate = room => ({ x: room.x, z: room.z, name: room.name, action: 'cross:' + room.id,
@@ -60,7 +61,7 @@ export function gateRoutes(p, town) {
     return route(gate(d), 'gate' + d.id, enter && 'cross:' + d.id, hint + ' · ' + band(d), distant || p.combat > 0)
   }).join('')
 }
-export function wardRoutes(p, room) {
+export function wardRoutes(p, room, w) {
   const body = wardPoints(room).map((point, i) => {
     const here = point.action === 'shop' ? localShop(p) >= 0 :
       point.action === 'exit' ? wardExit(p, room) : point.action && gateNear(p, point)
@@ -70,7 +71,8 @@ export function wardRoutes(p, room) {
       point.action ? t('world.walkGate') : band(room)
     return route(point, 'ward' + i, here && point.action, hint, p.combat > 0)
   }).join('')
-  return '<h3>' + room.settlement + ' · ' + room.name + '</h3>' + body +
+  return '<h3>' + room.settlement + ' · ' + room.name + '</h3>' +
+    (room.crypt ? tombNotice(w, room) : '') + body +
     '<p>' + t('world.packKey') + '</p><button class="framed" data-do="scrolls">' + t('world.travelScrolls') + '</button>'
 }
 

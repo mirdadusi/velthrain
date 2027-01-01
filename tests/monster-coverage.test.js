@@ -9,6 +9,7 @@ import { huntingGrounds } from '../src/world/hunting.js'
 import { districts, wardPlan } from '../src/world/boroughs.js'
 import { necropolis } from '../src/world/necropolis.js'
 import { marches, marchPlan } from '../src/world/marches.js'
+import { roadPatrols } from '../src/world/road-patrols.js'
 import { walkable, clearShot } from '../src/world/land.js'
 import { CAVES } from '../src/world/caverns.js'
 import { CASTLES, DUNGEONS, INTERIORS, ROOMS, interiorAt, regionAt } from '../src/world/places.js'
@@ -230,6 +231,19 @@ test('Monster audit samples live spawns and on-level spell damage from level 1 t
   step(hunt, {}, 0.5)
   for (const e of hunt.enemies) if (e.hunting) record('Hunting', e)
   assert.equal(stats.Hunting.count, 100)
+  // Sample the branch patrols separately from the original Vale patrols
+  // and five-member packs. Enter from the junction side of each route.
+  const road = createWorld()
+  road.publicRealm = true
+  for (const region of marches) {
+    for (const [i, site] of roadPatrols(region).entries()) {
+      const mage = join(road, region.key+i, 'Mara', { level: site.minLevel })
+      place(mage, { x: site.x-30*site.dx, z: site.z-30*site.dz })
+    }
+  }
+  step(road, {}, 0.3)
+  for (const e of road.enemies) if (e.scout) record('RoadPatrols', e)
+  assert.equal(stats.RoadPatrols.count, 208)
   // Journeys raise the original spawns by four. Public realms have no restart.
   for (let cycle = 0; 1 + 4 * cycle <= MAX_LEVEL; ++cycle) journey(cycle, false, record)
   for (let level = ASCENSION_LEVEL; level <= MAX_LEVEL; ++level) waves(0, true, 2, level, record)
@@ -623,7 +637,7 @@ function nearestRoadPoint(routes, camps) {
   return nearest
 }
 
-test('Ordinary spawns leave the village roads quiet until a visitor takes a hunting fork', t => {
+test('Ordinary five-member packs stay dormant along the village roads', t => {
   const { w, p } = open(0, false)
   for (const land of marches) {
     const { roads, camps, circuit, hunts, outposts } = marchPlan(land)

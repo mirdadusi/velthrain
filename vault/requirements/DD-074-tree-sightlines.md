@@ -58,9 +58,16 @@ Scenario: Approach a market house from an open street
   Given a shoulder camera looking toward a clear stretch of Rookhaven wall
   When the mage walks all the way to the wall in both screen orientations
   Then the camera holds its distance and shoulder offset until turned through the wall
+
+Scenario: First turn past a deer
+  Given a prepared wildlife scene before the first deer appears
+  When a passing deer fades across the lens and returns to solid
+  Then both coat shaders were prepared without building a second deer
 ```
 
 ## Decisions
+
+Prepare [both coat states](../design/ruin-sightlines.md#waterfall-banks-waystones-and-deer) even when no deer is initially nearby. Keep the same smooth fade, lighting, pose, shadows and single animal draw. Keep real animals local to their routes. See the [executable example](../../tests/tree-steps.js).
 
 [Forest sightlines](../design/tree-sightlines.md) · [Stone and fire](../design/ruin-sightlines.md)
 

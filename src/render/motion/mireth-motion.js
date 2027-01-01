@@ -1,3 +1,4 @@
+import artValues from '../visual-values.json' with { type: 'json' }
 import { MathUtils } from 'three'
 import { aimHand } from './choreography.js'
 
@@ -68,7 +69,7 @@ export function mirethMotion(b, grove) {
       (grove ? 0.085 : 0.158) * push +
       0.062 * stride * planted
     b.hips.position.z += 0.13 * push - 0.078 * back - 0.025 * load
-    b.hips.rotation.y += 0.59 * torque + 0.46 * turn
+    b.hips.rotation.y += artValues.mirethTurn * torque + 0.46 * turn
     b.spine.rotation.x += bend - 0.218 * back + (grove ? 0.283 : 0.479) * push + 0.064 * drag
     b.spine.rotation.y += torque + turn
     b.spine.rotation.z += (grove ? 0.099 : -0.15) * row * load + 0.081 * back - 0.121 * wind + 0.093 * open

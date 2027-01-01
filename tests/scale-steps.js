@@ -67,4 +67,26 @@ export const scaleSteps = {
     assert.equal(traders,64)
     assert.equal(packs,192)
   },
+  async 'a fresh survey for the ten atlas sheets'(ctx) {
+    // Earlier scenarios may already have populated every region in this agent.
+    ctx.terrain = await import('../src/world/marches.js?atlas-survey')
+  },
+  'a reader inspects the roads and markers before walking in Mireth'(ctx) {
+    const { marches, marchPlan, marchHeight, marchPath } = ctx.terrain
+    const plans = marches.map(marchPlan)
+    ctx.markers = plans.flatMap(p => [...p.gates,...p.villages,...p.camps,...p.outposts,...p.hunts])
+    assert.ok(plans.every(p => p.groves.length && p.roads.length))
+    ctx.before = plans.reduce((n,p) => n+p.grading.size,0)
+    const { room, gates } = plans.find(p => p.room.key === 'mireth')
+    assert.ok(marchPath(room,...gates)?.length)
+    for (let x=-1500;x<1500;x+=32) for (let z=-1500;z<1500;z+=32)
+      assert.ok(Number.isFinite(marchHeight(room,x,z)))
+    ctx.used = plans.filter(p => p.grading.size).map(p => [p.room.key,p.grading.size])
+  },
+  'all 386 markers are available without cached terrain cells and only Mireth fills a bounded local index'(ctx) {
+    assert.equal(ctx.markers.length,386)
+    assert.equal(ctx.before,0)
+    assert.deepEqual(ctx.used.map(([key]) => key),['mireth'])
+    assert.ok(ctx.used[0][1] <= 1024)
+  },
 }

@@ -28,6 +28,29 @@ Run `node --test tests/monster-coverage.test.js tests/hunting-pursuit.test.js te
 
 Run `node --test tests/boss-coverage.test.js tests/hunt-guards.test.js tests/raid-party.test.js`. Count encounters separately from character names. Include solo and public play, clock windows, quest actions, repeats, reload, late joins and two simultaneous hunts. Verify one boss per eligible slot and no orphan guards or shots. Record the remaining wait after reload. For a live group, try two attackers at the last ward, bring a third within range and compare rewards. Record who was alive and when each hit landed. Do not promise that any player can finish an encounter based on a staged low-health test.
 
+## Regional encounters
+
+Keep the [monster](../evidence/monster-coverage.md) and [boss](../evidence/boss-coverage.md) reviews as the original 0.42 observations. For [0.43](../evidence/world-0430.md), add these four independent counts.
+
+1. Run `node --test tests/regional-hunts.test.js tests/regional-network.test.js`. Step each of the 90 windows in solo and public play. Separate clock opportunities, live bosses and paid victories. Check the instant of expiry, losing the last visitor, restart during the ward and a second restart after the reward.
+2. Run `node --test tests/tombs.test.js`. Count all 20 north chambers. Check each partial attempt, blocked arrival, abandonment, recovery, a different crypt and a checkpoint with old pack timers. Keep last-hit fixtures distinct from full-health trials.
+3. Run `node --test tests/road-patrols.test.js tests/monster-coverage.test.js`. Check the 104 trails from the trade road and the fork. Compare both endpoints, the 36 m wake distance, 48 m retention, refill and public rewards. Fixed packs still wake at 18 m. A slot on a plan is not a resident enemy.
+4. Run `node --test tests/regional-guide.test.js`. After a local build run `node tests/regional-browser.mjs` with Chrome and again with WEBKIT_BIN set to the installed WebKit executable. Reopen a fresh journal and a saved hunt. Try both orientations, a patrol, a tomb and the existing [practice court](../design/practice-arenas.md). Follow the [human route](../evidence/world-0430.md#tester-route) separately.
+
+For [0.44 approaches](../evidence/hunts-0440.md), compare 18 uninterrupted walks with the gate timetable. Run `node tests/regional-upgrade.mjs` followed by a trusted local 0.43 source directory. Verify the old marker during a fight and the new one on the first frame after abandonment. Check the [device route](../evidence/hunts-0440.md#tester-route) separately with a party coming from both gates.
+
+For [road decisions](../evidence/forks-0440.md), run `node --test tests/road-forks.test.js` and `node tests/forks-browser.mjs` after a local build. Compare the walked distance to the junction with the guide's countdown. Check English desktop and Czech touch. Keep prescribed detours separate from [voluntary player choices](../evidence/forks-0440.md#tester-route).
+
+## Lost waymarks
+
+Follow [DD-096](../requirements/DD-096-discoveries.md) and the [English and Czech route](../evidence/discoveries-0440.md). Run `node --test tests/discoveries.test.js` and `node tests/discovery-browser.mjs` after a local build. Compare the province list with all four stars on each mainland, check both islands have none and walk each path out and back. Check a dead visitor, the 8 m edge, a second hero, reload, language switch and blocked storage. Inspect the story, honours and unchanged rewards. On a phone check whether the arrival notice obscures the star. Record actual discoverability and reading time separately from the automated walks and the geometric sample.
+
+## Measure an expanded world
+
+Start with the [local comparison](../evidence/performance-0440.md#reproduce) and a trusted copy of the preceding game. Profile on a quiet machine. Run the separate decoder audit with the same actors before interpreting bytes. Confirm that the [plain and compact socket readers](../../tests/motion-network.test.js) receive the same pair. In the [movement replay](../../tests/motion-stream.test.js) check both turns, casting, removal, re-entry and private inventory changes.
+
+Check [simulation and saves](../evidence/simulation-0430.md) independently from packet construction. Compare [the atlas and geometry](../evidence/world-scale-0430.md) before and after a cold visit, then walk each hunt from both gates. Report distances to static sites separately from the number of active encounters. Repeat the [frame tests](frame-time.md#reproduce-the-problem) and record device and renderer. Gaps during loading need their own count.
+
 ## PvP arenas
 
 [DD-091](../requirements/DD-091-practice.md) · [Site table](../design/practice-arenas.md) · [Original problems](../evidence/arena-coverage.md)

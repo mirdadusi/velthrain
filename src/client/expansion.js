@@ -314,7 +314,7 @@ export function atlas(p, w, province = false) {
   const march = marchAt(p.x, p.z)
   const routes = arenaZone(p.x)
     ? `<h3>${ring.name}</h3><p>${tr('ring.practiseFor90SecondsBothMages')}</p><button class="framed" data-do="arena">${tr('ring.practiceDuels')}</button>`
-    : march ? marchRoutes(p, march, province) : district ? wardRoutes(p, district) :
+    : march ? marchRoutes(p, march, province, w) : district ? wardRoutes(p, district, w) :
     i === -1
       ? `${gateRoutes(p)}${stairChoices(w, p)}<div class="voyages">${voyageCards(p, atWaystone(p))}</div><h3>${atWaystone(p) ? tr('world.waystones') : 'Scroll of Passage'}</h3>${WAYPOINTS.map((v, n) => {
           const tag =

@@ -81,10 +81,27 @@ function stoneMaterial(key, roughness, glimmer, clock) {
   return m
 }
 
-function* chamber(i, focus, clock) {
-  const cave = CAVES[i]
+function chamberPalette(i, focus, clock) {
   const colors = Object.fromEntries(Object.entries(shades[i]).map(([k, v]) => [k, color(v)]))
-  const { ore, veins, cap, mist, bank, arc } = colors
+  const { bank, mist } = colors
+  const stone = () => stoneMaterial('forest_ground_04', 0.72, bank, clock)
+  return {
+    colors,
+    rocks: cutaway(stone(), focus),
+    ceiling: cutaway(stone(), focus, true),
+    trim: cutaway(new T.MeshStandardMaterial({
+      metalness: 0.56, roughness: 0.36, vertexColors: true, side: T.DoubleSide,
+    }), focus),
+    luminous: cutaway(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), focus),
+    shafts: shaftMaterial(focus, clock, mist),
+    water: poolMaterial(focus, clock, bank),
+    falls: fallMaterial(focus, clock, mist),
+  }
+}
+
+function* chamber(i, materials, focus, clock) {
+  const cave = CAVES[i]
+  const { ore, veins, cap, mist, bank, arc } = materials.colors
   const root = new T.Group()
   root.position.x = cave.cx
   const rng = stream(71523 + i * 91837),
@@ -650,32 +667,20 @@ function* chamber(i, focus, clock) {
   }
   yield
   yield* paving.finish(root, cutaway(stoneMaterial('marble_tiles', 0.61, bank, clock), focus))
-  const stoneMat = () => stoneMaterial('forest_ground_04', 0.72, bank, clock)
   yield
-  yield* rocks.finish(root, cutaway(stoneMat(), focus))
+  yield* rocks.finish(root, materials.rocks)
   yield
-  yield* ceiling.finish(root, cutaway(stoneMat(), focus, true))
+  yield* ceiling.finish(root, materials.ceiling)
   yield
   yield* floor.finish(root, cutaway(stoneMaterial('forest_ground_04', 0.57, bank, clock), focus))
   yield
-  yield* trim.finish(
-    root,
-    cutaway(
-      new T.MeshStandardMaterial({
-        metalness: 0.56,
-        roughness: 0.36,
-        vertexColors: true,
-        side: T.DoubleSide,
-      }),
-      focus,
-    ),
-  )
+  yield* trim.finish(root, materials.trim)
   yield
-  yield* luminous.finish(root, cutaway(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), focus))
+  yield* luminous.finish(root, materials.luminous)
   yield
-  yield* skylights(root, focus, clock, mist)
+  yield* skylights(root, materials.shafts, mist)
   yield
-  const water = yield* waters(root, i, clock, focus, colors)
+  const water = yield* waters(root, materials)
   yield
   const dust = spores(root, rng, mist)
   function animate(x, z, t, hero, camera) {
@@ -707,7 +712,7 @@ function* chamber(i, focus, clock) {
 
 // Ripple the reflected ceiling and the cave's mineral glow at different
 // speeds. A fall accelerates as it descends, so the strands stretch apart.
-function* waters(root, i, clock, focus, { ore, mist, bank }) {
+function poolMaterial(focus, clock, bank) {
   const water = new T.MeshBasicMaterial({ side: T.DoubleSide, transparent: true, opacity: 0.94 })
   water.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { flow: clock, cloud: { value: patina() }, shine: { value: bank } })
@@ -729,7 +734,43 @@ function* waters(root, i, clock, focus, { ore, mist, bank }) {
     `,
       )
   }
-  const pool = new T.Mesh(new T.PlaneGeometry(51, 62).rotateX(-PI / 2), cutaway(water, focus))
+  return cutaway(water, focus)
+}
+
+function fallMaterial(focus, clock, mist) {
+  const mat = new T.MeshBasicMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexColors: true,
+    side: T.DoubleSide,
+  })
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { flow: clock, cloud: { value: patina() }, shine: { value: mist } })
+    s.vertexShader =
+      'varying vec2 sheet;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n sheet=uv;')
+    s.fragmentShader =
+      'uniform float flow;uniform sampler2D cloud;uniform vec3 shine;varying vec2 sheet;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      vec2 uv=sheet*vec2(1.7,1.1);
+      float streak=texture2D(cloud,vec2(uv.x,uv.y*.035-.042*flow)).r;
+      float ripple=texture2D(cloud,vec2(uv.x*2.,uv.y-.44*flow)).g;
+      float tint=smoothstep(.27,.8,.67*streak+.33*ripple);
+      float edge=1.-smoothstep(.31,.51,abs(sheet.x-.5)+.12*(ripple-.5));
+      diffuseColor.rgb=mix(shine*.11,shine*1.55+vec3(.32),tint*tint);
+      diffuseColor.a=edge*mix(.19,.89,tint)*smoothstep(.04,.31,sheet.y);
+    `,
+      )
+  }
+  return cutaway(mat, focus)
+}
+
+function* waters(root, materials) {
+  const { bank, mist } = materials.colors
+  const pool = new T.Mesh(new T.PlaneGeometry(51, 62).rotateX(-PI / 2), materials.water)
   pool.position.set(0, -0.021, -7)
   root.add(pool)
   const falls = batch()
@@ -769,34 +810,7 @@ function* waters(root, i, clock, focus, { ore, mist, bank }) {
       spray.push([x + lateral * cos(angle), z - lateral * sin(angle), angle, (p * 0.471) % 1])
     }
   }
-  const mat = new T.MeshBasicMaterial({
-    transparent: true,
-    depthWrite: false,
-    vertexColors: true,
-    side: T.DoubleSide,
-  })
-  mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { flow: clock, cloud: { value: patina() }, shine: { value: mist } })
-    s.vertexShader =
-      'varying vec2 sheet;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n sheet=uv;')
-    s.fragmentShader =
-      'uniform float flow;uniform sampler2D cloud;uniform vec3 shine;varying vec2 sheet;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-      #include <color_fragment>
-      vec2 uv=sheet*vec2(1.7,1.1);
-      float streak=texture2D(cloud,vec2(uv.x,uv.y*.035-.042*flow)).r;
-      float ripple=texture2D(cloud,vec2(uv.x*2.,uv.y-.44*flow)).g;
-      float tint=smoothstep(.27,.8,.67*streak+.33*ripple);
-      float edge=1.-smoothstep(.31,.51,abs(sheet.x-.5)+.12*(ripple-.5));
-      diffuseColor.rgb=mix(shine*.11,shine*1.55+vec3(.32),tint*tint);
-      diffuseColor.a=edge*mix(.19,.89,tint)*smoothstep(.04,.31,sheet.y);
-    `,
-      )
-  }
-  yield* falls.finish(root, cutaway(mat, focus))
+  yield* falls.finish(root, materials.falls)
   const geo = new T.BufferGeometry()
   const pts = new T.BufferAttribute(new Float32Array(spray.length * 3), 3)
   geo.setAttribute('position', pts)
@@ -851,13 +865,43 @@ function spores(root, rng, tint) {
   }
 }
 
-export function createGrotto(scene, camera, warm) {
+// The paving and floor use the same shader as the rocks. Match the
+// position and normal flags without creating any vertex buffers. Each
+// transparent material needs both sides, so it gets a batch of its own.
+function chamberSamples({ rocks, ceiling, trim, luminous, shafts, water, falls }) {
+  const surface = new T.BufferGeometry()
+    .setAttribute('position', new T.BufferAttribute(new Float32Array(0), 3))
+    .setAttribute('normal', new T.BufferAttribute(new Float32Array(0), 3))
+  return [[rocks, ceiling], [trim, luminous], shafts, water, falls]
+    .map(material => new T.Mesh(surface, material))
+}
+
+export function createGrotto(scene, camera, warm, prepare) {
   const focus = { value: new T.Vector3() }
   const clock = { value: 0 }
-  const cache = CAVES.map((_, i) =>
-    stagedScene(() => chamber(i, focus, clock), ({ root }) => warm?.(root)),
-  )
   let active, nearby = -1, preview = -1
+  const cache = CAVES.map((_, i) => {
+    // Keep at most one set per cave. An abandoned floor can be rebuilt
+    // without leaking a new set of compiled materials on each attempt.
+    let palette, generation = 0
+    function build() {
+      const materials = palette ??= chamberPalette(i, focus, clock)
+      const owner = generation
+      const retained = () => owner === generation && !active && (nearby === i || preview === i)
+      if (prepare && retained()) prepare(chamberSamples(materials), retained)
+      return chamber(i, materials, focus, clock)
+    }
+    const room = stagedScene(build, ({ root }) => warm?.(root))
+    return {
+      prime: room.prime,
+      finish: room.finish,
+      cancel() {
+        // A new approach can begin before its first generator turn.
+        generation++
+        room.cancel()
+      },
+    }
+  })
   function update(x, z, t, world, hero) {
     const i = caveAt(x)
     const next = cache[i]?.finish()
@@ -902,7 +946,7 @@ export function createGrotto(scene, camera, warm) {
 
 // Shaft density falls to zero at either edge. A slow, wind-driven dust
 // field modulates the occlusion from cracks above the cavern roof.
-function* skylights(root, focus, clock, tint) {
+function* skylights(root, material, tint) {
   const b = batch()
   for (const [x, z, r] of [
     [-2, -3, 3.1],
@@ -919,6 +963,10 @@ function* skylights(root, focus, clock, tint) {
       })
     }
   }
+  yield* b.finish(root, material)
+}
+
+function shaftMaterial(focus, clock, tint) {
   const m = new T.MeshBasicMaterial({
     color: tint,
     transparent: true,
@@ -944,5 +992,5 @@ function* skylights(root, focus, clock, tint) {
     `,
       )
   }
-  yield* b.finish(root, cutaway(m, focus))
+  return cutaway(m, focus)
 }

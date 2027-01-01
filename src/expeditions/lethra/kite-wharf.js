@@ -1,3 +1,4 @@
+import artValues from '../../render/visual-values.json' with { type: 'json' }
 import { ferry } from '../avara/avara-plan.js'
 import { LETHRA } from './lethra-plan.js'
 import { lethraHeight } from './lethra-terrain.js'
@@ -59,7 +60,7 @@ export function kiteWharf(piece) {
     fixed,
     kite,
     tick(time) {
-      kite.rotation.z = 0.064 * Math.sin(0.82 * time)
+      kite.rotation.z = artValues.lethraKiteSway * Math.sin(0.82 * time)
       kite.position.y = y + 6.32 + 0.19 * Math.sin(1.46 * time)
     },
   }

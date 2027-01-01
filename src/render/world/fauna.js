@@ -1,5 +1,8 @@
+import { shapes, sculpt } from '../authored.js'
+import artValues from '../visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { stream } from '../../world/grove.js'
+import { finishNow } from '../slices.js'
 import { height } from '../../world/land.js'
 import { patina } from '../patina.js'
 import { meshFade, ruinVisibility } from './ruin-sightlines.js'
@@ -66,6 +69,11 @@ function anatomy() {
     geo.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
     geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(ids, 4))
     geo.setIndex(idx)
+    if (shapes && finish.pattern) {
+      const a = geo.attributes
+      sculpt({ xyz: a.position.array, weights: a.skinWeight.array, joints: a.skinIndex.array }, finish.pattern)
+      if (typeof __VT_SHAPES__ === 'undefined') geo.userData.pattern = finish.pattern
+    }
     geo.computeVertexNormals()
     const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79 })
     const mesh = new T.SkinnedMesh(geo, material)
@@ -86,8 +94,41 @@ function anatomy() {
   return { joint, oval, cord, finish }
 }
 
-function hart(stag, pale) {
+// Fine guard hairs stay mapped to the bind pose as the neck bends.
+function coatShader(shader) {
+  shader.uniforms.pelt = { value: patina() }
+  shader.vertexShader =
+    'varying vec3 coat;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncoat=position;')
+  shader.fragmentShader =
+    'varying vec3 coat;uniform sampler2D pelt;\n' +
+    shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `
+        #include <color_fragment>
+        vec2 uvHair=vec2(coat.z+.32*coat.x,coat.y+coat.x*.45-.23*coat.z);
+        vec3 hair=texture2D(pelt,uvHair*vec2(.54,3.8)).rgb;
+        float fibres=dot(hair,vec3(.22,.38,.4));
+        diffuseColor.rgb*=.65+.74*fibres;
+        diffuseColor.rgb*=1.-.19*smoothstep(1.34,1.48,coat.y)*(1.-smoothstep(.01,.14,abs(coat.x)));
+      `,
+    )
+}
+
+// The same coat crosses the camera in solid and blended form. Match both
+// program keys during scene compilation, even when the herd is far away.
+function coatSample() {
+  const materials = [false, true].map(transparent => {
+    const m = new T.MeshStandardMaterial({ vertexColors: true, transparent, depthWrite: !transparent })
+    m.onBeforeCompile = coatShader
+    return m
+  })
+  return new T.SkinnedMesh(new T.PlaneGeometry(), materials)
+}
+
+function* hart(stag, pale) {
   const { joint, oval, cord, finish } = anatomy()
+  if (shapes) finish.pattern = pale ? 'white' : stag ? 'stag' : 'doe'
   const body = joint(null, 0, 1.08, 0)
   const neck = joint(body, 0, 1.24, 0.39)
   const skull = joint(neck, 0, 1.8, 0.74)
@@ -110,6 +151,7 @@ function hart(stag, pale) {
   oval(tail, coffee, 0, 1.228, -0.78, 0.057, 0.056, 0.134, -0.78)
   oval(tail, cream, 0, 1.218, -0.759, 0.061, 0.059, 0.127, -0.79)
   oval(body, coat, 0, 1.17, 0.394, 0.25, 0.355, 0.318, 0.43, 0, 19)
+  yield
   const ruff = (x, y, z) => new T.Color(tawny).lerp(new T.Color(coffee), smooth(y, 1.26, 1.62) * 0.89)
   cord(
     neck,
@@ -131,6 +173,7 @@ function hart(stag, pale) {
   const legs = [],
     ears = []
   for (const s of [-1, 1]) {
+    yield
     const ear = joint(skull, 0.08 * s, 1.874, 0.71)
     ears.push(ear)
     oval(ear, tawny, 0.168 * s, 1.962, 0.688, 0.053, 0.155, 0.037, -0.22, -s * 0.85, 10)
@@ -176,6 +219,7 @@ function hart(stag, pale) {
       ])
     }
     for (const front of [true, false]) {
+      yield
       const x = 0.148 * s,
         y = front ? 1.14 : 1.161,
         z = front ? 0.436 : -0.453,
@@ -225,30 +269,12 @@ function hart(stag, pale) {
       oval(hoof, dark, x, 0.057, footZ + 0.019, 0.044, 0.058, 0.076, 0.31)
     }
   }
+  yield
   const { mesh, bones } = finish()
   for (const { hoof } of legs) bones[hoof].name = 'Hoof'
   const scale = stag ? 1 : 0.82
   mesh.scale.setScalar(scale)
-  // Fine guard hairs stay mapped to the bind pose as the neck bends.
-  mesh.material.onBeforeCompile = (shader) => {
-    shader.uniforms.pelt = { value: patina() }
-    shader.vertexShader =
-      'varying vec3 coat;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncoat=position;')
-    shader.fragmentShader =
-      'varying vec3 coat;uniform sampler2D pelt;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-        #include <color_fragment>
-        vec2 uvHair=vec2(coat.z+.32*coat.x,coat.y+coat.x*.45-.23*coat.z);
-        vec3 hair=texture2D(pelt,uvHair*vec2(.54,3.8)).rgb;
-        float fibres=dot(hair,vec3(.22,.38,.4));
-        diffuseColor.rgb*=.65+.74*fibres;
-        diffuseColor.rgb*=1.-.19*smoothstep(1.34,1.48,coat.y)*(1.-smoothstep(.01,.14,abs(coat.x)));
-      `,
-      )
-  }
+  mesh.material.onBeforeCompile = coatShader
   const shadeGeo = new T.PlaneGeometry(1.45, 2.48, 5, 7).rotateX(-PI * 0.5)
   const shadeMat = new T.ShaderMaterial({
     transparent: true,
@@ -289,11 +315,11 @@ function hart(stag, pale) {
     const bob = 0.024 * stride * sin(2 * travel) + 0.008 * sin(3 * t)
     bones[body].position.y = 1.08 + bob
     const graze = (1 - alert) * (1 - stride) * smooth(cos(t * 0.93), -0.34, 0.51)
-    bones[neck].rotation.x = 2.37 * graze + 0.058 * sin(t * 2.7) + 0.043 * stride * sin(2 * travel)
+    bones[neck].rotation.x = artValues.deerGraze * graze + 0.058 * sin(t * 2.7) + 0.043 * stride * sin(2 * travel)
     bones[skull].rotation.x = -1.24 * graze + sin(t * 1.6) * 0.086
     bones[skull].rotation.y = sin(t * 0.71) * 0.285 + alert * 0.42
-    bones[tail].rotation.y = sin(t * 8.15) * max(0, sin(t * 0.9)) * 0.54
-    for (const [i, e] of ears.entries()) bones[e].rotation.z = 0.34 * max(0, sin(t * 4.4 + i)) ** 6
+    bones[tail].rotation.y = sin(t * 8.15) * max(0, sin(t * 0.9)) * artValues.deerTail
+    for (const [i, e] of ears.entries()) bones[e].rotation.z = artValues.deerEars * max(0, sin(t * 4.4 + i)) ** 6
     // Solve in the sagittal plane, sampling terrain under every hoof. Fore
     // knees fold forward and the rear hocks fold back during the swing.
 
@@ -329,6 +355,7 @@ function hart(stag, pale) {
 
 function raven() {
   const { joint, oval, finish } = anatomy()
+  if (shapes) finish.pattern = 'rooks'
   const root = joint(null, 0, 0, 0)
   const wings = []
   const ink = 0x191827,
@@ -367,8 +394,8 @@ function raven() {
     const flap = sin(beat)
     const glide = smooth(sin(t * 1.54 + phase) + 0.29 * sin(t * 0.72 + phase), -0.1, 0.64)
     for (const { elbow, wrist, s } of wings) {
-      bones[elbow].rotation.z = s * (0.11 + flap * glide * 0.89)
-      bones[wrist].rotation.z = s * (-0.23 - 0.67 * cos(beat) * glide)
+      bones[elbow].rotation.z = s * (0.11 + flap * glide * artValues.rookWing)
+      bones[wrist].rotation.z = s * (-0.23 - artValues.rookWrist * cos(beat) * glide)
     }
   }
   return { mesh, pose }
@@ -462,18 +489,14 @@ export function rookFlights(pass = rookPass) {
   }
 }
 
-export function fauna(scene, camera) {
+export function fauna(scene, camera, samples) {
+  samples?.add(coatSample())
   const flights = rookFlights()
   const herd = new Map()
   const targets = []
   const ravens = Array.from({ length: 3 }, () => raven())
   for (const bird of ravens) scene.add(bird.mesh)
-  return (hero, world, t, room, air) => {
-    for (const a of herd.values()) a.mesh.visible = false
-    for (const b of ravens) b.mesh.visible = false
-    if (room >= 0) return
-    // Shared time determines the route. Listen for nearby players even
-    // when another mage is the closest one to an animal.
+  function select(hero, world) {
     targets.length = 0
     for (let i = 0; i < deerRuns.length; i++) {
       const [a, b, c, d] = deerRuns[i]
@@ -509,13 +532,27 @@ export function fauna(scene, camera) {
       })
     }
     targets.sort((a, b) => a.distance - b.distance)
+  }
+  function* addDeer(key) {
+    const actor = yield* hart(key !== 'doe', key === 'white')
+    scene.add(actor.mesh)
+    herd.set(key, actor)
+  }
+  update.prepare = function* (hero, world, room) {
+    if (room >= 0) return
+    select(hero, world)
+    for (const { key } of targets) if (!herd.has(key)) yield* addDeer(key)
+  }
+  function update(hero, world, t, room, air) {
+    for (const a of herd.values()) a.mesh.visible = false
+    for (const b of ravens) b.mesh.visible = false
+    if (room >= 0) return
+    // Shared time determines the route. Listen for nearby players even
+    // when another mage is the closest one to an animal.
+    select(hero, world)
     for (const { key, i, x, z, a, b, c, d, phase, half, span, outward } of targets) {
       if (herd.get(key)?.mesh.visible) continue
-      if (!herd.has(key)) {
-        const actor = hart(key !== 'doe', key === 'white')
-        scene.add(actor.mesh)
-        herd.set(key, actor)
-      }
+      if (!herd.has(key)) finishNow(addDeer(key))
       const deer = herd.get(key)
       deer.mesh.visible = true
       deer.mesh.position.set(x, height(x, z), z)
@@ -553,4 +590,5 @@ export function fauna(scene, camera) {
       bird.pose(t, f.phase)
     }
   }
+  return update
 }

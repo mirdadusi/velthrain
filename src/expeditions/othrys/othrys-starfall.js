@@ -1,3 +1,4 @@
+import artValues from '../../render/visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { stream } from '../../world/grove.js'
 import { OTHRYS, impactsAt, starfallAt } from './othrys-plan.js'
@@ -88,7 +89,7 @@ function satellite(root, surface) {
   return (p, time) => {
     moon.position.set(p.x - OTHRYS + 36, chalk(p.x - OTHRYS, p.z) + 55, p.z - 173)
     field.rotation.z = 0.12 * sin(time * 0.079)
-    field.position.y = 1.41 * sin(time * 0.2)
+    field.position.y = artValues.othrysFieldDrift * sin(time * 0.2)
     orb.rotation.z = 0.025 * cos(time * 0.123)
   }
 }

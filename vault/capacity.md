@@ -62,6 +62,10 @@ done
 
 ## Isolate the bottleneck
 
+Follow the [0.44 pause investigation](evidence/timing-0440.md) to compare elapsed and CPU times for the same cycle. Run timing baselines sequentially with builds and browser suites finished. Treat deliberate competition as a separate experiment. Use `VELTHRAIN_STALLS=1 node tests/patrol-profile.mjs 1200` for a single host without a reference tree or receiver audit.
+
+When sharing the development Mac with the game, use `npm run test:preview` or the editor's **All tests** task. These run `node --test --test-concurrency=2 tests/*.test.js`. The [powered comparison](evidence/scheduling-0440.md) uses `npm test` as the ordinary concurrency control. This changes only the test runner. For a late public update, compare receiver timing with the host's matching cycle using `--trace-simulation` on a disposable mixed run. Time outside the update includes normal timer wait, scheduling and work between callbacks. Check the synchronous save barrier separately. Keep the existing 20 Hz simulation, 10 Hz delivery and 200-seat limit.
+
 | Command | What it measures |
 | --- | --- |
 | `node tests/combat-profile.mjs 1000 60 travel` | Authoritative tick time across 12 destinations. Use `held` for repeated spell casts or `crowd` for one village. |
@@ -80,6 +84,8 @@ The generator requests two spell taps per second at the target sample rate. Each
 Use the [release record](evidence/drowned-horizon.md) to compare conditions. The generator and proxy share CPU with the server in loopback mode. A production decision also needs a separate generator, real network conditions, a sustained boss fight and a longer soak. Record CPU, memory, bandwidth, connected count, slow recipients and disconnects alongside playability.
 
 ## Verification
+
+[0.44 local 200-seat results and reproduction](evidence/performance-0440.md#local-realm) include per-receiver gaps, restored progress and the scope of the short run.
 
 [Individual encrypted delivery and restart](evidence/delivery-0334.md) · [Cost checks](../tests/cost-policy.test.js)
 

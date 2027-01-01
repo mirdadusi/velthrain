@@ -1,3 +1,4 @@
+import artValues from '../../render/visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { stream } from '../../world/grove.js'
 import { woodlot } from './mireth-cypress.js'
@@ -453,7 +454,7 @@ export function halls(zone, root, piece, surface, texture) {
     else {
       reflection(w)
       pear.visible = !overhead
-      pear.rotation.y = t * 0.36
+      pear.rotation.y = t * artValues.mirethPearSpin
       pear.position.y = (s.phase === 'strike' ? 5.4 : 7.46) + 0.19 * sin(t * 1.92)
     }
   }

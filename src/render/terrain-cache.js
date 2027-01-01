@@ -186,6 +186,22 @@ export function terrainCache(makeTile, dispose, waystones = [], prepareTile) {
     prefetch()
   }
 
+  // The mobile title screen keeps the last visible patch. No destination
+  // or worker reply from the previous session owns a slot on re-entry.
+  movePatch.trimIdle = () => {
+    work?.iterator.return()
+    work = undefined
+    travel = []
+    queue = []
+    staged.clear()
+    previousX = previousZ = Infinity
+    for (const [key, tile] of tiles) {
+      if (tile.visible) continue
+      tiles.delete(key)
+      dispose(tile)
+    }
+  }
+
   movePatch.prefetch = (x, z) => {
     if (prepareTile && previousX === Infinity) {
       plan(x, z)

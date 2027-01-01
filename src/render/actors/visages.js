@@ -1,4 +1,4 @@
-import { TextureLoader, SRGBColorSpace } from 'three'
+import { ImageBitmapLoader, ImageLoader, Texture, SRGBColorSpace } from 'three'
 
 // Shared portrait atlases, loaded once per realm. Compiled character
 // materials share the uniform objects. Until the ink is available the skin
@@ -7,14 +7,36 @@ const ink = { value: null }
 const moon = { value: null }
 const copper = { value: null }
 let pending
+// Keep the full source for additional portrait contexts and restoration.
+// These atlases use unflipped UVs, including on the ordinary image path.
+export async function faceTexture(asset, decoder, original) {
+  const url = './assets/' + asset + '.webp'
+  let image
+  if (decoder) {
+    try {
+      image = await decoder.loadAsync(url)
+    } catch {
+      // Some WebViews expose bitmap decoding but reject WebP blobs.
+    }
+  }
+  const texture = new Texture(image ?? await original.loadAsync(url))
+  texture.colorSpace = SRGBColorSpace
+  texture.flipY = false
+  texture.anisotropy = 4
+  texture.needsUpdate = true
+  return texture
+}
+
 export function prepareVisages() {
   if (typeof document === 'undefined') return Promise.resolve(false)
+  if (pending) return pending
+  const decoder = typeof createImageBitmap === 'function' && typeof fetch === 'function'
+    ? new ImageBitmapLoader().setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none' })
+    : null
+  const original = new ImageLoader()
   const load = (asset, uniform) =>
-    new TextureLoader().loadAsync('./assets/' + asset + '.webp').then(
-      (texture) => {
-        texture.colorSpace = SRGBColorSpace
-        texture.flipY = false
-        texture.anisotropy = 4
+    faceTexture(asset, decoder, original).then(
+      texture => {
         uniform.value = texture
         return true
       },

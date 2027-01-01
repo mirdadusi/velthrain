@@ -1,3 +1,5 @@
+import { grounds, groundMask } from './ground-art.js'
+import artValues from '../visual-values.json' with { type: 'json' }
 import { instanceCover } from './tree-sightlines.js'
 import { weatherAmount } from '../../world/climate.js'
 import { contactFooting } from './contact.js'
@@ -55,10 +57,10 @@ function* surface(wood) {
     const crack = clamp((0.07 - grooves) * 14)
     const lichen = clamp((lattice(u, v, 16, 16) * 0.53 + grain * 0.22 + fissure * 0.25 - 0.63) * 7)
     const light = wood
-      ? 76 + 60 * bands + 42 * grain - 54 * crack - 26 * fissure
-      : 68 + 55 * fissure + 33 * bands + 50 * grain + 28 * (Math.abs(fissure - 0.56) < 0.015) - 25 * crack
+      ? 76 + 60 * bands + artValues.barkGrain * grain - 54 * crack - 26 * fissure
+      : 68 + 55 * fissure + 33 * bands + artValues.rockGrain * grain + 28 * (Math.abs(fissure - 0.56) < 0.015) - 25 * crack
     pixels[i * 4] = light + (wood ? 9 : -5) + 10 * lichen
-    pixels[i * 4 + 1] = light + 18 * lichen
+    pixels[i * 4 + 1] = light + artValues.lichenGreen * lichen
     pixels[i * 4 + 2] = light - (wood ? 13 : 0) - 26 * lichen
     pixels[i * 4 + 3] = 255
   }
@@ -115,12 +117,12 @@ function drawPlants() {
   tile(0, 0)
   for (let i = 0; i < 145; ++i) {
     const x = 68 + rand() * 376
-    const bend = (x - 256) * 0.43 + (rand() - 0.52) * 145
+    const bend = (x - 256) * artValues.grassBend + (rand() - 0.52) * 145
     const h = (rand() * 0.86 + 0.14) * (489 - Math.abs(bend) * 1.15)
     const tip = x + bend
     const gradient = ctx.createLinearGradient(0, 512, 0, 512 - h)
     gradient.addColorStop(0, '#30291c')
-    gradient.addColorStop(0.74, ['#a59968', '#79794e', '#696d42', '#8d8054', '#b09960'][i % 5])
+    gradient.addColorStop(artValues.grassHighlight, ['#a59968', '#79794e', '#696d42', '#8d8054', '#b09960'][i % 5])
     gradient.addColorStop(1, '#e8d59c')
     ctx.beginPath()
     ctx.moveTo(x - 6, 512)
@@ -472,7 +474,7 @@ function rock(seed, detail) {
     }
     const r = 0.96 + 0.11 * Math.sin(phase + 7 * p.x) * Math.sin(5 * p.y + p.z)
     const strata =
-      detail > 2 ? Math.sin(17 * p.y + 5 * p.z + 8 * p.x + phase) * Math.cos(8 * p.x + 3 * p.y) * 0.048 : 0
+      detail > 2 ? Math.sin(17 * p.y + 5 * p.z + 8 * p.x + phase) * Math.cos(8 * p.x + 3 * p.y) * artValues.graniteRelief : 0
     p.multiplyScalar(r + strata)
     p.x += p.y * 0.24
     pos.setXYZ(i, p.x, p.y, p.z)
@@ -888,12 +890,13 @@ export function* wildsSteps(scene, camera, surfaceMap, settings) {
       if (road > 1.7 && rand() < 0.76 + patch * 0.32 - clamp((y - 6) / 5)) {
         const inTown = clear(x, z) < 0
         if(inTown && Math.abs(x)>180 && (patch < .13 || rand()<.4)) return
-        const s = (gate ? 0.18 + 0.82 * clamp((distance - 6) / 4) : 1) * (0.22 + rand() * 0.45) * (0.82 + edge * 0.33 + patch * 0.29) * (inTown ? 0.56 : 1)
+        let s = (gate ? 0.18 + 0.82 * clamp((distance - 6) / 4) : 1) * (0.22 + rand() * 0.45) * (0.82 + edge * 0.33 + patch * 0.29) * (inTown ? 0.56 : 1)
         const g = rand()
         const kind = inTown || road < 2.11 ? grass : g > 0.9 ? ferns : g < 0.071 ? heather : grass
         const wet = z>158 ? biome(x,z).marsh : 0
         if(x>148 && g<biome(x,z).rust*.8) return
         const reed=wet*clamp((.55-y)*2)
+        if (grounds) s *= 1 + groundMask(x, z, 4)
         place(kind, x, y, z, rand() * PI2, s * 1.27, s * (0.74 + rand() * 0.33+1.75*reed), s * 1.27)
         if (s > 0.44) shadow(x, y, z, 1.89 * s)
       }

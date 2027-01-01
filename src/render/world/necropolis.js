@@ -1,3 +1,5 @@
+import { layouts } from './world-art.js'
+import { shapes } from '../authored.js'
 import { necropolis } from '../../world/necropolis.js'
 
 const { PI, cos, sin } = Math
@@ -189,5 +191,6 @@ export function* cryptArt(b, index, color) {
     }
     yield
   }
+  if (shapes || layouts) b.finish.pattern = 'ward' + (index * 2 + 1)
   return { ...b.finish(), dispose: b.dispose }
 }

@@ -44,7 +44,7 @@ function inject({ quality, delays }) {
         const m = JSON.parse(event.data)
         if (m.type === 'welcome') probe.welcomes++
         if (m.type === 'state') {
-          previous = m.hero
+          previous = m.hero.id ? m.hero : { ...previous, ...m.hero }
           if (m.ack != null) {
             if (m.ack < probe.ack) probe.ordered = false
             probe.ack = m.ack

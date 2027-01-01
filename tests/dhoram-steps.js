@@ -124,6 +124,21 @@ export const dhoramSteps = {
       [0, 5],
     ])
   },
+  'the standalone suite and the editor tasks'(c) {
+    const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'))
+    c.commands = read('package.json').scripts
+    c.tasks = read('.vscode/tasks.json').tasks
+  },
+  'a developer runs All tests beside the local game'(c) {
+    const task = c.tasks.find(t => t.label === 'Velthrain · All tests')
+    assert.equal(task.command, 'npm')
+    c.command = c.commands[task.args[0] === 'run' ? task.args[1] : task.args[0]]
+  },
+  'at most two test files run together with the same coverage as the standalone suite'({ command, commands }) {
+    assert.equal(commands.test, 'node --test tests/*.test.js')
+    assert.equal(command, commands.test.replace('--test ', '--test --test-concurrency=2 '))
+    assert.equal(command, commands['test:preview'])
+  },
   'the production modules in the source tree'(c) {
     c.graph = inventory()
   },
