@@ -23,4 +23,6 @@ On 1 January 2027 at 10:09 UTC the [hosted game](https://relax.inspaired.tech/ve
 
 The signed `Velthrain-4500-upload.aab` for `tech.inspaired.velthrain` passed strict signing verification and bundle validation. The certificate matches 4200. SHA-256 is `6bc5689486a1c6020029632a3dc10a43747ec284fc64889db7702dbc0e101bc2`.
 
-The [closed Alpha submission](../../mobile/play/README.md) remains pending. No Play track, testers, countries or enrollment changed during this rollout. Existing launchers can receive the hosted game independently. Confirm the installed client number separately.
+On 1 January 2027 at approximately 14:23 UTC Play Console accepted build 4500 for the existing [closed Alpha](../../mobile/play/README.md). The latest uploaded bundle before this was 4200. The submission contained exactly one change, the full release to that existing track. Tester lists, enrollment, the two countries, internal testing and production stayed unchanged. Only en-US release notes were configured.
+
+The console recognized API 26+ and target 36. It reported no lost phone or tablet models. The one warning concerned the missing deobfuscation file. The [build](../../mobile/android/build.sh) uses D8 without obfuscation. Publishing overview showed the change under review with automated checks in progress and managed publishing off. This records submission only. Verify distribution and a real upgrade separately. Existing launchers receive the hosted game independently.
