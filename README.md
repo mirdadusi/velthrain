@@ -4,9 +4,9 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## First entry and cave approaches · 0.45.0 local web candidate
+## First entry and cave approaches · 0.45.0
 
-The [local candidate](vault/evidence/candidate-0450.md) includes the regional encounters and lost waymarks below. On a fresh visit, try entering the world, approaching Veilfall and crossing into the cave while the scenery loads. Follow the [English and Czech checks](vault/evidence/candidate-0450.md#device-route) to compare a second visit. The public game and installed launchers have separate versions.
+The [hosted game](vault/evidence/rollout-0450.md) includes the regional encounters and lost waymarks below. On a fresh visit, try entering the world, approaching Veilfall and crossing into the cave while the scenery loads. Follow the [English and Czech checks](vault/evidence/candidate-0450.md#device-route) to compare a second visit. The public game and installed launchers have separate versions.
 
 For [Blender editing](vault/guide/blender-workshop.md), use the development folder with the existing dependencies. Run `"./Blender Workshop.command" --check` on this Mac to check the catalogue without opening Blender. The web ZIP includes only the packages needed to run the game.
 
@@ -35,7 +35,7 @@ The [WebKit update](vault/evidence/webkit-0440.md) prepares deer and debris befo
 
 ## Walk to a practice arena · 0.42.0
 
-[Play the hosted test](https://relax.inspaired.tech/velthrain/). Fully close and reopen the game online. Check **Game 0.42.0** and revision `CX4dgVQQ` in Settings. Existing mobile launchers load the new game. Keep app data and browser storage to preserve solo saves.
+[Play the hosted test](https://relax.inspaired.tech/velthrain/). Fully close and reopen the game online. Check **Game 0.45.0** and revision `tVsQAa3L` in Settings. Existing mobile launchers load the new game. Keep app data and browser storage to preserve solo saves.
 
 In The Wold of Lanterns use **Map → Practice arena** or walk 60 m south from the western gate to Lantern Court. Every land has a [named practice circle](vault/design/practice-arenas.md). Meet another online mage within 15 m inside the gold line, press **F2** or tap **Menu → PvP** and issue a challenge. Practice restores your original stats. Walk out to resume open combat. The original Cinder Ring remains available from the Vale.
 

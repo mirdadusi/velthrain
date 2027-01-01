@@ -2,11 +2,11 @@
 
 Android sources **0.45.0 (4500)** and iPhone and iPad **0.32.0 (3200)** retain the application identifier `tech.inspaired.velthrain`. Update through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. Settings shows the downloaded game and installed native client versions separately.
 
-The [0.45.0 local candidate](../vault/evidence/candidate-0450.md) keeps the installed app version separate from the downloaded game. Build 4500 is source only.
+The [hosted game](../vault/evidence/rollout-0450.md) is **0.45.0** at revision `tVsQAa3L`. Android 4500 passed local signing and verification. Check the [closed Alpha instructions](play/README.md) for the separate store step.
 
 The [0.44.0 evaluation](../vault/evidence/world-0440.md) and [0.43.0 comparison](../vault/evidence/world-0430.md) are local web builds. Android source alignment does not create a package. No 4300 or 4400 app was submitted in this work. The signed Alpha 4200 and its store testing remain separate. Use the [new tester route](../vault/evidence/world-0440.md#tester-route) for the two gates, trail signs and waymarks.
 
-The [0.42.0 update](../vault/evidence/world-0420.md#hosted-update) uses web revision `CX4dgVQQ`. Existing 3200 launchers can load it. After updating to Android 4200, check for **Game 0.42.0** and **Client Android 0.42.0** in Settings. A web update alone cannot change the installed app version. See [the upgrade instructions](play/README.md).
+The [0.42.0 update](../vault/evidence/world-0420.md#hosted-update) uses web revision `CX4dgVQQ`. Existing 3200 launchers can load it. With Android 4200 today, expect **Game 0.45.0** and **Client Android 0.42.0** after reopening online. A web update alone cannot change the installed app version. See [the upgrade instructions](play/README.md).
 
 For a tablet check, open **Settings → Game diagnostics → Local performance test**, start measuring and return to the world. Follow the [one-minute route](../vault/guide/frame-time.md#measure-one-minute-on-a-tablet). The [city and combat results](../vault/evidence/visibility-0341.md) were measured on a Mac. A physical Redmi Pad SE check is still pending.
 

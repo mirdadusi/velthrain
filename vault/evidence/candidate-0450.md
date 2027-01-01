@@ -7,6 +7,8 @@ status: active
 
 # Phase 13 · Velthrain 0.45.0 web candidate
 
+For the later deployment and Android bundle see the [hosted update](rollout-0450.md).
+
 [Entry requirement](../requirements/DD-059-arrival.md) · [Renderer design](../design/renderer-pacing.md#cold-entry-and-cave-previews) · [Release requirement](../requirements/DD-081-release.md) · [Rehearsal](../design/release-checks.md#local-045-rehearsal) · [Device route](#device-route)
 
 31 December 2026 to 1 January 2027. **Local testing only.** Keep the 200-seat limit. No publication, CI, hosted load, store activity, installation or additional cost. The checks use Vaultbench's native Markdown and project commands. Direct extension operations were unavailable.

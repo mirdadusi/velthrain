@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**[Hosted 0.45.0](../evidence/rollout-0450.md)** · Check web revision `tVsQAa3L` in Settings. Android 4500 is signed locally. The Play submission remains open.
+
 **[0.45.0 local web candidate · Phase 13](../evidence/candidate-0450.md)** brings together [regional play](../evidence/world-0440.md), [visual authoring](../requirements/DD-097-visual-sync.md), [first entry](../requirements/DD-059-arrival.md) and [upgrade checks](../design/release-checks.md#local-045-rehearsal). Start with the [rapid entry comparison](../evidence/candidate-0450.md#earlier-cave-preparation), [offline Blender checks](../evidence/candidate-0450.md#workshop-readiness), the [device route](../evidence/candidate-0450.md#device-route) and the remaining release gates.
 
 **[First arrival in the world · 0.44.0](../evidence/snapshot-0440.md)** traces a WebKit pause from the [first snapshot](../requirements/DD-059-arrival.md) through [scene assembly](../design/renderer-pacing.md#assembling-the-selected-spawn). Includes the controlled comparison and [physical device checks](../evidence/snapshot-0440.md#device-checks).

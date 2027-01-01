@@ -92,6 +92,8 @@ For a working example see the [0.37.2 hosted update](../evidence/qualification-0
 
 [DD-081](../requirements/DD-081-release.md) applies to the browser preview at 4440. Keep the 0.43 snapshot separate for rollback and paired profiles. Check the game version, build identity and Android source alignment to 4400 independently of the submitted 4200 package. No native build or store action is part of this test.
 
+See the [0.45 hosted update and signed client](../evidence/rollout-0450.md) for the later route checks and open store step.
+
 ## Local 0.45 rehearsal
 
 For [DD-081](../requirements/DD-081-release.md), use a separate production build and receipt with the full source including untracked renderer, art compiler and world changes. Compare the source fingerprint with the working checkout. Preserve both older builds. Check the [candidate evidence](../evidence/candidate-0450.md) before considering any channel.
