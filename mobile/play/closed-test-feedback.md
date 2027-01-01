@@ -1,5 +1,15 @@
 # Velthrain Android closed test
 
+## 1 January 2027 · Android 0.45.0 submitted for closed testing
+
+[Submission record](../../vault/evidence/rollout-0450.md#android) · [Device route](../../vault/evidence/candidate-0450.md#device-route) · [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain)
+
+**English** · Stay in the same Alpha test. Reopen online and check **Game 0.45.0** and revision `tVsQAa3L` in Settings. The installed client can still say 0.42.0 while Google reviews the update. When offered, choose **Update** and check for **Client Android 0.45.0**. Keep the installation and its data. Open a saved mage, approach Veilfall and enter the cave. Compare the first visit and return. Report both version numbers, device model and any pause without account details.
+
+**Česky** · Zůstaňte v původním testu Alpha. Spusťte hru znovu s připojením k internetu a v nastavení ověřte verzi hry **0.45.0** a revizi `tVsQAa3L`. Během kontroly může mít aplikace stále verzi 0.42.0. Až Google Play nabídne **Aktualizovat**, ověřte po aktualizaci také verzi klienta **Android 0.45.0**. Aplikaci neodinstalovávejte a nemažte její data. Otevřete uloženou postavu a vstupte do jeskyně u Veilfallu. Porovnejte první návštěvu s návratem. Uveďte obě verze, model zařízení a případné prodlevy. Údaje o účtu vynechte.
+
+These are requested checks. No physical tester result has been recorded here for 4500.
+
 ## 29 December 2026 · Android 0.42.0 submitted for closed testing
 
 Google Play confirmed the submission of **4200 (0.42.0)** for review on the existing closed Alpha track. Only this release was submitted. At submission 3200 remained available during review. The previous release notes, tester lists, countries, independent Internal test and production were unchanged. See [the feedback-based release notes](README.md#android-0420-4200-closed-test-notes) and [verification record](../../vault/evidence/world-0420.md#android-4200).

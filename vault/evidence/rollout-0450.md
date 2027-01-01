@@ -25,4 +25,8 @@ The signed `Velthrain-4500-upload.aab` for `tech.inspaired.velthrain` passed str
 
 On 1 January 2027 at approximately 14:23 UTC Play Console accepted build 4500 for the existing [closed Alpha](../../mobile/play/README.md). The latest uploaded bundle before this was 4200. The submission contained exactly one change, the full release to that existing track. Tester lists, enrollment, the two countries, internal testing and production stayed unchanged. Only en-US release notes were configured.
 
-The console recognized API 26+ and target 36. It reported no lost phone or tablet models. The one warning concerned the missing deobfuscation file. The [build](../../mobile/android/build.sh) uses D8 without obfuscation. Publishing overview showed the change under review with automated checks in progress and managed publishing off. This records submission only. Verify distribution and a real upgrade separately. Existing launchers receive the hosted game independently.
+The console recognized API 26+ and target 36. It reported no lost phone or tablet models. The one warning concerned the missing deobfuscation file. The [build](../../mobile/android/build.sh) uses D8 without obfuscation. Publishing overview showed the change under review with automated checks in progress and managed publishing off.
+
+By 14:34 UTC the quick-check countdown had cleared. Publishing overview showed only the 4500 Alpha release under review and no action required. This records submission only. Verify distribution and a [real upgrade](../../mobile/play/closed-test-feedback.md) separately. Existing launchers receive the hosted game independently.
+
+The [Phase 14 measurements](https://github.com/mirdadusi/velthrain/blob/codex/phase-14/vault/evidence/phase-14.md) cover a separate development build. Keep the release revision above for the Alpha comparison.
