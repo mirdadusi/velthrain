@@ -96,6 +96,7 @@ The local 0.44 survey covers 433 files, including all JavaScript and CSS in thes
 | [terrain-cache.js](../../src/render/terrain-cache.js) | `terrainCache` `patch` `prefetch` `plan` `advance` `movePatch` `warm` |
 | [terrain-data.js](../../src/render/terrain-data.js) | `side` `count` `grid` `terrainIndices` `terrainDetail` `normals` `coord` `terrainData` `edge` |
 | [travel-jobs.js](../../src/render/travel-jobs.js) | `destinationWork` |
+| [packed-bounds.js](../../src/render/packed-bounds.js) | `stageBounds` |
 | [vertex-normals.js](../../src/render/vertex-normals.js) | `stageNormals` `accumulate` `normalize` |
 | [view.js](../../src/render/view.js) | `observeImages` `dropMesh` `destroy` `flashLine` `staffTint` `createView` `drawWorld` `distantMage` `mageOptions` `stageArrivalActor` `updateActor` `discardActor` `clearActors` `openingTime` `assemble` `render` |
 | [vista.js](../../src/render/vista.js) **GPU** | `panorama` `update` |
@@ -190,7 +191,7 @@ The local 0.44 survey covers 433 files, including all JavaScript and CSS in thes
 | [boroughs.js](../../src/render/world/boroughs.js) | `palettes` `iron` `oak` `brass` `slate` `signs` `roofline` `market` `roadArch` `wardArt` |
 | [breakable-art.js](../../src/render/world/breakable-art.js) | `iron` `brass` `dark` `oak` `scale` `ceramic` `clay` `vessel` `lifetime` `capacity` `breakableArt` `add` `batch` `hit` `tick` |
 | [cascade.js](../../src/render/world/cascade.js) **GPU** | `currentStrength` `surfaceCurrent` `ribbonMaterial` `ribbons` `ledgeBlend` `ledgeCover` `waterfallMaterials` `prepareWaterfall` `slabNormals` `stratum` `cliffs` `sprayMaterial` `cataracts` `disturb` `update` |
-| [cavern-batch.js](../../src/render/world/cavern-batch.js) | `batch` `reserve` `grow` `rows` `grid` `finish` `bounds` |
+| [cavern-batch.js](../../src/render/world/cavern-batch.js) | `batch` `reserve` `grow` `rows` `grid` `finish` |
 | [city.js](../../src/render/world/city.js) | `frontage` `tenement` `doorSeal` `steeple` `cathedral` `observatory` `planetarium` `streetLine` `buildWard` `cityZones` `workingPose` `streetLife` `abandon` `tailor` `retire` `update` |
 | [contact.js](../../src/render/world/contact.js) | `contactWeight` `boxContact` `contactFooting` |
 | [discoveries.js](../../src/render/world/discoveries.js) | `gilt` `oak` `lamp` `landmark` `waymarks` `update` |
@@ -202,7 +203,7 @@ The local 0.44 survey covers 433 files, including all JavaScript and CSS in thes
 | [grotto.js](../../src/render/world/grotto.js) **GPU** | `cutaway` `stoneMaterial` `chamber` `createGrotto` `skylights` `mushroom` `animate` `waters` `spores` `pillar` `growth` `update` |
 | [interiors.js](../../src/render/world/interiors.js) | `scarlet` `chandelier` `cathedral` `mechanism` `lunette` `observatory` `counter` `plinth` `armory` `taproom` `visions` `furnish` `furnishSteps` |
 | [marches.js](../../src/render/world/marches.js) **GPU** | `layerSize` `indexFor` `roadBed` `fieldMaterial` `climates` `neighbourhood` `terrain` `escarpment` `gateMonument` `pineCrown` `scatter` `approachWall` `marchArt` `attribute` `refresh` `update` |
-| [masonry.js](../../src/render/world/masonry.js) **GPU** | `triangle` `identity` `maxPlots` `stageMasonry` `privateResources` `stageBounds` `coverAt` `cutout` `shelterHalo` `masonryKit` `facade` `sightline` `material` `footprint` `finish` |
+| [masonry.js](../../src/render/world/masonry.js) **GPU** | `triangle` `identity` `maxPlots` `stageMasonry` `privateResources` `pack` `coverAt` `cutout` `shelterHalo` `masonryKit` `facade` `sightline` `material` `footprint` `finish` |
 | [necropolis.js](../../src/render/world/necropolis.js) | `iron` `gilt` `bone` `basalt` `palettes` `gallery` `coffin` `arch` `medallion` `royalTomb` `cryptArt` |
 | [palace.js](../../src/render/world/palace.js) | `gilt` `gold` `iron` `oak` `slate` `ash` `cathedralTheme` `vault` `rose` `medallion` `boundaries` `gallery` `chambers` `undercroft` `palace` `palaceSteps` |
 | [practice-art.js](../../src/render/world/practice-art.js) | `gold` `bronze` `slate` `practiceInlay` `band` |
@@ -211,7 +212,7 @@ The local 0.44 survey covers 433 files, including all JavaScript and CSS in thes
 | [squall.js](../../src/render/world/squall.js) **GPU** | `full` `balanced` `desktopLow` `light` `minimal` `weatherEffects` `precipitation` `forkedLightning` `leader` |
 | [tree-sightlines.js](../../src/render/world/tree-sightlines.js) **GPU** | `clearance` `treeVisibility` `rockVisibility` `transition` `instanceCover` `append` `finish` |
 | [village.js](../../src/render/world/village.js) | `turn` `oak` `dark` `gold` `iron` `ochre` `cream` `lantern` `barrel` `house` `stall` `buildVillage` |
-| [visibility.js](../../src/render/world/visibility.js) | `lightScenery` `instanceBatch` `detailRanges` `drums` `compactDrum` `sceneryFrustum` `buildingFrustum` `stageRuns` `trim` `stageVisibility` `begin` `append` `commit` `upload` |
+| [visibility.js](../../src/render/world/visibility.js) | `lightScenery` `instanceBatch` `detailRanges` `drums` `compactDrum` `sceneryFrustum` `buildingFrustum` `runBox` `stageRuns` `trim` `stageVisibility` `begin` `append` `commit` `upload` |
 | [wagon.js](../../src/render/world/wagon.js) | `createWagon` `bronze` `velvet` `driver` |
 | [water-sky.js](../../src/render/world/water-sky.js) **GPU** | `reflectSky` `waterGLSL` |
 | [waystones.js](../../src/render/world/waystones.js) | `waystones` `drum` |

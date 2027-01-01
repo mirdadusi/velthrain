@@ -180,3 +180,31 @@ test('rapid cuts and hidden frames leave the same GPU indices as a fresh visibil
     else draw([0, 1, 2, 3].slice(rows[0], rows.at(-1) + 1))
   }
 })
+
+test('static visibility keeps padded boxes for both index orders without per-index point expansion', t => {
+  const offset = new T.Vector3(-180, 7, 211)
+  const g = new T.BufferGeometry()
+  const points = new T.Float32BufferAttribute(
+    Array.from({ length: 243 }, (_, k) => Math.sin(k / 3) * k), 3)
+  const full = Array.from({ length: 81 }, (_, i) => i)
+  const low = Uint16Array.from(full.slice(3).reverse())
+  g.setAttribute('position', points)
+  g.setAttribute('plot', new T.Uint8BufferAttribute(new Uint8Array(81), 1))
+  g.setIndex(full)
+  const spy = t.mock.method(T.Box3.prototype, 'expandByPoint')
+  const select = finishNow(stageVisibility(g, offset, low))
+  const expanded = spy.mock.callCount()
+  spy.mock.restore()
+  assert.equal(expanded, 0)
+  for (const [source, compact] of [[full, false], [low, true]]) {
+    const actual = [], expected = []
+    select({ intersectsBox(box) { actual.push(box.clone()); return false } }, compact)
+    for (let start = 0; start < source.length; start += 72) {
+      const box = new T.Box3()
+      for (const i of source.slice(start, start + 72))
+        box.expandByPoint(new T.Vector3().fromBufferAttribute(points, i))
+      expected.push(box.translate(offset).expandByScalar(0.1))
+    }
+    assert.deepEqual(actual, expected)
+  }
+})

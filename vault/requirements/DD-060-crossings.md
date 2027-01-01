@@ -12,6 +12,8 @@ Map previews and the approaching camera may request the same scene. A crossing m
 
 ## Acceptance criteria
 
+Use the same [static bounds calculation](../design/travel-preparation.md#slices-ownership-and-memory) for prepared halls and caves. Preserve the original 4,096-vertex masonry limit per block, publish the complete sphere after both passes and compute it from the final authored positions. Visiting a crypt during construction must keep the original triangle, material and visibility order. Compact and detailed runs must keep their world offsets, padding and partial last run.
+
 For [cave geometry](../design/travel-preparation.md#preparing-the-graphics-driver), avoid growing and repacking predictable grids on a cold approach. If a recipe outgrows its reservation, keep all indices intact, including a change to 32-bit indices. Overestimates must leave no extra GPU data or changed bounds. Reuse repeating floor samples without changing any geometry, colors, UVs or collision.
 
 At a [cold cave approach](../design/travel-preparation.md#preparing-the-graphics-driver), start preparing the actual shader materials before the full floor exists. Reuse the same materials on completion or retry. Abandon pending preview submissions after a reversal or live entry. Never attach empty geometry to the scene or delay a real crossing.

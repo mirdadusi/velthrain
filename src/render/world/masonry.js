@@ -5,6 +5,7 @@ import artValues from '../visual-values.json' with { type: 'json' }
 import * as T from 'three'
 import { weathering } from '../patina.js'
 import { flameAt } from './fire.js'
+import { stageBounds } from '../packed-bounds.js'
 import { finishNow } from '../slices.js'
 import { compactDrum } from './visibility.js'
 import { actorVisibility } from '../actor-visibility.js'
@@ -60,27 +61,6 @@ function privateResources() {
       assets.length = 0
     },
   }
-}
-
-// Same two passes as Three's computeBoundingSphere for static Float32
-// positions. A single crypt batch can contain over 110,000 vertices.
-function* stageBounds(geometry, position) {
-  const box = new T.Box3(), point = new T.Vector3()
-  const stride = 4096 * 3
-  for (let start = 0; start < position.length; start += stride) {
-    yield
-    const end = Math.min(start + stride, position.length)
-    for (let i = start; i < end; i += 3) box.expandByPoint(point.fromArray(position, i))
-  }
-  const center = box.getCenter(new T.Vector3())
-  let radiusSq = 0
-  for (let start = 0; start < position.length; start += stride) {
-    yield
-    const end = Math.min(start + stride, position.length)
-    for (let i = start; i < end; i += 3)
-      radiusSq = Math.max(radiusSq, center.distanceToSquared(point.fromArray(position, i)))
-  }
-  geometry.boundingSphere = new T.Sphere(center, Math.sqrt(radiusSq))
 }
 
 const coverAt = `
@@ -380,11 +360,15 @@ export function masonryKit(surface, halo, compact) {
         const scale = maps[type][1]
         const transform = tiles && tiles[type]?.uv
         let origin = 0, cursor = 0, next = 1024
-        for (const { color, g, x, y, z, w, h, d, rot, code, points } of parts) {
+        for (const part of parts) {
           if (origin >= next) {
             next = origin + 1024
             yield
           }
+          pack(part)
+        }
+        // Keep the vertex and index loops outside the resumable plan.
+        function pack({ color, g, x, y, z, w, h, d, rot, code, points }) {
           // Each stained glass pane is consumed in one pass. Thousands of
           // triangles can share a scratch template, even across staged jobs.
           if (g === triangle) {
@@ -469,7 +453,7 @@ export function masonryKit(surface, halo, compact) {
         if (low) compact.set(geometry, low)
         // Compute bounds before the first camera sees the mesh.
         if (jobs) {
-          yield* stageBounds(geometry, position)
+          geometry.boundingSphere = yield* stageBounds(position, 4096)
           yield
         }
       }

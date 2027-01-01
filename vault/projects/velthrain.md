@@ -9,7 +9,7 @@ tags: [velthrain, sdd, bdd, tdd]
 
 **[Phase 14 · Cold entry and WebKit](../evidence/phase-14.md)** compares the development branch with the [hosted game](../evidence/rollout-0450.md). Follow [ground ownership](../requirements/DD-054-streaming.md), [startup](../requirements/DD-059-arrival.md) and [cave geometry](../requirements/DD-060-crossings.md).
 
-**[Hosted 0.45.0](../evidence/rollout-0450.md)** · Check web revision `tVsQAa3L` in Settings. Android 4500 is signed locally. The Play submission remains open.
+**[Hosted 0.45.0](../evidence/rollout-0450.md)** · Check web revision `tVsQAa3L` in Settings. Android 4500 was [submitted for closed Alpha review](../evidence/rollout-0450.md#android).
 
 **[0.45.0 local web candidate · Phase 13](../evidence/candidate-0450.md)** brings together [regional play](../evidence/world-0440.md), [visual authoring](../requirements/DD-097-visual-sync.md), [first entry](../requirements/DD-059-arrival.md) and [upgrade checks](../design/release-checks.md#local-045-rehearsal). Start with the [rapid entry comparison](../evidence/candidate-0450.md#earlier-cave-preparation), [offline Blender checks](../evidence/candidate-0450.md#workshop-readiness), the [device route](../evidence/candidate-0450.md#device-route) and the remaining release gates.
 

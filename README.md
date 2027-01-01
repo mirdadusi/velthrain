@@ -4,6 +4,10 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Phase 14 on the development branch
+
+The [startup and crossing comparison](vault/evidence/phase-14.md) is separate from the hosted release. When testing locally, record the revision from Settings. Check a fresh sign-in, a turn away from the cave, a rapid crossing and a return to the Crypt. Keep existing saves and device quality settings.
+
 ## First entry and cave approaches · 0.45.0
 
 The [hosted game](vault/evidence/rollout-0450.md) includes the regional encounters and lost waymarks below. On a fresh visit, try entering the world, approaching Veilfall and crossing into the cave while the scenery loads. Follow the [English and Czech checks](vault/evidence/candidate-0450.md#device-route) to compare a second visit. The public game and installed launchers have separate versions.

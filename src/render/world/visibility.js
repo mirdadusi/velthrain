@@ -1,4 +1,4 @@
-import { Box3, BufferAttribute, DynamicDrawUsage, Frustum, Matrix4, Object3D, Vector3 } from 'three'
+import { Box3, BufferAttribute, DynamicDrawUsage, Frustum, Matrix4, Object3D } from 'three'
 import { sceneryQuality, worldShadowSize } from '../frame-budget.js'
 
 export function lightScenery(settings) {
@@ -121,17 +121,35 @@ export function buildingFrustum(camera, settings) {
   }
 }
 
+// Read through the attribute so normalized and interleaved positions
+// keep Three's semantics. Only the completed box needs vector objects.
+function runBox(position, source, start, end) {
+  let left = Infinity, bottom = Infinity, back = Infinity
+  let right = -Infinity, top = -Infinity, front = -Infinity
+  for (let i = start; i < end; i++) {
+    const k = source[i]
+    const x = position.getX(k), y = position.getY(k), z = position.getZ(k)
+    left = Math.min(left, x)
+    right = Math.max(right, x)
+    bottom = Math.min(bottom, y)
+    top = Math.max(top, y)
+    back = Math.min(back, z)
+    front = Math.max(front, z)
+  }
+  const box = new Box3()
+  box.min.set(left, bottom, back)
+  box.max.set(right, top, front)
+  return box
+}
+
 // Keep each run on a triangle boundary. Static, unrotated root meshes
 // alone can use world-space boxes baked once during sliced preparation.
 function* stageRuns(position, offset, source, stride) {
-  const point = new Vector3()
   const runs = []
   for (let start = 0; start < source.length; start += stride) {
     if (runs.length && runs.length % 8 === 0) yield
     const end = Math.min(start + stride, source.length)
-    const box = new Box3()
-    for (let i = start; i < end; i++)
-      box.expandByPoint(point.fromBufferAttribute(position, source[i]))
+    const box = runBox(position, source, start, end)
     runs.push(box.translate(offset).expandByScalar(0.1))
   }
   return runs

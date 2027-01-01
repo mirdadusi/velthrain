@@ -99,3 +99,18 @@ test('Crossing mid-build preserves packed vertices, full-detail indices and the 
     assert.equal(indices / 3, triangles)
   }
 })
+
+test('static bounds yield on both passes and match Three for odd, flat and empty batches', async () => {
+  const { stageBounds } = await import('../src/render/packed-bounds.js')
+  for (const n of [0, 1, 4096, 4097, 8193]) {
+    const xyz = new Float32Array(3 * n)
+    for (let i = 0; i < n; i++) xyz.set([Math.sin(i), -3, i / 7], i * 3)
+    const native = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(xyz, 3))
+    native.computeBoundingSphere()
+    const work = stageBounds(xyz, 4096)
+    for (let i = 0; i < 2 * Math.ceil(n / 4096); i++) assert.equal(work.next().done, false)
+    const result = work.next()
+    assert.equal(result.done, true)
+    assert.deepEqual(result.value, native.boundingSphere)
+  }
+})

@@ -11,7 +11,7 @@ status: active
 
 Generated with `npm run guide:write`. Run `npm run guide:check` after moving a file or changing an export.
 
-1024 source, configuration and test files. The 516 files in src contain 110723 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
+1025 source, configuration and test files. The 517 files in src contain 110730 lines. Local imports include re-exports, literal dynamic imports, worker entry URLs and relative stylesheet references. Counts exclude third-party packages. A dash in the checks column means no test imports the file directly. Browser tests also exercise modules through the game.
 
 ## Where to start
 
@@ -680,6 +680,7 @@ Follow view.js into the camera, lighting, scene construction and frame updates.
 | [lens-clearance.js](../../src/render/lens-clearance.js) | 99 | 11 / 1 | `lensClearance` | [avara-terrain.test.js](../../tests/avara-terrain.test.js) +5 |
 | [lightshafts.js](../../src/render/lightshafts.js) | 121 | 1 / 1 | `lightshafts` | [heavens-light.test.js](../../tests/heavens-light.test.js) |
 | [loading.js](../../src/render/loading.js) | 261 | 1 / 4 | `stageFirstActor`, `yieldTurn`, `entryFrame`, `watchAssets`, `textureJobs`, `stagePrograms`, `primeBindings`, `previewPrograms`, `previewChamber`, `finishUploads` | [crossing-steps.js](../../tests/crossing-steps.js) +4 |
+| [packed-bounds.js](../../src/render/packed-bounds.js) | 39 | 0 / 2 | `stageBounds` | [masonry-slices.test.js](../../tests/masonry-slices.test.js) |
 | [palette.js](../../src/render/palette.js) | 20 | 0 / 8 | `hueColors`, `spellColors`, `gearColors`, `castLight` | [shore-light.test.js](../../tests/shore-light.test.js) |
 | [patina.js](../../src/render/patina.js) | 118 | 0 / 27 | `patina`, `weathering` | [lighting-work.test.js](../../tests/lighting-work.test.js) |
 | [portrait-uploads.js](../../src/render/portrait-uploads.js) | 39 | 2 / 1 | `uploadPortrait` | [school-portrait.test.js](../../tests/school-portrait.test.js) |
@@ -807,7 +808,7 @@ Meshes and effects for places. Compare with the walkable footprints in world.
 | [boroughs.js](../../src/render/world/boroughs.js) | 178 | 5 / 3 | `palettes`, `roofline`, `market`, `wardArt` | — |
 | [breakable-art.js](../../src/render/world/breakable-art.js) | 264 | 2 / 1 | `breakableArt` | [frame-steps.js](../../tests/frame-steps.js) +2 |
 | [cascade.js](../../src/render/world/cascade.js) | 939 | 8 / 1 | `surfaceCurrent`, `cataracts` | [cascade.test.js](../../tests/cascade.test.js) +4 |
-| [cavern-batch.js](../../src/render/world/cavern-batch.js) | 113 | 2 / 1 | `batch` | [travel-preparation.test.js](../../tests/travel-preparation.test.js) |
+| [cavern-batch.js](../../src/render/world/cavern-batch.js) | 79 | 3 / 1 | `batch` | [travel-preparation.test.js](../../tests/travel-preparation.test.js) |
 | [city.js](../../src/render/world/city.js) | 755 | 13 / 5 | `frontage`, `doorSeal`, `lancet`, `cityZones`, `walks`, `streetLife` | [cities.test.js](../../tests/cities.test.js) +1 |
 | [contact.js](../../src/render/world/contact.js) | 26 | 0 / 5 | `contactWeight`, `boxContact`, `contactFooting` | — |
 | [discoveries.js](../../src/render/world/discoveries.js) | 114 | 3 / 1 | `waymarks` | — |
@@ -820,7 +821,7 @@ Meshes and effects for places. Compare with the walkable footprints in world.
 | [ground-art.js](../../src/render/world/ground-art.js) | 30 | 1 / 3 | `grounds`, `applyGround`, `groundMask` | [visual-steps.js](../../tests/visual-steps.js) +1 |
 | [interiors.js](../../src/render/world/interiors.js) | 781 | 10 / 2 | `furnish`, `furnishSteps` | [houses.test.js](../../tests/houses.test.js) +2 |
 | [marches.js](../../src/render/world/marches.js) | 750 | 12 / 1 | `marchArt` | [discoveries.test.js](../../tests/discoveries.test.js) +4 |
-| [masonry.js](../../src/render/world/masonry.js) | 565 | 10 / 4 | `stageMasonry`, `masonryKit` | [actor-visibility.test.js](../../tests/actor-visibility.test.js) +20 |
+| [masonry.js](../../src/render/world/masonry.js) | 549 | 11 / 4 | `stageMasonry`, `masonryKit` | [actor-visibility.test.js](../../tests/actor-visibility.test.js) +20 |
 | [necropolis.js](../../src/render/world/necropolis.js) | 196 | 3 / 2 | `cryptArt` | [necropolis.test.js](../../tests/necropolis.test.js) |
 | [palace.js](../../src/render/world/palace.js) | 460 | 3 / 2 | `cathedralTheme`, `palace`, `palaceSteps` | — |
 | [practice-art.js](../../src/render/world/practice-art.js) | 46 | 0 / 1 | `practiceInlay` | — |
@@ -830,7 +831,7 @@ Meshes and effects for places. Compare with the walkable footprints in world.
 | [squall.js](../../src/render/world/squall.js) | 165 | 3 / 2 | `weatherEffects`, `precipitation`, `forkedLightning` | [weather-quality.test.js](../../tests/weather-quality.test.js) |
 | [tree-sightlines.js](../../src/render/world/tree-sightlines.js) | 150 | 2 / 2 | `treeVisibility`, `rockVisibility`, `instanceCover` | [contact-steps.js](../../tests/contact-steps.js) +1 |
 | [village.js](../../src/render/world/village.js) | 235 | 3 / 8 | `lantern`, `barrel`, `buildVillage` | — |
-| [visibility.js](../../src/render/world/visibility.js) | 263 | 1 / 4 | `lightScenery`, `instanceBatch`, `detailRanges`, `compactDrum`, `sceneryFrustum`, `buildingFrustum`, `stageVisibility` | [frame-steps.js](../../tests/frame-steps.js) +3 |
+| [visibility.js](../../src/render/world/visibility.js) | 281 | 1 / 4 | `lightScenery`, `instanceBatch`, `detailRanges`, `compactDrum`, `sceneryFrustum`, `buildingFrustum`, `stageVisibility` | [frame-steps.js](../../tests/frame-steps.js) +3 |
 | [wagon.js](../../src/render/world/wagon.js) | 759 | 2 / 2 | `createWagon` | [wardrobe.test.js](../../tests/wardrobe.test.js) |
 | [water-sky.js](../../src/render/world/water-sky.js) | 47 | 1 / 6 | `reflectSky` | — |
 | [waystones.js](../../src/render/world/waystones.js) | 96 | 5 / 2 | `waystones` | [world-cover.test.js](../../tests/world-cover.test.js) |
@@ -1134,7 +1135,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [market-life.test.js](../../tests/market-life.test.js) | 114 | 8 / 0 | [streets.js](../../src/world/streets.js), [market-life.js](../../src/world/market-life.js), [expansion.js](../../src/client/expansion.js) | — |
 | [market.test.js](../../tests/market.test.js) | 364 | 7 / 0 | [market.js](../../src/server/market.js), [citizens.js](../../src/server/citizens.js), [rooms.js](../../src/rooms.js) | — |
 | [masonry-lifetime.test.js](../../tests/masonry-lifetime.test.js) | 220 | 4 / 0 | [architecture.js](../../src/render/world/architecture.js), [slices.js](../../src/render/slices.js), [places.js](../../src/world/places.js) | — |
-| [masonry-slices.test.js](../../tests/masonry-slices.test.js) | 101 | 5 / 0 | [architecture.js](../../src/render/world/architecture.js), [slices.js](../../src/render/slices.js), [places.js](../../src/world/places.js) | — |
+| [masonry-slices.test.js](../../tests/masonry-slices.test.js) | 116 | 6 / 0 | [architecture.js](../../src/render/world/architecture.js), [slices.js](../../src/render/slices.js), [places.js](../../src/world/places.js) | — |
 | [menu-budget.test.js](../../tests/menu-budget.test.js) | 28 | 1 / 0 | [frame-budget.js](../../src/render/frame-budget.js) | — |
 | [milestone-steps.js](../../tests/milestone-steps.js) | 200 | 10 / 0 | `milestoneSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [mireth-browser.mjs](../../tests/mireth-browser.mjs) | 136 | 4 / 0 | [sim.js](../../src/core/sim.js), [avara-plan.js](../../src/expeditions/avara/avara-plan.js), [mireth-plan.js](../../src/expeditions/mireth/mireth-plan.js) | — |
@@ -1275,7 +1276,7 @@ Node checks, executable specification steps, socket clients, load tools and brow
 | [sanctuary.test.js](../../tests/sanctuary.test.js) | 95 | 2 / 0 | [sim.js](../../src/core/sim.js), [arena.js](../../src/world/arena.js) | — |
 | [scale-steps.js](../../tests/scale-steps.js) | 92 | 4 / 0 | `scaleSteps` | [behaviour.test.js](../../tests/behaviour.test.js) |
 | [scenery-replay.mjs](../../tests/scenery-replay.mjs) | 82 | 2 / 0 | [architecture.js](../../src/render/world/architecture.js), [land.js](../../src/world/land.js) | — |
-| [scenery-visibility.test.js](../../tests/scenery-visibility.test.js) | 182 | 2 / 0 | [slices.js](../../src/render/slices.js), [visibility.js](../../src/render/world/visibility.js) | — |
+| [scenery-visibility.test.js](../../tests/scenery-visibility.test.js) | 210 | 2 / 0 | [slices.js](../../src/render/slices.js), [visibility.js](../../src/render/world/visibility.js) | — |
 | [scenery.test.js](../../tests/scenery.test.js) | 158 | 3 / 0 | [wilds.js](../../src/render/world/wilds.js), [visibility.js](../../src/render/world/visibility.js), [slices.js](../../src/render/slices.js) | — |
 | [school-portrait.test.js](../../tests/school-portrait.test.js) | 75 | 2 / 0 | [conversation.js](../../src/render/conversation.js), [portrait-uploads.js](../../src/render/portrait-uploads.js) | — |
 | [schools.test.js](../../tests/schools.test.js) | 97 | 3 / 0 | [sim.js](../../src/core/sim.js), [disciplines.js](../../src/core/disciplines.js), [grimoire.js](../../src/client/grimoire.js) | — |
