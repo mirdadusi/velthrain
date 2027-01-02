@@ -130,6 +130,33 @@ test('a released stick stays idle after a prolonged save and a new connection st
   assert.equal(fresh.packet(east, 2000).seq, 1)
 })
 
+test('rapid steering beyond the history bound holds the pose until a fresh state', () => {
+  const session = onlineInput()
+  session.snapshot(scene(), 'me', 0, [], 0)
+  const east = session.packet({ x: 1, z: 0, cast: -1 }, 0)
+  session.snapshot(scene(.1, .58), 'me', east.seq, [], 100)
+  let endpoint
+  for (let i = 1; i <= 90; i++) {
+    const now = 100 + i * 33
+    const input = { x: .6, z: i % 2 ? .8 : -.8, cast: -1 }
+    assert.equal(session.packet(input, now).seq, i + 1)
+    if (i === 40) endpoint = { ...session.position(now) }
+    if (i > 40) assert.deepEqual(session.position(now), endpoint)
+  }
+  assert.equal(session.held, true)
+  session.position(3400)
+  assert.equal(session.held, false)
+  const stop = session.packet({ x: 0, z: 0, cast: -1 }, 3410)
+  assert.deepEqual(session.position(3410), endpoint)
+  assert.equal(session.held, false)
+  // An ordinary queued state must unfreeze projection without a transfer
+  // or a clock discontinuity clearing the predictor on our behalf.
+  session.snapshot(scene(.2, 1.16), 'me', stop.seq, [], 3500)
+  assert.equal(session.position(3600).x, 1.16)
+  assert.equal(session.packet({ x: 1, z: 0, cast: -1 }, 3610).seq, stop.seq + 1)
+  assert.ok(session.position(3650).x > 1.16)
+})
+
 // One walker, filtered 30 Hz inputs, 20 Hz host, 10 or 20 Hz snapshots. Delay
 // a packet, then deliver the following packets in order.
 function delayedWalk(gap, stick, origin = { x: 0, z: 0 }, delayed = 4, interval = 100, spacing = 25) {

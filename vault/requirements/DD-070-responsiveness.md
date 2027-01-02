@@ -28,9 +28,16 @@ On the longest paired update gap, include the [browser event age](../design/deli
 
 During a 1,168 ms interruption, spread the remaining travel of a confirmed walk across visible frames as long as fresh input continues. Stay within 300 ms of travel. If the input timer stalls while frames continue, sample current controls without replaying missed polls or resending actions. An inactive page, blocked thread or explicit save pause cannot generate fresh movement.
 
+Rapid changes of stick direction and release must not move the displayed mage at the instant a new command is sampled during an interruption. Keep [input history bounded](../design/walk-continuity.md#rapid-steering). If the history fills, hold the pose until a fresh state arrives. Keep forwarding commands and respect release and expiry.
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A quick series of turns ends before the next state
+  Given the same eastward walk on the client and the host
+  When the stick alternates diagonals every 33 milliseconds and releases during a 1168 millisecond gap
+  Then each turn preserves the current position and the released mage stays put
+
 Scenario: A renewed walk continues through a long interruption
   Given the same eastward walk on the client and the host
   When the client keeps renewing east for 1168 milliseconds without a state

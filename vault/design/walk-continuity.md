@@ -26,6 +26,10 @@ The client uses local monotonic milliseconds for receipt and input times. It cal
 
 This trades some apparent speed during jitter for a shorter stationary interval. It does not conceal a prolonged outage. The client never commits a predicted position. Spell confirmations, interactions and world state continue to use server data.
 
+## Rapid steering
+
+The [input filter](../../src/net/control-channel.js) can send every sharp turn at 30 Hz. A full 1,200 ms interval needs 36 samples at that rate, plus any unacknowledged commands at receipt. Evicting a turn before the next state can incorrectly replay the preceding direction over its time slot. Keep up to 64 samples on the local connection. At overflow preserve the last projection until the next authoritative state while retaining the newest commands for reconciliation. A release must clear the hold indicator. Keep the existing travel budget, command expiry, sequence numbers and collision tests.
+
 ## Catch-up after a gap
 
 The existing [short correction](sustained-play.md#walking-through-delayed-updates) handles offsets below one metre. A queue of small forward steps can exceed that threshold in a single frame. When two consecutive confirmed straight steps arrive less than 40 ms apart, allow the displayed mage to trail the projection. Require the current input and trailing offset to remain aligned. Normally keep at most 300 ms of local terrain speed, up to 1.74 m on dry ground, and settle the offset over 200 ms. The [confirmed burst exception](#confirmed-burst-recovery) requires a delayed, actively renewed walk. Each subsequent aligned state may carry the remaining correction. A larger backlog can still produce an immediate forward adjustment.

@@ -7,6 +7,8 @@ import { walkable } from '../world/land.js'
 // Public updates round both coordinates to millimetres. Allow two
 // millimetres for the combined rounding of the two ends of a step.
 const precision = .002
+// A 1.2 s gap can contain 36 sharp turns at 30 Hz, plus outstanding input.
+const historyLimit = 64
 function straightSpeed(previous, current, input) {
   if (!previous || !input) return 0
   const dt = current.stamp - previous.stamp
@@ -56,13 +58,13 @@ function blendPosition(pose, correction, elapsed) {
 // the unacknowledged stick history. Times on this side are monotonic ms.
 export function motionPrediction() {
   let seq = 0, ack = 0, lead = 0, confirmed, base, correction, disabled = false
-  let held = false, delayed = false, recoverUntil = 0
+  let held = false, delayed = false, recoverUntil = 0, saturated = false
   const queue = []
   const pose = {}
   function clear() {
     queue.length = 0
     base = correction = confirmed = undefined
-    held = delayed = false
+    held = delayed = saturated = false
     recoverUntil = 0
     lead = 0
   }
@@ -77,8 +79,16 @@ export function motionPrediction() {
           recoverUntil = 0
         }
       }
+      if (queue.length === historyLimit) {
+        // Evicting a turn would rewrite the path from the same base. Keep
+        // the bounded pose, but retain recent commands for the next ack.
+        if (!saturated && base) {
+          position(now)
+          saturated = true
+        }
+        queue.shift()
+      }
       queue.push({seq:id, x:input.x || 0, z:input.z || 0, at:now})
-      if (queue.length > 32) queue.shift()
     }
     return id
   }
@@ -89,6 +99,10 @@ export function motionPrediction() {
     // back to the last received coordinates here would visibly rewind.
     const {x,z,yaw,stamp,received} = base
     const last = queue.at(-1) ?? confirmed
+    if (saturated) {
+      held = now - last.at <= 300 && !!(last.x || last.z) && (pose.x !== x || pose.z !== z)
+      return pose
+    }
     const age = Math.max(0, now - received)
     const first = Math.min(received - lead, queue[0]?.at ?? Infinity)
     const ease = base.speed > 0 && received - first <= 120
@@ -158,6 +172,7 @@ export function motionPrediction() {
       clear()
     }
     const prior = position(now), oldX = prior?.x, oldZ = prior?.z
+    saturated = false
     if (Number.isSafeInteger(applied) && applied > ack && applied <= seq) {
       disabled = false
       ack = applied

@@ -7,6 +7,8 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**[Phase 18 · Steering during a delayed update](../evidence/phase-18.md)** · Local follow-up to 0.45.1 covering [rapid turns](../design/walk-continuity.md#rapid-steering) and [stick release](../design/delivery-timing.md#isolating-a-pause).
+
 **[Alpha feedback patch 0.45.1](../evidence/rollout-0451.md)** · [Release checks](../requirements/DD-081-release.md) · [Android feedback route](../../mobile/play/closed-test-feedback.md)
 
 **[Phase 17 · Choosing a mage and walking through delays](../evidence/phase-17.md)** covers [separate journeys](../requirements/DD-056-characters.md), [cloak motion](../requirements/DD-049-motion.md), [movement](../requirements/DD-070-responsiveness.md) and [transport checks](../design/delivery-timing.md#isolating-a-pause).

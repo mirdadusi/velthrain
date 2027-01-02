@@ -6,6 +6,25 @@ import { frameReport } from '../src/client/frame-report.js'
 import { acceptInput, inputForStep } from '../src/server/realm-input.js'
 
 export const responseSteps = {
+  'the stick alternates diagonals every 33 milliseconds and releases during a 1168 millisecond gap'(c) {
+    c.shift = 0
+    for (let i = 1; i <= 35; i++) {
+      const t = 300 + 33 * i
+      const { x, z } = c.walk.position(t)
+      c.walk.sent(i === 35 ? { x: 0, z: 0 } : { x: .6, z: i % 2 ? .8 : -.8 }, t)
+      const after = c.walk.position(t)
+      c.shift = Math.max(c.shift, Math.hypot(after.x - x, after.z - z))
+      if (i === 32) c.turnX = x
+      if (i === 35) c.released = { x, z }
+    }
+  },
+  'each turn preserves the current position and the released mage stays put'(c) {
+    assert.ok(c.shift < 1e-8, 'Instantaneous displacement in metres: ' + c.shift)
+    assert.ok(c.released.x > c.turnX)
+    const { x, z } = c.walk.position(1468)
+    assert.deepEqual({ x, z }, c.released)
+    assert.equal(c.walk.held, false)
+  },
   'the client keeps renewing east for 1168 milliseconds without a state'(c) {
     c.tail = []
     for (let t = 301; t <= 1468; t++) {

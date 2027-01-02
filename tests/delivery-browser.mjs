@@ -16,8 +16,9 @@ import { attachRooms } from '../src/rooms.js'
 import { staticSite } from '../src/server/static-site.js'
 import { validReport } from '../src/net/diagnostics.js'
 
-// DELIVERY_PHONE=1 keeps the same harness on a portrait phone layout.
-const viewport = process.env.DELIVERY_PHONE === '1' ? { width: 390, height: 844 } : { width: 1376, height: 900 }
+// DELIVERY_STICK=1 releases the on-screen stick during a timer and downlink interruption.
+const stickTrial = process.env.DELIVERY_STICK === '1'
+const viewport = stickTrial || process.env.DELIVERY_PHONE === '1' ? { width: 390, height: 844 } : { width: 1376, height: 900 }
 const sequence = [95, 160, 80, 370, 1104, 1300]
 const safari = process.env.WEBKIT_BIN
 
@@ -112,6 +113,7 @@ function inject({ quality, delays, timer }) {
       const m = JSON.parse(data)
       if (m.type === 'input' && m.seq) {
         if (m.x || m.z) {
+          if (probe.lift != null) probe.staleMove = true
           firstMove ??= m.seq
           if (timer) {
             const now = performance.now()
@@ -120,7 +122,10 @@ function inject({ quality, delays, timer }) {
             if (probe.defer) probe.renewals = (probe.renewals ?? 0) + 1
           }
           if (batch) batch.renewals++
-        } else if (firstMove) probe.stop = m.seq
+        } else if (firstMove) {
+          if (probe.lift != null) probe.stopMs ??= Math.round(performance.now() - probe.lift)
+          probe.stop = m.seq
+        }
       }
       return super.send(data)
     }
@@ -184,8 +189,29 @@ function inject({ quality, delays, timer }) {
   }
 }
 
+async function holdStick(page) {
+  const stick = page.locator('#walk')
+  await stick.waitFor({ state: 'visible' })
+  const box = await stick.boundingBox()
+  const x = box.x + box.width * .84, y = box.y + box.height * .5
+  await stick.evaluate(el => el.addEventListener('pointerup', event => {
+    window.probe.pointer = event.pointerType
+    window.probe.lift = performance.now()
+  }, { once: true }))
+  if (safari) {
+    // Playwright WebKit supports taps but no sustained touch injection.
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    return () => page.mouse.up()
+  }
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, x, y }] })
+  return () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+}
+
 async function trial(browser, quality, phase = 'sequence') {
   const hold = 1168
+  const throttled = phase === 'timer' || phase === 'stick'
   const delays = phase === 'sequence' ? sequence : phase === 'handler' ? [hold] : []
   const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-delivery-'))
   const assets = staticSite(resolve('dist'))
@@ -204,7 +230,7 @@ async function trial(browser, quality, phase = 'sequence') {
     page = await browser.newPage({ viewport, locale: 'en-US', hasTouch: true, isMobile: true })
     page.on('pageerror', e => errors.push(e.message))
     page.on('request', r => { if (r.method() === 'POST') errors.push('Unexpected upload') })
-    await page.addInitScript(inject, { quality, delays, timer: phase === 'timer' })
+    await page.addInitScript(inject, { quality, delays, timer: throttled })
     await page.goto(origin)
     await page.waitForSelector('.census.ready')
     const password = randomUUID()
@@ -216,12 +242,19 @@ async function trial(browser, quality, phase = 'sequence') {
     await page.waitForSelector('.scenic #heroName:has-text("Willow")')
     await page.waitForSelector('#loading', { state: 'hidden' })
     await page.waitForTimeout(1500)
-    await page.keyboard.down('d')
+    const lift = phase === 'stick' ? await holdStick(page) : undefined
+    if (!lift) await page.keyboard.down('d')
     if (phase !== 'sequence') {
       await page.waitForFunction(() => window.probe.moving >= 3)
-      if (phase === 'timer') await page.evaluate(() => { window.probe.defer = true })
-      proxy?.start(phase)
-      if (phase === 'busy') {
+      if (throttled) await page.evaluate(() => { window.probe.defer = true })
+      proxy?.start(lift ? 'transport' : phase)
+      if (lift) {
+        const start = performance.now()
+        await wait(700)
+        await lift()
+        await wait(Math.max(0, hold - (performance.now() - start)))
+        assert.ok(await page.evaluate(() => window.probe.stop), 'No stop sent before the downlink reopened')
+      } else if (phase === 'busy') {
         // Block only this disposable page. The loopback server and relay
         // continue to run on the Node event loop.
         await page.evaluate(ms => {
@@ -230,11 +263,11 @@ async function trial(browser, quality, phase = 'sequence') {
         }, hold)
       } else await wait(hold)
       proxy?.release()
-      if (phase === 'timer') await page.evaluate(() => { window.probe.defer = false })
+      if (throttled) await page.evaluate(() => { window.probe.defer = false })
       await page.waitForTimeout(500)
     }
     await page.waitForFunction(count => window.probe.batches.length === count, delays.length)
-    await page.keyboard.up('d')
+    if (!lift) await page.keyboard.up('d')
     await page.waitForFunction(() => window.probe.rest?.updates >= 5)
     const probe = await page.evaluate(() => window.probe)
     await page.click('[data-do=pause]')
@@ -246,6 +279,7 @@ async function trial(browser, quality, phase = 'sequence') {
     const fps = timeline.reduce((n, r) => n + r.frames, 0) * 1000 / ms
     console.log(JSON.stringify({ engine: safari ? 'WebKit' : 'Chrome', game, revision,
       phase, viewport, quality, relay: proxy?.stats, maxEntry: probe.maxEntry, maxStamp: probe.maxStamp,
+      pointer: probe.pointer, stopMs: probe.stopMs,
       maxStationary: probe.maxStationary, renewals: probe.renewals, renewalMax: probe.renewalMax, skipped: probe.skipped, batches: probe.batches, fps: +fps.toFixed(1),
       longest: session.longest, stalls: session.stalls, timing }))
     assert.ok(validReport(report))
@@ -267,7 +301,12 @@ async function trial(browser, quality, phase = 'sequence') {
       assert.ok(probe.maxEntry < 250 && probe.maxStationary >= 8,
         'Expected fresh host updates with a stationary mage after the lease expired')
     }
-    if (phase === 'transport') assert.ok(proxy.stats.bufferedBytes && proxy.stats.outMax >= 1000)
+    if (lift) {
+      assert.equal(probe.pointer, safari ? 'mouse' : 'touch')
+      assert.ok(probe.skipped > 5 && probe.renewals >= 2 && probe.renewalMax < 300)
+      assert.ok(probe.stopMs >= 0 && probe.stopMs < 300 && !probe.staleMove)
+    }
+    if (phase === 'transport' || lift) assert.ok(proxy.stats.bufferedBytes && proxy.stats.outMax >= 1000)
     if (phase === 'busy') assert.ok(session.longest >= 1000)
     if (['handler', 'transport', 'busy'].includes(phase)) {
       assert.ok(timing.delivery.peak.gapMs >= 1000)
@@ -290,7 +329,9 @@ async function trial(browser, quality, phase = 'sequence') {
 
 const browser = safari ? await webkit.launch({ executablePath: safari }) : await chromium.launch({ channel: 'chrome' })
 try {
-  if (process.env.DELIVERY_PHASES === '1') {
+  if (stickTrial) {
+    await trial(browser, 1, 'stick')
+  } else if (process.env.DELIVERY_PHASES === '1') {
     for (const phase of ['timer', 'direct', 'relay', 'uplink', 'transport', 'handler', 'busy']) await trial(browser, 1, phase)
   } else {
     const high = await trial(browser, 1.25)
