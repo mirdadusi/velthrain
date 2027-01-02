@@ -1,6 +1,6 @@
 # Velthrain · Google Play preparation
 
-[Android 0.45.1 (4501)](../../vault/evidence/rollout-0451.md) is the Alpha feedback patch. Play Console confirmed that 4500 was published on the existing closed Alpha track before this update.
+[Android 0.45.1 (4501)](../../vault/evidence/rollout-0451.md) was submitted for closed Alpha review on 2 January 2027. Keep code 4501 reserved. Play Console confirmed that 4500 was published on the existing closed Alpha track before this update.
 
 ## Update existing closed testers
 
