@@ -7,6 +7,8 @@ status: active
 
 # Phase 18 · Steering during a delayed update
 
+Released in [0.45.2](rollout-0452.md). Versions below refer to the development comparison.
+
 2 January 2027 · Local follow-up based on 7d0084a · [DD-070](../requirements/DD-070-responsiveness.md) · [Rapid steering](../design/walk-continuity.md#rapid-steering) · [Hosted 0.45.1](rollout-0451.md)
 
 The local browser build has entry `CKkmkm__`. The hosted entry remains `DAZn-Qkc`. This follow-up changes client prediction only. The game version is identical in both builds. Use the revision in Settings to tell them apart.

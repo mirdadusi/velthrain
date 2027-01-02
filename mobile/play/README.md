@@ -1,12 +1,12 @@
 # Velthrain · Google Play preparation
 
-[Android 0.45.1 (4501)](../../vault/evidence/rollout-0451.md) was submitted for closed Alpha review on 2 January 2027. Keep code 4501 reserved. Play Console confirmed that 4500 was published on the existing closed Alpha track before this update.
+[Android 0.45.2 (4502)](../../vault/evidence/rollout-0452.md) was submitted for closed Alpha review on 2 January 2027. Keep code 4502 reserved. Play Console confirmed that 4501 was available on the existing closed Alpha track before this update.
 
 ## Update existing closed testers
 
-The [hosted game](../../vault/evidence/rollout-0451.md) runs in existing launchers. Keep the same app, account, installation, saved data and closed Alpha enrollment.
+The [hosted game](../../vault/evidence/rollout-0452.md) runs in existing launchers. Keep the same app, account, installation, saved data and closed Alpha enrollment.
 
-1. Fully close Velthrain and reopen it online. In Settings check **Game 0.45.1** and web revision `DAZn-Qkc`. Build 3200 reports **Client Android 0.32.0**. Build 4200 reports **Client Android 0.42.0**. Build 4500 reports **Client Android 0.45.0**. After a successful 4501 update check for **Client Android 0.45.1**.
+1. Fully close Velthrain and reopen it online. In Settings check **Game 0.45.2** and web revision `JgOIAn7T`. Build 3200 reports **Client Android 0.32.0**. Build 4200 reports **Client Android 0.42.0**. Build 4500 reports **Client Android 0.45.0**. Build 4501 reports **Client Android 0.45.1**. After a successful 4502 update check for **Client Android 0.45.2**.
 2. Open a saved mage, check the touch layout, rotate the device, switch apps and return to the same session. Record the outcome and both versions in the [feedback log](closed-test-feedback.md). Leave out account details.
 3. For an older launcher, first check which release is available to the enrolled account. Open the [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) and choose **Update** if offered. If the device is enrolled in another track, check [Google's track and version rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) before changing any enrollment.
 

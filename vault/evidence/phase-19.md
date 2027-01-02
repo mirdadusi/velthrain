@@ -7,6 +7,8 @@ status: active
 
 # Phase 19 · Tablet frame time and image quality
 
+Released in [0.45.2](rollout-0452.md). Versions below refer to the development comparison.
+
 2 January 2027 · Local changes on top of [Phase 18](phase-18.md) at `18e1bf5` · [Display requirement](../requirements/DD-050-displays.md) · [Light requirement](../requirements/DD-051-lights.md) · [Design](../design/renderer-pacing.md#tablet-frame-budget) · [Device walkthrough](../guide/frame-time.md#measure-one-minute-on-a-tablet)
 
 The targets are 30 fps on the constrained tablet and at least 60 fps at Ultra on capable hardware. A short play sample can reveal a problem but cannot show sustained performance, thermal throttling or its cause. No physical Redmi or Android frame capture was available. All figures below are from local fixtures. The version remains 0.45.1. No release, service change or paid infrastructure was involved.
