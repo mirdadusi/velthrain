@@ -14,31 +14,26 @@ const tab = (id, name, on) =>
 const entry = (id, label, who) =>
   `<button type="button" class="framed" data-social="${id}" data-person="${who}">${label}</button>`
 
-export function gateway(last, login, saved, appearance, accepted, lineage) {
+export function gateway(last, login, soloName, appearance, accepted, lineage) {
   return `<aside class="gateArt" data-lineage-art="${lineage}" data-mage="${
     appearance === 'woman' ? 'woman' : 'man'
   }"><strong class="wordmark" role="img" aria-label="Velthrain">VELTHR<b>AI</b>N</strong><span>Safe Return to the Vale</span></aside>
   <div class="gateway">
     ${languageSelect()}
     <div class="census" role="status">${tr('entry.connectingToTheVale')}</div>
-    <p class="gateLore">${tr('entry.rideTheCliffRailwayFromYewbridge')}</p>
+    ${login ? '' : `<p class="gateLore">${tr('entry.rideTheCliffRailwayFromYewbridge')}</p>`}
     <div class="socialTabs">
       <button data-do="register" aria-pressed="${!login}">${tr('entry.createAccount')}</button>
       <button data-do="login" aria-pressed="${login}">${tr('entry.signIn')}</button>
     </div>
-    ${
-      login
-        ? !saved
-          ? mageChoice(appearance, tr('entry.soloMage'), lineage)
-          : ''
-        : mageChoice(appearance, tr('entry.newMage'), lineage)
-    }
+    ${login ? '' : mageChoice(appearance, tr('entry.newMage'), lineage)}
     ${accountForm(login, last, conduct(login && accepted))}
     <a class="onlinePortal" href="${publicGame}?realm=1" ${isLocal ? '' : 'hidden'}>${tr(
     'entry.playOnInspairedTech',
   )}</a>
+    ${login && !soloName ? mageChoice(appearance, tr('entry.soloMage'), lineage) : ''}
     <div class="otherModes"><button class="separate" data-do="enter">${
-      saved ? tr('entry.continueSolo') : tr('entry.playSolo')
+      soloName ? tr('entry.continueSolo') + ' · ' + esc(soloName) : tr('entry.playSolo')
     }</button>
       <button class="separate" data-do="coop">${tr('entry.privateParty')}</button>
       <button class="separate" data-do="help">${tr('entry.howToPlay')}</button></div>

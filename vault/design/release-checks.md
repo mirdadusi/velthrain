@@ -53,7 +53,7 @@ A check compares both digests, the version, entry and Node runtime. Repeat after
 
 ## Rehearse switching versions
 
-The [recovery drill](../../tests/recovery-drill.test.js) needs the pinned Git objects for 0.35.0, 0.36.0, 0.37.1, 0.37.2, 0.37.3, 0.37.4, 0.37.5, 0.38.0, 0.41.0 and 0.42.0. A shallow checkout can still run the normal current-version crash test. Treat unavailable baselines as missing coverage.
+The [recovery drill](../../tests/recovery-drill.test.js) needs the pinned Git objects for 0.35.0, 0.36.0, 0.37.1, 0.37.2, 0.37.3, 0.37.4, 0.37.5, 0.38.0, 0.41.0 0.42.0 and 0.45.0. A shallow checkout can still run the normal current-version crash test. Treat unavailable baselines as missing coverage.
 
 For the [browser rehearsal](../../tests/release-browser.mjs), use the exact trusted source recorded in the [0.42.0 rollout](../evidence/world-0420.md#hosted-update), the [0.37.3 rollout](../evidence/graphics-0373.md#hosted-update), the [0.37.2 rollout](../evidence/qualification-0372.md#hosted-update-for-closed-testers) or the [0.36.0 rollout](../evidence/reliability-0360.md#live-rollout). The script executes that checkout's game and host. Never supply an untrusted build. This example reuses the installed modules and removes only its private temporary tree.
 
@@ -111,3 +111,9 @@ npm run release:check
 [Packaging](../../tools/package.mjs) copies the named [Blender launcher](../../Blender%20Workshop.command), [workspace guidance](../../AGENTS.md) and two reviewed workflow files explicitly. The [Vaultbench checks](../../tests/vault.test.js) run in that staged tree before compression so links also work away from the original checkout. Workflow definitions stay inert during packaging. The [cost guard](../../tests/cost-policy.test.js) can inspect them after extraction.
 
 With a matching receipt, `node tools/package.mjs --web-only` packages the existing build. Recheck the extracted source and bundle against that same private receipt. Exclude stale native archives. The receipt covers the paths in [fingerprint](../../tools/release-check.mjs) and the compiled web tree. Check documentation and native sources separately.
+
+## Alpha patch 0.45.1
+
+Use the [published 0.45.0 build](../evidence/rollout-0450.md) at 4639b7b983de9e687d5e543d8057f3d37944e33c as the baseline for [DD-081](../requirements/DD-081-release.md). Confirm its generated entry matches the hosted revision. Run the upgrade drill and supply the trusted built checkout to the browser rehearsal in both engines. Check solo progression across a worker update and rollback, then sign in and switch online mages on disposable accounts. Freeze and verify the host and client together so the optional event age is accepted by the report reader.
+
+Check build 4501 with the existing upload key. Keep the closed Alpha lists, regions and other tracks unchanged. Compare the pending change list with the intended single release before sending. Verify the hosted entry and privacy page independently. See the [patch record](../evidence/rollout-0451.md).

@@ -4,7 +4,23 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
-## Phase 14 on the development branch
+## Alpha feedback fixes · 0.45.1
+
+[Release checks and availability](vault/evidence/rollout-0451.md) · [Android upgrade instructions](mobile/play/closed-test-feedback.md)
+
+**Continue solo** shows the name of the mage on this device. **The Ashen Vale → Sign in** resumes your last online character. Use **Your characters** to choose a different online mage. Even identical names can have separate progress. Keep your browser data to retain the solo journey.
+
+The cloak keeps a steady rhythm on long journeys. During a late online update a mage can slow to a short shuffle before stopping. Release the stick to stop. A blocked browser or a longer outage can still interrupt movement. See [Phase 17 checks](vault/evidence/phase-17.md).
+
+### Online movement diagnostics
+
+If the camera keeps turning while your mage pauses online, check **Settings → Game diagnostics**. Compare the longest update gap, host send interval and [browser event age](vault/guide/diagnostic-reports.md#browser-event-age). A brief catch-up can follow a delayed burst. See [movement recovery and its limits](vault/evidence/phase-16.md). Keep reports private.
+
+### Crowds and the Crypt
+
+For [mobile and crowded play](vault/evidence/phase-15.md), use the [one-minute check](vault/guide/frame-time.md#repeat-the-opening-on-a-touch-layout) while turning among other mages. Compare a first Crypt visit with a return. Record the revision and the longest pause. Keep the same graphics settings for both visits.
+
+### First entry and mobile rendering
 
 The [startup and crossing comparison](vault/evidence/phase-14.md) is separate from the hosted release. When testing locally, record the revision from Settings. Check a fresh sign-in, a turn away from the cave, a rapid crossing and a return to the Crypt. Keep existing saves and device quality settings.
 
@@ -39,7 +55,7 @@ The [WebKit update](vault/evidence/webkit-0440.md) prepares deer and debris befo
 
 ## Walk to a practice arena · 0.42.0
 
-[Play the hosted test](https://relax.inspaired.tech/velthrain/). Fully close and reopen the game online. Check **Game 0.45.0** and revision `tVsQAa3L` in Settings. Existing mobile launchers load the new game. Keep app data and browser storage to preserve solo saves.
+[Play the hosted test](https://relax.inspaired.tech/velthrain/). Fully close and reopen the game online. See the [release record](vault/evidence/rollout-0451.md) for the current version and revision. Existing mobile launchers load the new game. Keep app data and browser storage to preserve solo saves.
 
 In The Wold of Lanterns use **Map → Practice arena** or walk 60 m south from the western gate to Lantern Court. Every land has a [named practice circle](vault/design/practice-arenas.md). Meet another online mage within 15 m inside the gold line, press **F2** or tap **Menu → PvP** and issue a challenge. Practice restores your original stats. Walk out to resume open combat. The original Cinder Ring remains available from the Vale.
 

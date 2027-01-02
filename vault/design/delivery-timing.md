@@ -30,6 +30,14 @@ For example, consider `[50,2,0,3,0,0]` paired with a 1,104 ms gap at the client.
 
 The [client](../../src/client/delivery-report.js) compares matching intervals only during active play. A reconnect starts with a new welcome and a fresh baseline. The [optional report](../guide/diagnostic-reports.md#walking-and-world-updates) captures a bounded summary on request. The server never trusts a report to change simulation, send frequency, rewards, or admission.
 
+## Browser event age
+
+At handler entry compare the browser message timestamp with the local performance clock. For the peak paired gap only, report a rounded duration capped at 60,000 ms. Omit missing, zero, nonfinite or future timestamps. No timestamp enters the report. A high value can expose dispatch or handler delay after event creation. A fresh event may still follow a long wait in the browser, network or proxy before creation. This measurement is independent of host timing, decoding and the animation callback. Keep [DD-008](../requirements/DD-008-delivery.md) wire messages unchanged.
+
+## Isolating a pause
+
+Run the [browser fixture](../../tests/delivery-browser.mjs) with `DELIVERY_PHASES=1`. Add `DELIVERY_PHONE=1` for the 390 × 844 touch layout. This changes the viewport only. Check the control timer, direct route, unmodified relay, paused client-to-host reads, delayed host-to-client writes, deferred game handler and blocked page independently. A stalled uplink can stop the authoritative mage while host updates continue normally. A stalled downlink can leave the host walking while the screen eases to a stop. A deferred timer can miss renewals even with both directions healthy. [DD-008](../requirements/DD-008-delivery.md) preserves order on recovery. [DD-070](../requirements/DD-070-responsiveness.md) limits local replay. No diagnostic field in an earlier build can uniquely identify all seven conditions. See [Phase 17](../evidence/phase-17.md).
+
 ## Compatibility, cost and recovery
 
 Public stream 2 and invitation stream 3 use the field on state messages. Plain clients and welcomes retain their old layout. Previous clients ignore extra top-level metadata. The recipient can process a state even without timings. The gateway omits them if three times the packet's UTF-16 length plus 64 bytes might exceed 1 MiB. That allowance covers both the maximum header and a safe integer acknowledgement. The original UTF-8 envelope check still applies.

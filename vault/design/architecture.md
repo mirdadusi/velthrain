@@ -50,6 +50,12 @@ flowchart LR
 | Persistence | Save the room and roster atomically. Use a single writer per directory. Restart from the last successful checkpoint. | [Store](../../src/server/party-store.js), [accounts](../../src/server/citizens.js) |
 | Presentation | Merge immutable client snapshots. The rig reads pose parameters without deciding hits. Share static geometry while keeping animation state per actor. | [State reader](../../src/net/stream.js), [view](../../src/render/view.js), [actors](../../src/render/actors/actors.js) |
 
+## Journey identity
+
+[DD-056](../requirements/DD-056-characters.md) separates three entry paths. The [client](../../src/main.js) opens the local world for either solo button, using its local name preference. Solo entry makes no sign-in request. The [gateway](../../src/client/community.js) labels the online account route and keeps solo appearance choices below the login form. A remembered account name only pre-fills the username. Authentication is required to select the last online slot or open the [private roster](../../src/server/characters.js). An unavailable server cannot silently substitute a local character. Private party entry continues to use its own room identity.
+
+Keep the visible label and destination together on return from play or after a local rename. Escape the local name when building HTML. Never infer common ownership from matching display names. [Rehearse the switch](../guide/cinder-ring.md#choosing-a-journey) with disposable characters. [Phase 17](../evidence/phase-17.md) records verification and client rollback.
+
 ## Following a spell through the system
 
 1. The input adapter records a cast with the aim at the moment of the tap. A following neutral packet leaves that aim intact. The direction expires separately after 300 ms.

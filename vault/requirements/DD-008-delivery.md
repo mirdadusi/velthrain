@@ -20,6 +20,10 @@ A current public client can opt in to [short position updates](../design/ADR-003
 
 A [battle reader](../design/ADR-003-delivery.md#changing-battle-records) must receive changes to a continuing siege without repeating a fixed roster just because a timer ticks. Preserve all roster changes, danger warnings, opposing mages, shots and public clocks. The current reader must see the same state as the previous packed reader. Restore the complete record when continuity is lost. After a local room switch, expose only the correct paired encounter.
 
+The [paired measurement](../design/delivery-timing.md#browser-event-age) may include browser event age at handler entry without extending any WebSocket message or changing congestion control. Keep the ordered stream intact while handling a delayed burst.
+
+Keep ordered acknowledgements and honor release across the [separate uplink, downlink and scheduling trials](../design/delivery-timing.md#isolating-a-pause). Fresh downstream states can show a stationary mage when the last input expires. Never renew a command solely because the client continues receiving updates.
+
 ## Acceptance criteria
 
 ```gherkin

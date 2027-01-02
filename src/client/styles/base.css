@@ -237,6 +237,14 @@ nav button,
   white-space: nowrap;
   color: #e3daca;
 }
+nav button small {
+  display: block;
+  font: 500 0.72em/1.15 var(--body, sans-serif);
+  letter-spacing: 0.04em;
+  color: #c4d5dc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 nav button:not(.primary):hover {
   background: linear-gradient(90deg, transparent, #8fc8dd17, transparent);
 }

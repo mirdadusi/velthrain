@@ -45,6 +45,7 @@
   "diagnostic.session": "Od vstupu do hry · počet záseků {stalls} · nejdelší snímek {worst} ms · {width} × {height} px",
   "diagnostic.load": "Spuštění {startupMs} ms · příprava grafiky {rendererMs} ms",
   "diagnostic.gap": "Nejdelší prodleva mezi aktualizacemi světa {longestGapMs} ms · počet prodlev od 250 ms · {gaps}",
+  "diagnostic.eventAge": "Stáří události prohlížeče při nejdelší porovnané prodlevě · {eventAgeMs} ms",
   "diagnostic.renderGaps": "Prodlevy s vykreslováním trvajícím alespoň 250 ms · {renderGaps}",
   "diagnostic.phases": "Poslední zásek v ms · svět {worldMs} · postavy {actorsMs} · efekty {effectsMs} · transformace {transformsMs} · vykreslení {drawMs} (z toho stíny {shadowMs})",
   "diagnostic.delivery": "Porovnané intervaly {samples} · prodlevy od 250 ms {gaps} · z toho pozdní odeslání ze serveru {hostGaps} · shluky zpráv {burstGaps} · pozastavení chůze {heldGaps}",

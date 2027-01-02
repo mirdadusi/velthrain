@@ -9,6 +9,10 @@ status: active
 
 [DD-050](../requirements/DD-050-displays.md) requires the same visible masonry at the selected quality. A whole district can share a single stone mesh. One tower entering the picture used to submit the full high-detail wall, including the street behind the camera. A shadow cast into the picture from that street must still reach the ground.
 
+## Compact movement
+
+For [DD-050](../requirements/DD-050-displays.md), start each visible sequence at its first natural slot. When a turn inserts or removes leading sections, keep the previous middle row in place if it still appears and the new range fits. Contiguous windows use their natural offset. Track which source run currently occupies each output slot. An untouched full-detail slot already contains its original run. An alternate index order needs initialization before drawing. Coalesce pending writes until Three consumes them, including cuts made while hidden. Returning to full detail restores the span touched since the last full view. The original lighting and caster rules still apply.
+
 ## How to follow a frame
 
 1. [Architecture](../../src/render/world/architecture.js) selects the static, translated root meshes with a plot attribute and at least 3,072 indices. Moving doors, residents, orreries, lights and nested assemblies bypass this calculation. A separate [ruin fade](../../src/render/world/ruin-sightlines.js) needs its original full index offsets.

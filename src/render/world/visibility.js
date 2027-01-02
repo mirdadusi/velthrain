@@ -182,7 +182,9 @@ export function* stageVisibility(geometry, offset, compact, owner) {
   index.setUsage(DynamicDrawUsage)
   const order = new Uint32Array(runs.length)
   const slots = new Uint32Array(runs.length)
-  let full, packed = false, reducedLast = false, compactPass = false
+  // Zero means untouched. With the full index in place, an untouched
+  // slot is already correct for its own row. Compact rows differ.
+  let full, changedFrom = index.count, changedTo = 0, compactPass = false
   let lastView, lastRevision
   // Three calls both hooks around renderBufferDirect. Only the single
   // owner of an unmodified full-detail buffer may separate these passes.
@@ -199,6 +201,24 @@ export function* stageVisibility(geometry, offset, compact, owner) {
       if (!compactPass) geometry.setDrawRange(0, index.count)
     }
     owner.onAfterShadow = () => geometry.setDrawRange(start, count)
+  }
+  // A turn often inserts a row near the front. Keep the middle of
+  // the previous draw in place when that row is still visible.
+  let middle = -1, middleRow
+  function anchor(first, size) {
+    if (middle < 0) return first
+    const row = middleRow
+    let lo = 0, hi = size
+    while (lo < hi) {
+      const i = (lo + hi) >>> 1
+      if (order[i] < row) lo = i + 1
+      else hi = i
+    }
+    const start = middle - lo
+    return lo < size && order[lo] === row && start >= 0 && start + size <= runs.length ? start : first
+  }
+  function matches(slot, row) {
+    return slots[slot] === row + 1 || (!compact && !slots[slot] && slot === row)
   }
   function upload(start, end) {
     // When Three skips a hidden mesh it may still owe a prior transfer.
@@ -223,11 +243,14 @@ export function* stageVisibility(geometry, offset, compact, owner) {
     compactPass = reduced
     if (!reduced) {
       if (full) {
-        index.array.set(full)
-        upload(0, index.count)
+        index.array.set(full.subarray(changedFrom, changedTo), changedFrom)
+        upload(changedFrom, changedTo)
         full = null
+        changedFrom = index.count
+        changedTo = 0
+        slots.fill(0)
+        middle = -1
       }
-      packed = reducedLast = false
       return trim(geometry, detailed, stride, masonry ? view : null)
     }
     const length = source.length
@@ -239,43 +262,43 @@ export function* stageVisibility(geometry, offset, compact, owner) {
     }
     const first = frustum ? order[0] : 0
     const last = frustum ? order[size - 1] : runs.length - 1
-    if (!frustum || last - first + 1 === size) {
-      if (packed || (compact && !reducedLast)) {
-        full ??= index.array.slice()
-        index.array.set(compact ?? full)
-        upload(0, length)
-      }
-      packed = false
-      reducedLast = true
-      const start = first * stride
-      return geometry.setDrawRange(start, Math.min(length, (last + 1) * stride) - start)
-    }
-    // A compact room often contains several disjoint runs. Match each
-    // output slot to its source run and rewrite only moved slots.
-    full ??= index.array.slice()
-    const original = compact ?? full
+    const count = frustum ? size : runs.length
+    const contiguous = last - first + 1 === count
+    const base = contiguous ? first : anchor(first, count)
+    geometry.setDrawRange(base * stride, (count - 1) * stride + Math.min(stride, length - last * stride))
+    if (contiguous && !full && !compact) return
+
+    const mid = count >>> 1
+    middle = base + mid
+    middleRow = contiguous ? first + mid : order[mid]
+    // Only fill holes, including stale slots from an earlier camera cut.
     let dirty = length, end = 0
-    for (let slot = 0; slot < size; slot++) {
-      const row = order[slot]
-      if (packed && slots[slot] === row + 1) continue
+    for (let i = 0; i < count; i++) {
+      const row = contiguous ? first + i : order[i]
+      const slot = base + i
+      if (matches(slot, row)) continue
+      full ??= index.array.slice()
       slots[slot] = row + 1
       const out = slot * stride
-      // Copy each changed contiguous span with a single native transfer.
-      // A subarray shares the original bytes. Never clone the index here.
-      while (slot + 1 < size && order[slot + 1] === order[slot] + 1 &&
-          (!packed || slots[slot + 1] !== order[slot + 1] + 1)) {
-        slot++
-        slots[slot] = order[slot] + 1
+      let orderRow = row
+      while (i + 1 < count) {
+        const next = contiguous ? first + i + 1 : order[i + 1]
+        const target = base + i + 1
+        if (next !== orderRow + 1 || matches(target, next)) break
+        slots[target] = next + 1
+        orderRow = next
+        i++
       }
-      const start = row * stride
-      const stop = Math.min((order[slot] + 1) * stride, length)
+      const from = row * stride
+      const stop = Math.min((orderRow + 1) * stride, length)
       dirty = Math.min(dirty, out)
-      end = out + stop - start
-      index.array.set(original.subarray(start, stop), out)
+      end = out + stop - from
+      index.array.set((compact ?? full).subarray(from, stop), out)
     }
-    if (!packed) slots.fill(0, size)
-    packed = reducedLast = true
-    if (end) upload(dirty, end)
-    geometry.setDrawRange(0, (size - 1) * stride + Math.min(stride, length - last * stride))
+    if (end) {
+      changedFrom = Math.min(changedFrom, dirty)
+      changedTo = Math.max(changedTo, end)
+      upload(dirty, end)
+    }
   }
 }

@@ -24,7 +24,7 @@ import { configureShadows, ensureShadowTarget } from './shadow-target.js'
 import { entryFrame, primeBindings, yieldTurn, textureJobs, finishUploads, stagePrograms, previewPrograms,
   previewChamber, stageFirstActor, watchAssets } from './loading.js'
 import { prepareVisages, uploadVisages } from './actors/visages.js'
-import { present } from './presentation.js'
+import { present, walkingFrame } from './presentation.js'
 import { actorDestination, cameraGround } from './ground-sampling.js'
 import {
   shadowClock, worldShadowSize, lightingQuality, labelScale, lightBudget, lightingChanged,
@@ -1128,7 +1128,7 @@ export async function createView(canvas, labels, settings, report, spawnHint) {
       yaw: heading,
       alert: p.kind ? p.aggro : p.combat > 0,
       movingAngle,
-      moving: !p.gust && d > 0.008 && d <= 3,
+      moving: !p.gust && walkingFrame(d, dt, pos === localPose),
       velocity: p.gust ? 0 : (d * moveFraction) / Math.max(0.001, dt),
       spell,
       hue: p.hues?.[spell],

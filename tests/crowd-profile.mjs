@@ -43,7 +43,13 @@ async function exercise({ mobile, trace, minute, probe }) {
     mobile, quality, preset: quality, resolution: 100, adaptive: false, shadow: -1,
   })
   try { await view.prepare(hero, images) } finally { images.release() }
-  const tick = () => new Promise(resolve => requestAnimationFrame(() => resolve(performance.now())))
+  // Use actual callback entry for durations. Record the browser timestamp
+  // separately so a stale frame can be distinguished from a new one.
+  let stamp
+  const tick = () => new Promise(resolve => requestAnimationFrame(time => {
+    stamp = time
+    resolve(performance.now())
+  }))
   const report = rows => {
     const sorted = rows.slice().sort((a, b) => a - b)
     const at = p => +sorted[Math.ceil(p * rows.length) - 1].toFixed(2)
@@ -128,6 +134,7 @@ async function exercise({ mobile, trace, minute, probe }) {
         if (channel) channel.port2.postMessage(++ticket)
         else alarm = setTimeout(inspect, 8, ++ticket)
       }
+      const previousStamp = stamp
       const now = await tick()
       if (probe) {
         if (!channel) clearTimeout(alarm)
@@ -143,7 +150,8 @@ async function exercise({ mobile, trace, minute, probe }) {
       }
       if (trace && (!worst || gap > worst.gap)) {
         const { calls, triangles } = view.renderInfo
-        worst = { frame: i, gap, world: actors - previous, actors: effects - actors, effects: transforms - effects,
+        worst = { frame: i, gap, stampGap: stamp - previousStamp,
+          entryAge: now - stamp, previousAge: previous - previousStamp, world: actors - previous, actors: effects - actors, effects: transforms - effects,
           transforms: begin - transforms, draw: end - begin, afterDraw: now - end, calls, triangles, taskMs, status }
       }
       gaps.push(gap)
@@ -193,7 +201,11 @@ try {
   const minute = process.env.CROWD_MINUTE === '1'
   const probe = process.env.CROWD_FENCE === '0' ? undefined : process.env.CROWD_FENCE
   assert.ok(!probe || probe === '1' || probe === 'delayed', 'Use CROWD_FENCE=1 or CROWD_FENCE=delayed')
-  for (const [profile, { width, height, dpr, buffer }] of Object.entries(fixtures)) {
+  const openings = Number(process.env.CROWD_OPENINGS ?? 0)
+  assert.ok(Number.isInteger(openings) && openings >= 0 && openings <= 30 && !(minute && openings),
+    'Use CROWD_OPENINGS=1..30 separately from CROWD_MINUTE')
+  const routes = openings ? Array(openings).fill(['low', fixtures.low]) : Object.entries(fixtures)
+  for (const [profile, { width, height, dpr, buffer }] of routes) {
     const mobile = profile === 'low'
     if (minute && !mobile) continue
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr, isMobile: mobile, hasTouch: mobile })
@@ -203,7 +215,7 @@ try {
     await page.route('**/crowd.html', r => r.fulfill({ contentType: 'text/html',
       body: '<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;overflow:hidden}canvas{width:100vw;height:100vh}</style><link rel="icon" href="data:,"><canvas id="realm"></canvas><canvas id="labels" hidden></canvas>' }))
     await page.goto(server.resolvedUrls.local[0] + 'crowd.html')
-    const result = await page.evaluate(exercise, { mobile, minute, probe, trace: minute || probe || process.env.CROWD_TRACE === '1' })
+    const result = await page.evaluate(exercise, { mobile, minute, probe, trace: openings || minute || probe || process.env.CROWD_TRACE === '1' })
     assert.deepEqual(errors, [])
     assert.deepEqual(result.buffer, buffer)
     assert.equal(result.peers, 12)
@@ -211,6 +223,11 @@ try {
     console.log(JSON.stringify({ browser: browser.version(), profile, ...result },
       (_, v) => typeof v === 'number' ? +v.toFixed(2) : v))
     assert.equal(result.fitted, result.peers)
+    if (result.worst) {
+      const { gap, stampGap, entryAge, previousAge } = result.worst
+      assert.equal(+gap.toFixed(2), result.gaps.max)
+      assert.ok(Math.abs(gap - (stampGap + entryAge - previousAge)) < .001)
+    }
     if (probe) assert.equal(Object.values(result.probes.counts).reduce((a, b) => a + b), result.frames)
     if (minute) {
       assert.ok(result.duration >= 60000)

@@ -19,6 +19,8 @@ For pauses during repeated journeys, compare [the second and last visit to the s
 
 For a slow return to a character, compare [the first and later arrivals](safe-return.md#repeat-a-mobile-return) with the same equipment. Check [messages between draws](../design/sustained-play.md#messages-between-draws) separately during sustained travel. Neither the exit cache nor the test observers run on a simulation tick.
 
+For an online walk that stops during smooth frames, separate [control polling](../design/walk-continuity.md#timer-delays-and-visible-movement) from [delivery in each direction](../design/delivery-timing.md#isolating-a-pause). The page owns one polling clock. On reconnect the input history belongs to the new socket. The host still expires input after 300 ms. The [local experiments](../evidence/phase-17.md) require no live traffic.
+
 ## What crosses the network
 
 The [siege bulletin](../design/ADR-003-delivery.md#changing-battle-records) comes from one host. Its previous serialized fields live for one broadcast. The [reader](../../src/net/stream.js) merges only on a continuous stream. A missing send or reconnect replaces the baseline, and a different room replaces both encounter slots. Neither a siege clock nor a client discovery grants a reward. Test with [mixed readers](../../tests/battle-stream.test.js) and [paired replays](../evidence/performance-0440.md).

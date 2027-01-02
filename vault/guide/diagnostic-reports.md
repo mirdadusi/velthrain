@@ -71,6 +71,23 @@ Verify [the two clocks](../../tests/diagnostic-report.test.js), [private review 
 
 Compare `delivery.renderGaps` with paired gaps. This counts intervals containing a single render of at least 250 ms, even if the server sent on time. `peak.renderMaxMs` is the longest render completed in the longest paired gap, rounded down in milliseconds. A missing value means no measurement. A small value can coexist with slow scheduling elsewhere in the loop. Counters can overlap and do not provide a round-trip latency.
 
+### Browser event age
+
+Phase 16 adds an optional `peak.eventAgeMs` to the [paired timing](../design/delivery-timing.md#browser-event-age). It measures the time from the creation timestamp of the returning browser event to the start of the game handler. English and Czech previews show it for the longest paired gap only. Old versions omit it. The field stores a whole duration in milliseconds, capped at 60,000. It contains no clock value or identity.
+
+Read the three signals together. A long host interval points to work before socket handoff. A high event age with short host spacing points to a delay after event creation. A fresh event and short host spacing leave the intermediate stages open. Check `framesKeptUp` in the same interval. Browser dispatch can be delayed before event creation even while the server sends normally. An update gap is neither a round trip nor proof of a walking hold.
+
+Use `DELIVERY_PHASES=1 node tests/delivery-browser.mjs` on an isolated local production build. [Phase 16](../evidence/phase-16.md) explains the five cases. No production proxy configuration is required. Deploy the matching reader and schema before a client that sends the new field. A previous strict reader can reject the expanded report.
+
+### Isolate a pause during smooth rendering
+
+Check whether the newest report covers a longer period of the same play session. Matching configuration and maxima are clues only. Compare snapshots independently and never add cumulative counts across submissions. Read the recent frame timeline separately from session totals and menu measurements.
+
+1. Reproduce the route locally with [delayed delivery](../../tests/delivery-browser.mjs). The fixture holds messages after socket receipt, preserves their order and checks movement renewal, acknowledgement and stopping. It can reproduce a symptom without locating a real queue.
+2. On the same device, keep the same build and graphics settings. Compare offline walking with an online walk and one turn among other players. Record smooth camera motion separately from a stationary or catching-up mage. A held gap means the prediction limit was reached during a frame. A long gap by itself does not establish a walking hold.
+3. For an online-only issue, compare two available unmetered connections on the same device, or two browsers on the same connection. Change one factor per trial. Use a fresh session per run. Match the private host dashboard window to the trial. A later healthy reading describes only its own window.
+4. Keep consent separate for each report. Never include report identifiers, raw telemetry or tester identity in a public comparison. Avoid changing graphics quality or extending movement prediction solely because host spacing and local receipt differ.
+
 ## Investigating slow menus
 
 Open the affected panel, switch tabs several times and let the view settle before opening diagnostics. Play FPS excludes time in a panel. Look for the optional `session.menu` block in solo or online reports. Older reports and the title screen lack these measurements.

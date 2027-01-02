@@ -329,6 +329,7 @@ const baselines = process.env.VELTHRAIN_UPGRADE_DRILL === '1' ? [
   ['0.38.0', '8d64c1e08829925d24769896cc414c0888d97881'],
   ['0.41.0', '65c9af1a1114f97fafb600e5b2c8dbf6ccb17c8b'],
   ['0.42.0', 'dbd4e6d714d5ac375fa624dbf63e2a4c1c1ab63f'],
+  ['0.45.0', '4639b7b983de9e687d5e543d8057f3d37944e33c'],
 ] : [['candidate', null]]
 
 // Keep each uncommitted preview paired with its own trusted runtime.

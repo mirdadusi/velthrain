@@ -84,7 +84,7 @@ The local 0.44 survey covers 433 files, including all JavaScript and CSS in thes
 | [palette.js](../../src/render/palette.js) | `hueColors` `spellColors` `gearColors` `castLight` |
 | [patina.js](../../src/render/patina.js) **GPU** | `texture` `patina` `weathering` `at` `noiseAt` |
 | [portrait-uploads.js](../../src/render/portrait-uploads.js) | `afterPaint` `uploadPortrait` `active` |
-| [presentation.js](../../src/render/presentation.js) | `present` |
+| [presentation.js](../../src/render/presentation.js) | `present` `walkingFrame` |
 | [probe.js](../../src/render/probe.js) | `reflectionProbe` |
 | [realm.js](../../src/render/realm.js) **GPU** | `pattern` `glowMap` `landscape` `createRealm` `createRealmAsync` `realmSteps` `makeTile` `update` `section` `pillar` `debris` `arrival` |
 | [shadow-programs.js](../../src/render/shadow-programs.js) | `prepareShadows` |
@@ -212,7 +212,7 @@ The local 0.44 survey covers 433 files, including all JavaScript and CSS in thes
 | [squall.js](../../src/render/world/squall.js) **GPU** | `full` `balanced` `desktopLow` `light` `minimal` `weatherEffects` `precipitation` `forkedLightning` `leader` |
 | [tree-sightlines.js](../../src/render/world/tree-sightlines.js) **GPU** | `clearance` `treeVisibility` `rockVisibility` `transition` `instanceCover` `append` `finish` |
 | [village.js](../../src/render/world/village.js) | `turn` `oak` `dark` `gold` `iron` `ochre` `cream` `lantern` `barrel` `house` `stall` `buildVillage` |
-| [visibility.js](../../src/render/world/visibility.js) | `lightScenery` `instanceBatch` `detailRanges` `drums` `compactDrum` `sceneryFrustum` `buildingFrustum` `runBox` `stageRuns` `trim` `stageVisibility` `begin` `append` `commit` `upload` |
+| [visibility.js](../../src/render/world/visibility.js) | `lightScenery` `instanceBatch` `detailRanges` `drums` `compactDrum` `sceneryFrustum` `buildingFrustum` `runBox` `stageRuns` `trim` `stageVisibility` `begin` `append` `commit` `anchor` `matches` `upload` |
 | [wagon.js](../../src/render/world/wagon.js) | `createWagon` `bronze` `velvet` `driver` |
 | [water-sky.js](../../src/render/world/water-sky.js) **GPU** | `reflectSky` `waterGLSL` |
 | [waystones.js](../../src/render/world/waystones.js) | `waystones` `drum` |
@@ -529,7 +529,7 @@ The local 0.44 survey covers 433 files, including all JavaScript and CSS in thes
 
 | Source | Search inside |
 | --- | --- |
-| [main.js](../../src/main.js) | `townMap` `selected` `selectedRift` `cancelReconnect` `decorate` `moveFocus` `governor` `stageTravel` `lastPrompt` `sendControls` `arrivalTransient` `feedback` `coveredStep` `wasInMenu` `lastHudWorld` `preparing` |
+| [main.js](../../src/main.js) | `townMap` `selected` `selectedRift` `cancelReconnect` `decorate` `moveFocus` `governor` `stageTravel` `titleLabel` `lastPrompt` `sendControls` `lastPoll` `pollControls` `arrivalTransient` `feedback` `coveredStep` `wasInMenu` `lastHudWorld` `preparing` |
 
 ### src/client
 

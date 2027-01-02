@@ -123,6 +123,7 @@ function show(row) {
     ].join(' · '))
     const p = d.peak
     if (d.renderGaps !== undefined) console.log(d.renderGaps + ' paired gaps with a render ≥250 ms')
+    if (p?.eventAgeMs !== undefined) console.log('Browser event age at peak gap ' + p.eventAgeMs + ' ms')
     if (p?.renderMaxMs !== undefined) console.log('Longest render in the peak gap ' + p.renderMaxMs + ' ms')
     if (p) console.log([
       'Longest paired gap ' + p.gapMs + ' ms', 'send interval ' + p.spacingMs + ' ms',

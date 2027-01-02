@@ -1,11 +1,14 @@
 // node tests/delivery-browser.mjs (or set WEBKIT_BIN to Playwright's pw_run.sh)
 // A real local public realm, a temporary account and the shipped client.
-// The only injected delay is between socket receipt and the game handler.
+// Default delay is after socket receipt. DELIVERY_PHASES=1 also isolates
+// the TCP relay and the browser thread in fresh, independent sessions.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { connect, createServer as tcpServer } from 'node:net'
+import { setTimeout as wait } from 'node:timers/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium, webkit } from 'playwright'
@@ -13,14 +16,92 @@ import { attachRooms } from '../src/rooms.js'
 import { staticSite } from '../src/server/static-site.js'
 import { validReport } from '../src/net/diagnostics.js'
 
-const viewport = { width: 1376, height: 900 }
-const delays = [95, 160, 80, 370, 1104]
+// DELIVERY_PHONE=1 keeps the same harness on a portrait phone layout.
+const viewport = process.env.DELIVERY_PHONE === '1' ? { width: 390, height: 844 } : { width: 1376, height: 900 }
+const sequence = [95, 160, 80, 370, 1104, 1300]
 const safari = process.env.WEBKIT_BIN
 
-function inject({ quality, delays }) {
+// Pass the original HTTP upgrade and WebSocket bytes through unchanged.
+// Measure TCP chunks, not frames. Only the test pauses one direction at a time.
+async function relay(http) {
+  const sockets = new Set()
+  let gamePort, lastIn, lastOut, gated = false
+  let flush, gameClient
+  const stats = { inMax: 0, outMax: 0, bufferedBytes: 0 }
+  http.on('upgrade', req => { gamePort = req.socket.remotePort })
+  const listener = tcpServer(client => {
+    const upstream = connect(http.address().port, '127.0.0.1')
+    client.setNoDelay()
+    upstream.setNoDelay()
+    for (const s of [client, upstream]) {
+      sockets.add(s)
+      s.on('error', () => s.destroy())
+      s.on('close', () => {
+        sockets.delete(s)
+        client.destroy()
+        upstream.destroy()
+      })
+    }
+    client.pipe(upstream)
+    const send = chunk => {
+      if (upstream.localPort === gamePort && lastOut !== undefined) {
+        const now = performance.now()
+        stats.outMax = Math.max(stats.outMax, Math.round(now - lastOut))
+        lastOut = now
+      }
+      if (!client.write(chunk)) upstream.pause()
+    }
+    client.on('drain', () => upstream.resume())
+    const queue = []
+    upstream.on('data', chunk => {
+      if (upstream.localPort === gamePort) gameClient = client
+      if (upstream.localPort === gamePort && lastIn !== undefined) {
+        const now = performance.now()
+        stats.inMax = Math.max(stats.inMax, Math.round(now - lastIn))
+        lastIn = now
+        if (gated) {
+          stats.bufferedBytes += chunk.length
+          assert.ok(stats.bufferedBytes < 1024 * 1024)
+          queue.push(chunk)
+          flush ??= () => { for (const item of queue) send(item); queue.length = 0 }
+          return
+        }
+      }
+      send(chunk)
+    })
+    upstream.on('end', () => client.end())
+  })
+  listener.listen(0, '127.0.0.1')
+  await once(listener, 'listening')
+  return {
+    port: listener.address().port, stats,
+    start(phase) {
+      assert.ok(gamePort)
+      lastIn = lastOut = performance.now()
+      gated = phase === 'transport'
+      if (phase === 'uplink') gameClient.pause()
+    },
+    release() { gated = false; gameClient?.resume(); flush?.() },
+    close() {
+      listener.close()
+      for (const s of sockets) s.destroy()
+    },
+  }
+}
+
+function inject({ quality, delays, timer }) {
   localStorage.setItem('dd.settings', JSON.stringify({ quality, adaptive: false, resolution: 100 }))
   const probe = window.probe = { batches: [], ack: 0, welcomes: 0, ordered: true }
-  let firstMove, previous, batch
+  if (timer) {
+    // Defer only the 30 Hz control timer. Frames and socket dispatch continue.
+    const interval = window.setInterval.bind(window)
+    window.setInterval = (fn, delay, ...args) => interval(
+      delay === 1000 / 30 ? (...params) => {
+        if (probe.defer) probe.skipped = (probe.skipped ?? 0) + 1
+        else fn(...params)
+      } : fn, delay, ...args)
+  }
+  let firstMove, previous, batch, lastEntry, lastStamp
   function frame() {
     if (batch) batch.frames++
     requestAnimationFrame(frame)
@@ -32,6 +113,12 @@ function inject({ quality, delays }) {
       if (m.type === 'input' && m.seq) {
         if (m.x || m.z) {
           firstMove ??= m.seq
+          if (timer) {
+            const now = performance.now()
+            if (probe.lastMove) probe.renewalMax = Math.max(probe.renewalMax ?? 0, Math.round(now - probe.lastMove))
+            probe.lastMove = now
+            if (probe.defer) probe.renewals = (probe.renewals ?? 0) + 1
+          }
           if (batch) batch.renewals++
         } else if (firstMove) probe.stop = m.seq
       }
@@ -44,7 +131,14 @@ function inject({ quality, delays }) {
         const m = JSON.parse(event.data)
         if (m.type === 'welcome') probe.welcomes++
         if (m.type === 'state') {
-          previous = m.hero.id ? m.hero : { ...previous, ...m.hero }
+          const hero = m.hero.id ? m.hero : { ...previous, ...m.hero }
+          if (previous && firstMove && !probe.stop) {
+            if (hero.x === previous.x && hero.z === previous.z) {
+              probe.stationary = (probe.stationary ?? 0) + 1
+              probe.maxStationary = Math.max(probe.maxStationary ?? 0, probe.stationary)
+            } else probe.stationary = 0
+          }
+          previous = hero
           if (m.ack != null) {
             if (m.ack < probe.ack) probe.ordered = false
             probe.ack = m.ack
@@ -59,6 +153,16 @@ function inject({ quality, delays }) {
         return m.type === 'state'
       }
       super.onmessage = event => {
+        if (firstMove && !probe.stop) {
+          const now = performance.now()
+          if (lastEntry !== undefined) {
+            probe.maxEntry = Math.max(probe.maxEntry ?? 0, Math.round(now - lastEntry))
+            probe.maxStamp = Math.max(probe.maxStamp ?? 0, Math.round(event.timeStamp - lastStamp))
+          }
+          lastEntry = now
+          lastStamp = event.timeStamp
+          probe.moving = (probe.moving ?? 0) + 1
+        }
         if (batch) { queue.push(event); return }
         // Start each hold on a fresh acknowledged state. Even non-state
         // packets must stay in order as the game drains a delayed burst.
@@ -80,7 +184,9 @@ function inject({ quality, delays }) {
   }
 }
 
-async function trial(browser, quality) {
+async function trial(browser, quality, phase = 'sequence') {
+  const hold = 1168
+  const delays = phase === 'sequence' ? sequence : phase === 'handler' ? [hold] : []
   const dataDir = mkdtempSync(join(tmpdir(), 'velthrain-delivery-'))
   const assets = staticSite(resolve('dist'))
   const http = createServer((req, res) => {
@@ -89,15 +195,16 @@ async function trial(browser, quality) {
   })
   const stop = attachRooms(http, { dataDir })
   const errors = []
-  let page
+  let page, proxy
   try {
     http.listen(0, '127.0.0.1')
     await once(http, 'listening')
-    const origin = 'http://127.0.0.1:' + http.address().port
+    if (phase !== 'direct' && phase !== 'sequence') proxy = await relay(http)
+    const origin = 'http://127.0.0.1:' + (proxy?.port ?? http.address().port)
     page = await browser.newPage({ viewport, locale: 'en-US', hasTouch: true, isMobile: true })
     page.on('pageerror', e => errors.push(e.message))
     page.on('request', r => { if (r.method() === 'POST') errors.push('Unexpected upload') })
-    await page.addInitScript(inject, { quality, delays })
+    await page.addInitScript(inject, { quality, delays, timer: phase === 'timer' })
     await page.goto(origin)
     await page.waitForSelector('.census.ready')
     const password = randomUUID()
@@ -110,6 +217,22 @@ async function trial(browser, quality) {
     await page.waitForSelector('#loading', { state: 'hidden' })
     await page.waitForTimeout(1500)
     await page.keyboard.down('d')
+    if (phase !== 'sequence') {
+      await page.waitForFunction(() => window.probe.moving >= 3)
+      if (phase === 'timer') await page.evaluate(() => { window.probe.defer = true })
+      proxy?.start(phase)
+      if (phase === 'busy') {
+        // Block only this disposable page. The loopback server and relay
+        // continue to run on the Node event loop.
+        await page.evaluate(ms => {
+          const end = performance.now() + ms
+          while (performance.now() < end) { /* intentional long task */ }
+        }, hold)
+      } else await wait(hold)
+      proxy?.release()
+      if (phase === 'timer') await page.evaluate(() => { window.probe.defer = false })
+      await page.waitForTimeout(500)
+    }
     await page.waitForFunction(count => window.probe.batches.length === count, delays.length)
     await page.keyboard.up('d')
     await page.waitForFunction(() => window.probe.rest?.updates >= 5)
@@ -122,7 +245,8 @@ async function trial(browser, quality) {
     const ms = timeline.reduce((n, r) => n + r.ms, 0)
     const fps = timeline.reduce((n, r) => n + r.frames, 0) * 1000 / ms
     console.log(JSON.stringify({ engine: safari ? 'WebKit' : 'Chrome', game, revision,
-      quality: quality === 2 ? 'Ultra' : 'High', batches: probe.batches, fps: +fps.toFixed(1),
+      phase, viewport, quality, relay: proxy?.stats, maxEntry: probe.maxEntry, maxStamp: probe.maxStamp,
+      maxStationary: probe.maxStationary, renewals: probe.renewals, renewalMax: probe.renewalMax, skipped: probe.skipped, batches: probe.batches, fps: +fps.toFixed(1),
       longest: session.longest, stalls: session.stalls, timing }))
     assert.ok(validReport(report))
     assert.equal(report.mode, 'online')
@@ -130,17 +254,34 @@ async function trial(browser, quality) {
     assert.equal(graphics.quality, quality)
     assert.deepEqual([graphics.width, graphics.height], [viewport.width, viewport.height])
     assert.deepEqual(probe.batches.map(b => b.targetMs), delays)
-    const outage = probe.batches.at(-1)
-    assert.ok(outage.frames >= 3 && outage.renewals >= 2, 'The client stopped animating or renewing movement')
-    assert.ok(outage.distance > 0 && outage.updates >= 3, 'No authoritative motion during the outage')
+    if (delays.length) {
+      const outage = probe.batches.at(-1)
+      assert.ok(outage.frames >= 3 && outage.renewals >= 2, 'The client stopped animating or renewing movement')
+      assert.ok(outage.distance > 0 && outage.updates >= 3, 'No authoritative motion during the outage')
+    }
+    if (phase === 'timer') {
+      assert.ok(probe.skipped > 5 && probe.renewals >= 4 && probe.renewals <= 8 && probe.renewalMax < 300,
+        'Movement lost its lease or flooded the socket during a throttled timer')
+    }
+    if (phase === 'uplink') {
+      assert.ok(probe.maxEntry < 250 && probe.maxStationary >= 8,
+        'Expected fresh host updates with a stationary mage after the lease expired')
+    }
+    if (phase === 'transport') assert.ok(proxy.stats.bufferedBytes && proxy.stats.outMax >= 1000)
+    if (phase === 'busy') assert.ok(session.longest >= 1000)
+    if (['handler', 'transport', 'busy'].includes(phase)) {
+      assert.ok(timing.delivery.peak.gapMs >= 1000)
+      assert.ok(timing.delivery.burstGaps >= 1)
+    }
     assert.ok(probe.ordered && !probe.sliding && probe.ack >= probe.stop)
     assert.equal(probe.welcomes, 1)
-    assert.ok(timing.longestGapMs >= 1000 && timing.gapDetail.over300 >= 2)
+    if (phase === 'sequence') assert.ok(timing.longestGapMs >= 1000 && timing.gapDetail.over300 >= 2)
     assert.equal(http.realmStatus().online, 1)
     assert.deepEqual(errors, [])
     return timing.delivery
   } finally {
     await page?.close()
+    proxy?.close()
     stop()
     http.close()
     rmSync(dataDir, { recursive: true, force: true })
@@ -149,13 +290,17 @@ async function trial(browser, quality) {
 
 const browser = safari ? await webkit.launch({ executablePath: safari }) : await chromium.launch({ channel: 'chrome' })
 try {
-  const high = await trial(browser, 1.25)
-  const ultra = await trial(browser, 2)
-  for (const delivery of [high, ultra]) {
-    assert.ok(delivery?.samples > 0 && delivery.gaps >= 2, 'Missing paired delivery observations')
-    assert.ok(delivery.burstGaps >= 1, 'No ordered burst detected')
-    assert.ok(delivery.peak.gapMs >= 1000 && delivery.peak.spacingMs < 250, 'Delayed receipt should exceed send spacing')
-    assert.ok(delivery.heldGaps >= 1 && delivery.peak.held, 'No bounded walk observed during the outage')
+  if (process.env.DELIVERY_PHASES === '1') {
+    for (const phase of ['timer', 'direct', 'relay', 'uplink', 'transport', 'handler', 'busy']) await trial(browser, 1, phase)
+  } else {
+    const high = await trial(browser, 1.25)
+    const ultra = await trial(browser, 2)
+    for (const delivery of [high, ultra]) {
+      assert.ok(delivery?.samples > 0 && delivery.gaps >= 2, 'Missing paired delivery observations')
+      assert.ok(delivery.burstGaps >= 1, 'No ordered burst detected')
+      assert.ok(delivery.peak.gapMs >= 1000 && delivery.peak.spacingMs < 250, 'Delayed receipt should exceed send spacing')
+      assert.ok(delivery.heldGaps >= 1 && delivery.peak.held, 'No bounded walk observed during the outage')
+    }
   }
 } finally {
   await browser.close()

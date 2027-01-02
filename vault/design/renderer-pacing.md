@@ -119,6 +119,8 @@ One sequence number identifies each measured draw. [The existing GPU query](../.
 
 The [crowd harness](../../tests/crowd-profile.mjs) can schedule one extra task and one zero-timeout fence check per draw. It owns at most one sync object, deletes it even if the task loses the race and ignores stale messages. The delayed timer is cancelled at the next callback. The harness neither flushes nor waits for a signal. No shipping game code imports the experiment. See [Phase 10 results](../evidence/callback-pacing.md).
 
+In the local crowd probe keep the browser's two animation timestamps alongside actual callback entry times at the peak. The difference between the two intervals reflects the change in callback age. A late entry and a gap in animation timestamps are different observations. Neither proves a GPU stall. Keep continuous monitoring outside the shipped loop.
+
 ## Cold entry and cave previews
 
 At [confirmed entry](../requirements/DD-059-arrival.md), use the existing device worker for the two 256-square procedural maps during landscape and ruin construction. Each request carries the surface kind, grain and green contribution. Transfer one RGBA buffer per map. Keep texture creation, mipmaps, ownership and GPU upload on the renderer. If a buffer is unavailable when needed, retire the request and immediately run the same sliced generator. Keep synchronous creation independent of the worker. Leave the eight prefiltered mobile maps and their fallback queue unchanged.

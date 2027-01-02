@@ -45,6 +45,7 @@
   "diagnostic.session": "Session · {stalls} stalls · longest frame {worst} ms · {width} × {height} px",
   "diagnostic.load": "Startup {startupMs} ms · renderer {rendererMs} ms",
   "diagnostic.gap": "Longest gap between world updates {longestGapMs} ms · gaps of at least 250 ms · {gaps}",
+  "diagnostic.eventAge": "Browser event age at the longest paired gap · {eventAgeMs} ms",
   "diagnostic.renderGaps": "Update gaps with a render lasting at least 250 ms · {renderGaps}",
   "diagnostic.phases": "Last freeze in ms · world {worldMs} · actors {actorsMs} · effects {effectsMs} · transforms {transformsMs} · draw {drawMs} (including shadows {shadowMs})",
   "diagnostic.delivery": "Paired intervals {samples} · gaps ≥250 ms {gaps} · late server sends among them {hostGaps} · bursts {burstGaps} · walking holds {heldGaps}",

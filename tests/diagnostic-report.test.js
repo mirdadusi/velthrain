@@ -117,6 +117,28 @@ test('paired delivery timing distinguishes a slow host, a delayed burst and a bu
   assert.equal(timing.snapshot().delivery, undefined)
 })
 
+test('browser event age belongs only to the peak paired gap and never exposes a timestamp', () => {
+  const state = [50, 1, 0, 0, 0, 0]
+  for (const [stamp, expected] of [[undefined], [NaN], [Infinity], [0], [-1], [1e12], ['user'], [70500, 0],
+      [70499.4, 1], [1, 60000]]) {
+    const clock = diagnosticTiming()
+    clock.received(70000, 0)
+    clock.received(70500, .05, state, 0, stamp)
+    clock.received(70800, .1, state, 0, 70730)
+    const timing = clock.snapshot()
+    assert.equal(timing.delivery.peak.eventAgeMs, expected)
+    assert.equal(Object.hasOwn(timing.delivery.peak, 'eventAgeMs'), expected !== undefined)
+    const data = { ...exampleReport(), timing }
+    assert.ok(validReport(data))
+    for (const bad of [60001, -1, 1.5, 'private', null]) {
+      timing.delivery.peak.eventAgeMs = bad
+      assert.equal(validReport(data), false)
+    }
+    clock.received(71800, .15, state, 1)
+    assert.equal(clock.snapshot().delivery.peak.eventAgeMs, undefined)
+  }
+})
+
 test('a pause, a missing sample or an invalid field breaks burst correlation', () => {
   const state = [50, 1, 0, 0, 0, 0]
   for (const bad of [null, [], [...state, 5], ['private', 0, 0, 0, 0, 0],
@@ -249,7 +271,7 @@ test('Nested extra fields, invalid counters and arbitrary text are refused', () 
   full.timing = { startupMs: 86400000, rendererMs: 86400000, longestGapMs: 86400000, gaps: 126144000,
     gapDetail: { over300: 126144000, framesKeptUp: 126144000, smallStep: 126144000 },
     delivery: { samples: 126144000, gaps: 126144000, hostGaps: 126144000, burstGaps: 0,
-      heldGaps: 126144000, renderGaps: 126144000, maxDecodeMs: 60000, peak: { renderMaxMs: 60000, gapMs: 86400000, spacingMs: 60000, simulationMs: 60000,
+      heldGaps: 126144000, renderGaps: 126144000, maxDecodeMs: 60000, peak: { renderMaxMs: 60000, eventAgeMs: 60000, gapMs: 86400000, spacingMs: 60000, simulationMs: 60000,
         preparationMs: 60000, publicationMs: 60000, decodeMs: 60000, queuedKiB: 60000,
         skipped: false, held: true, framesKeptUp: true, burst: false } } }
   assert.ok(validReport(full))

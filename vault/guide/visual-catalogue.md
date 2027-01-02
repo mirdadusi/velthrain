@@ -29,7 +29,7 @@ The [study menu](../../tools/visual-preview.mjs) selects the sample. It does not
 
 ## Colours
 
-Use [the colour procedure](blender-sync.md#change-a-colour). The local scan identified 3,081 candidate sites in 169 files. Read the current list with `node tools/visual-palette.mjs --catalog`. Eligible forms are six-digit JavaScript hex constants, quoted six-digit hex colours and CSS colour values in the selected renderer, expedition, chart and style files. The [scanner](../../tools/visual-palette.mjs) skips comments, selected expression contexts and nonmatching forms. It cannot infer every colour’s purpose. Verify the owning function, any shared uses and the rendered result. Values inside images, shader strings, runtime mixes, alpha, gradients generated from numbers, shared rules and unsupported UI files require their existing editing paths.
+Use [the colour procedure](blender-sync.md#change-a-colour). The local scan identified 3,082 candidate sites in 169 files, including the [solo and online menu captions](../../src/client/styles/base.css#L244). Read the current list with `node tools/visual-palette.mjs --catalog`. Eligible forms are six-digit JavaScript hex constants, quoted six-digit hex colours and CSS colour values in the selected renderer, expedition, chart and style files. The [scanner](../../tools/visual-palette.mjs) skips comments, selected expression contexts and nonmatching forms. It cannot infer every colour’s purpose. Verify the owning function, any shared uses and the rendered result. Values inside images, shader strings, runtime mixes, alpha, gradients generated from numbers, shared rules and unsupported UI files require their existing editing paths.
 
 ## Groups
 

@@ -88,7 +88,7 @@ const flag = oneOf(true, false)
 const pairedInterval = exact({
   gapMs: int(250, 86400000), spacingMs: ms, simulationMs: ms, publicationMs: ms, preparationMs: ms,
   queuedKiB: ms, skipped: flag, decodeMs: ms, framesKeptUp: flag, held: flag, burst: flag,
-}, { renderMaxMs: ms })
+}, { renderMaxMs: ms, eventAgeMs: ms })
 const delivery = exact({
   samples: int(1, 126144000), gaps: count, hostGaps: count, burstGaps: count, heldGaps: count,
   maxDecodeMs: ms, peak: nullable(pairedInterval),

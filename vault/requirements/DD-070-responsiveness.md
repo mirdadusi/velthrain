@@ -22,9 +22,20 @@ On an explicit save pause, hold the last displayed position and stop sending gam
 
 A mage changing schools during a cold preview should see the latest selection without restarting the same model. Keep the existing visual tier and all three facial atlases. Give the browser a chance to paint the controls between uploads. Discard obsolete builds on a different surface, detail tier or outfit, and leave the controls usable if WebGL becomes unavailable.
 
+If a confirmed straight walk runs out of prediction and an ordered burst then catches up, smooth the already confirmed distance for at most 250 ms from the first returning state. Keep the 300 ms speculative distance limit, input expiry and existing save-pause, combat and transfer rules. Stop the extra smoothing when direction or eligibility changes. Keep the displayed endpoint walkable. See [movement recovery](../design/walk-continuity.md#confirmed-burst-recovery).
+
+On the longest paired update gap, include the [browser event age](../design/delivery-timing.md#browser-event-age) if the local timestamp is usable. Show it in both languages and private review. Keep raw timestamps out of reports and accept older reports without this measurement.
+
+During a 1,168 ms interruption, spread the remaining travel of a confirmed walk across visible frames as long as fresh input continues. Stay within 300 ms of travel. If the input timer stalls while frames continue, sample current controls without replaying missed polls or resending actions. An inactive page, blocked thread or explicit save pause cannot generate fresh movement.
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A renewed walk continues through a long interruption
+  Given the same eastward walk on the client and the host
+  When the client keeps renewing east for 1168 milliseconds without a state
+  Then the last half second still advances within the original travel limit
+
 Scenario: A long draw overlaps an update gap
   Given an active frame with a shadow pass and program growth
   When the next frame and state arrive 480 milliseconds later
@@ -39,6 +50,16 @@ Scenario: An online mage walks east during a late update
   Given the same eastward walk on the client and the host
   When a world update arrives after a 250 ms gap
   Then the displayed mage continues forward during correction
+
+Scenario: A long interruption ends with a burst of confirmed walking
+  Given the same eastward walk on the client and the host
+  When a held walk receives eleven straight steps together after a long gap
+  Then the displayed mage resumes without jumping and catches up within a quarter second
+
+Scenario: An update waited between browser event creation and handling
+  Given a walking mage waiting for a normally paced server
+  When a delayed browser message reaches the handler with a usable event timestamp
+  Then report its age separately from decode and host spacing without saving the timestamp
 
 Scenario: Recover from a confirmed save pause
   Given a mage holding a direction with a spell awaiting confirmation

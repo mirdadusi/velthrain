@@ -62,7 +62,7 @@ import { advanceWalking } from '../src/core/sim.js'
 import { actorRadius, walkable } from '../src/world/land.js'
 import { contactRoute } from './contact-route.js'
 import { withAck } from '../src/server/realm-input.js'
-import { present } from '../src/render/presentation.js'
+import { present, walkingFrame } from '../src/render/presentation.js'
 import { liftAt } from '../src/core/leap.js'
 
 test('sequenced movement acknowledges only the input used for the tick and only to its sender', () => {
@@ -185,12 +185,78 @@ test('a confirmed walk spends the same travel over longer gaps and absorbs order
       assert.ok(steps.slice(30, Math.min(90, 30 + Math.floor(gap / 10) - 1)).every(dx => dx > 0), where)
       // The first 300 ms of travel were confirmed. Speculate at most 300 ms more.
       assert.ok(frames[30 + Math.ceil(gap / 10) - 1].x <= origin.x + .6 * 5.8 + 1e-8, where)
-      if (gap === 1104) assert.deepEqual(frames[90], frames[140])
+      if (gap === 1104) assert.ok(frames[140].x > frames[90].x + .1)
       // An entire 1.1 second backlog can arrive synchronously. Accept
       // the outstanding distance beyond the bounded correction.
       assert.ok(Math.max(...steps) < (gap <= 450 ? .25 : gap === 600 ? .35 : 3.5), where)
     }
   }
+})
+
+test('the easing walk keeps a stride on fast screens and settles at the boundary', () => {
+  for (const hz of [30, 60, 120]) {
+    const dt = 1 / hz
+    assert.ok(walkingFrame(.29 * dt, dt, true))
+    assert.ok(!walkingFrame(0, dt, true))
+    assert.ok(!walkingFrame(3.1, dt, true))
+    assert.ok(!walkingFrame(.007, dt, false))
+    assert.ok(walkingFrame(.009, dt, false))
+  }
+})
+
+test('a fresh stop or expired command still limits a late walking pose', () => {
+  for (const release of [false, true]) {
+    const m = motionPrediction()
+    m.snapshot(scene(), 'me', 0, 0)
+    const seq = m.sent({ x: 1 }, 0)
+    m.snapshot(scene(.1, .58), 'me', seq, 100)
+    for (let t = 160; t <= 800; t += 160) m.sent({ x: 1 }, t)
+    if (release) m.sent({ x: 0 }, 830)
+    const end = m.position(release ? 830 : 1100).x
+    assert.equal(m.position(1190).x, end)
+    assert.equal(m.position(5000).x, end)
+    assert.equal(m.held, false)
+  }
+})
+
+test('a long ordered burst spends only confirmed travel and preserves the slower delivery path', () => {
+  for (const interval of [50, 100]) for (const spacing of [0, 5, 25]) {
+    const frames = delayedWalk(1168, { x: 1, z: 0 }, { x: -5, z: 6 }, 300 / interval + 1, interval, spacing)
+    assert.ok(frames[146].x > frames[90].x + .1)
+    const steps = frames.slice(1).map((p, i) => p.x - frames[i].x)
+    assert.ok(Math.max(...steps) < (spacing === 0 ? .3 : .46))
+    assert.ok(steps.every(dx => dx >= -1e-8))
+    assert.ok(frames.every(p => walkable(p.x, p.z)))
+  }
+})
+
+test('extra recovery yields to combat, release, turns, hard transfers and invalid movement', () => {
+  function burst(attrs = {}) {
+    const m = motionPrediction()
+    m.snapshot(scene(), 'me', 0, 0)
+    const seq = m.sent({ x: 1 }, 0)
+    m.snapshot(scene(.1, .58), 'me', seq, 100)
+    for (let t = 160; t <= 1200; t += 160) m.sent({ x: 1 }, t)
+    for (let i = 2; i <= 12; i++)
+      m.snapshot(scene(i / 10, .58 * i, attrs), 'me', Math.floor(i * 100 / 160) + 1, 1200)
+    return m
+  }
+  for (const attrs of [{ combat: 1 }, { leap: 0 }, { duel: { starts: 0 } }])
+    assert.ok(burst(attrs).position(1200).x >= 5.8 * .9)
+  for (const input of [{ x: 0 }, { x: -1 }, { z: 1 }]) {
+    const m = burst()
+    assert.ok(m.position(1200).x < 3)
+    m.sent(input, 1200)
+    assert.ok(m.position(1200).x >= 5.8 * 1.2 - .001)
+  }
+  for (const attrs of [{ x: 30 }, { frozen: 1 }, { gust: 1 }, { hp: 0 }]) {
+    const m = burst()
+    m.snapshot(scene(1.25, 7.25, attrs), 'me', 8, 1210)
+    assert.equal(m.position(1220), undefined)
+  }
+  const m = burst()
+  m.clear()
+  assert.equal(m.position(1220), undefined)
 })
 
 test('a gap hold requires live direction at the limit and ends on receipt, release or save pause', () => {
@@ -199,16 +265,16 @@ test('a gap hold requires live direction at the limit and ends on receipt, relea
     s.snapshot(scene(), 'me', 0, [], 0)
     const { seq } = s.packet(east, 0)
     s.snapshot(scene(.05, .29), 'me', seq, [], 50)
-    for (let t = 165; t < 650; t += 165) s.packet(east, t)
-    s.position(640)
+    for (let t = 165; t < 1250; t += 165) s.packet(east, t)
+    s.position(1240)
     assert.equal(s.held, false)
-    const edge = s.position(650).x
+    const edge = s.position(1250).x
     assert.ok(Math.abs(edge - 5.8 * .35) < 1e-6)
     assert.equal(s.held, true)
-    if (end === 'receipt') s.snapshot(scene(.1, .58), 'me', seq, [], 700)
-    if (end === 'release') s.packet({ ...east, x: 0 }, 670)
+    if (end === 'receipt') s.snapshot(scene(.1, .58), 'me', seq, [], 1300)
+    if (end === 'release') s.packet({ ...east, x: 0 }, 1270)
     if (end === 'pause') s.notice({ savePaused: true })
-    s.position(end === 'expire' ? 805 : 701)
+    s.position(end === 'expire' ? 1460 : 1301)
     assert.equal(s.held, false)
   }
 })

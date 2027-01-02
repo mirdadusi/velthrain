@@ -181,6 +181,46 @@ test('rapid cuts and hidden frames leave the same GPU indices as a fresh visibil
   }
 })
 
+test('turns keep a stable middle row and never draw stale indices after a short final run', () => {
+  const stride = 72
+  for (const alternate of [false, true]) {
+    const g = new T.BufferGeometry()
+    const points = [], indices = []
+    for (let i = 0; i < 9; i++) {
+      points.push(i, 0, 0, i, 1, 0, i, 0, 1)
+      for (let j = 0; j < (i === 8 ? 3 : stride); j++) indices.push(3 * i + j % 3)
+    }
+    const original = Uint16Array.from(indices)
+    const low = alternate ? Uint16Array.from(original, i => 3 * Math.floor(i / 3) + (i + 1) % 3) : null
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    g.setAttribute('plot', new T.Uint8BufferAttribute(new Uint8Array(points.length / 3), 1))
+    g.setIndex(indices)
+    const select = finishNow(stageVisibility(g, new T.Vector3(), low))
+    const gpu = original.slice()
+    function verify(rows, submit = true) {
+      select(rows && { intersectsBox: box => rows.includes(Math.round(box.min.x)) }, !!rows)
+      if (!submit) return
+      for (const { start, count } of g.index.updateRanges)
+        gpu.set(g.index.array.subarray(start, start + count), start)
+      g.index.clearUpdateRanges()
+      const { start, count } = g.drawRange
+      const source = low ?? original
+      const expected = rows ? rows.flatMap(i => Array.from(source.subarray(i * stride, (i + 1) * stride))) : [...original]
+      assert.deepEqual([...gpu.slice(start, start + count)], expected)
+    }
+    verify([2, 4, 6, 8])
+    const offset = g.drawRange.start
+    verify([0, 2, 4, 6, 8])
+    assert.equal(g.drawRange.start, offset - stride)
+    verify([0, 1, 2, 6, 7], false)
+    verify([], false)
+    verify([4, 6, 8])
+    verify([7, 8])
+    verify([1, 3, 5, 6, 8], false)
+    verify(null)
+  }
+})
+
 test('static visibility keeps padded boxes for both index orders without per-index point expansion', t => {
   const offset = new T.Vector3(-180, 7, 211)
   const g = new T.BufferGeometry()

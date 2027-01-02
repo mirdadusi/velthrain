@@ -12,9 +12,16 @@ The original login and social identity survive a switch. Dormant characters keep
 
 On **Sign in**, offer a password manager one account name and one existing password, even after visiting **Create account**. Only the public name may carry over. Registration needs two new-password fields. Both ways to sign in authenticate the same account, whether the player resumes or opens the roster.
 
+Distinguish the online Ashen Vale from the solo journey on this device before entry. Identify a returning solo mage separately from the account name. Keep solo progress separate on registration and sign-in. See [journey identity](../design/architecture.md#journey-identity) and [entry choices](../guide/cinder-ring.md#choosing-a-journey).
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: Returning to the online roster with a separate solo save
+  Given a registration form for the first mage
+  When the player selects Sign in
+  Then both forms explain that online and solo progress are separate
+
 Scenario: A returning player switches from registration to sign-in
   Given a registration form for the first mage
   When the player selects Sign in

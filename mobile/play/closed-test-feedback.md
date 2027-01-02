@@ -1,5 +1,13 @@
 # Velthrain Android closed test
 
+## 2 January 2027 · Alpha feedback patch 0.45.1
+
+[Release record](../../vault/evidence/rollout-0451.md) · [Google Play](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain)
+
+**English** · Stay in Alpha. Update in place when offered. Reopen online and check Game 0.45.1 and Client Android 0.45.1 separately. Keep your app data. Try Continue solo and sign in to The Ashen Vale. Check the names and progress of both mages. Watch the cloak after several minutes, walk in a crowd, enter the Crypt, then switch apps and return. If movement pauses, open Game diagnostics before leaving. Sharing a report is optional.
+
+**Česky** · Zůstaňte v testu Alpha. Jakmile bude aktualizace dostupná, nainstalujte ji bez mazání dat. Spusťte hru online a zvlášť ověřte verzi hry 0.45.1 a klienta Android 0.45.1. Zkuste Pokračovat sólo a přihlášení do The Ashen Vale. Zkontrolujte jména a postup obou postav. Po několika minutách sledujte plášť, projděte davem, vstupte do krypty a přepněte do jiné aplikace a zpět. Pokud se pohyb zastaví, otevřete před odchodem diagnostiku hry. Odeslání hlášení je dobrovolné.
+
 ## 1 January 2027 · Android 0.45.0 submitted for closed testing
 
 [Submission record](../../vault/evidence/rollout-0450.md#android) · [Device route](../../vault/evidence/candidate-0450.md#device-route) · [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain)

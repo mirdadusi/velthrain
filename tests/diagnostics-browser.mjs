@@ -152,6 +152,8 @@ try {
   assert.ok(data.timing.rendererMs > 0 && data.timing.longestGapMs > 0)
   assert.ok(data.timing.gapDetail.over300 >= 1)
   assert.ok(data.timing.delivery.peak.gapMs > 300)
+  assert.ok(Number.isInteger(data.timing.delivery.peak.eventAgeMs))
+  assert.match(await page.innerText('#diagnosticSummary'), safari ? /Browser event age/ : /Stáří události prohlížeče/)
   assert.match(await page.textContent('#diagnosticSummary'), safari ? /Paired intervals/ : /Porovnané intervaly/)
   assert.ok(data.session.seconds >= 2)
   assert.ok(data.session.rendering.freezes.some(f => f.ms >= 300 && f.loopMs !== null && f.renderMs !== null && f.phases?.draws > 0 && f.phases.shadowMs <= f.phases.drawMs))

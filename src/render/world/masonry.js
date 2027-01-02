@@ -388,7 +388,7 @@ export function masonryKit(surface, halo, compact) {
           const sx = Math.max(1, (w * 6.28) / scale), sy = Math.max(1, h / scale)
           // Rotate once per part. The inverse scale preserves normal direction
           // on stretched drums and ellipsoids. Box normals are axial already.
-          const m = basis.makeRotationFromQuaternion(rot).elements
+          const m = rot === identity ? null : basis.makeRotationFromQuaternion(rot).elements
           for (let i = 0; i < p.count; i++) {
             const v = 3 * i
             const a = p.array[v] * w, b = p.array[v + 1] * h, c = p.array[v + 2] * d
@@ -403,13 +403,22 @@ export function masonryKit(surface, halo, compact) {
               nz /= length
             }
             const j = origin + i, k = 3 * j
-            position[k] = x + m[0] * a + m[4] * b + m[8] * c
-            position[k + 1] = y + m[1] * a + m[5] * b + m[9] * c
-            position[k + 2] = z + m[2] * a + m[6] * b + m[10] * c
             ids[j] = code
-            normals[k] = (m[0] * nx + m[4] * ny + m[8] * nz) * 32767
-            normals[k + 1] = (m[1] * nx + m[5] * ny + m[9] * nz) * 32767
-            normals[k + 2] = (m[2] * nx + m[6] * ny + m[10] * nz) * 32767
+            if (m) {
+              position[k] = x + m[0] * a + m[4] * b + m[8] * c
+              position[k + 1] = y + m[1] * a + m[5] * b + m[9] * c
+              position[k + 2] = z + m[2] * a + m[6] * b + m[10] * c
+              normals[k] = (m[0] * nx + m[4] * ny + m[8] * nz) * 32767
+              normals[k + 1] = (m[1] * nx + m[5] * ny + m[9] * nz) * 32767
+              normals[k + 2] = (m[2] * nx + m[6] * ny + m[10] * nz) * 32767
+            } else {
+              position[k] = x + a
+              position[k + 1] = y + b
+              position[k + 2] = z + c
+              normals[k] = nx * 32767
+              normals[k + 1] = ny * 32767
+              normals[k + 2] = nz * 32767
+            }
             colors[k] = red
             colors[k + 1] = green
             colors[k + 2] = blue

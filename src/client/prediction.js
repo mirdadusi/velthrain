@@ -56,25 +56,34 @@ function blendPosition(pose, correction, elapsed) {
 // the unacknowledged stick history. Times on this side are monotonic ms.
 export function motionPrediction() {
   let seq = 0, ack = 0, lead = 0, confirmed, base, correction, disabled = false
-  let held = false
+  let held = false, delayed = false, recoverUntil = 0
   const queue = []
   const pose = {}
   function clear() {
     queue.length = 0
     base = correction = confirmed = undefined
-    held = false
+    held = delayed = false
+    recoverUntil = 0
     lead = 0
   }
   function sent(input, now) {
     const id = ++seq
     if (!disabled) {
+      if (recoverUntil) {
+        const last = queue.at(-1) ?? confirmed
+        const x = input.x || 0, z = input.z || 0
+        if (!last || last.x * x + last.z * z <= 0 || Math.abs(last.x * z - last.z * x) > precision) {
+          if (correction?.recovery) correction = undefined
+          recoverUntil = 0
+        }
+      }
       queue.push({seq:id, x:input.x || 0, z:input.z || 0, at:now})
       if (queue.length > 32) queue.shift()
     }
     return id
   }
   function position(now) {
-    held = false
+    held = delayed = false
     if (!base || disabled || (!confirmed && !queue.length)) return
     // Freeze the bounded projected position on a stalled link. Falling
     // back to the last received coordinates here would visibly rewind.
@@ -83,17 +92,25 @@ export function motionPrediction() {
     const age = Math.max(0, now - received)
     const first = Math.min(received - lead, queue[0]?.at ?? Infinity)
     const ease = base.speed > 0 && received - first <= 120
-    const horizon = ease ? 600 : 300
+    const horizon = ease ? 1200 : 300
     // Slow only horizontal replay. Preserve jump timing and the original
     // 300 ms lease of each stick sample on the unmodified local clock.
     const elapsed = Math.min(300, age)
     Object.assign(pose, {x,z,yaw,time:stamp+(elapsed+lead)/1000})
-    // Keep the first 150 ms of replay immediate, including outstanding
-    // lead. Spend the remaining 150 ms of travel slowing to a stop.
+    // Keep the original curve through 300 ms of replay. Its remaining
+    // 200/3 ms of travel starts at 4/9 speed. Ramp down for 100 ms,
+    // then spend the rest at a steady crawl without extending the lease.
     function clock(at) {
       if (!ease || at <= first + 150) return at
-      const left = Math.max(0, received + 600 - at) / (received + 450 - first)
-      return first + 300 - 150 * left * left
+      const tail = at - first - 300
+      if (tail <= 0) {
+        const left = (300 - tail) / 450
+        return first + 300 - 150 * left * left
+      }
+      const remaining = Math.max(0, received + horizon - at)
+      const slow = (400 / 9) / (received + horizon - first - 350)
+      const ramp = Math.max(0, 100 - tail)
+      return first + 300 - slow * remaining - (4 / 9 - slow) * ramp * ramp / 200
     }
     // Once the last input expires, stop sliding the replay window. Moving
     // only its start would undo already displayed steps on a stalled link.
@@ -118,7 +135,9 @@ export function motionPrediction() {
       previous = command
     }
     apply(previous, replayEnd)
-    held = age >= horizon && now - last.at <= 300 && !!(last.x || last.z) && (pose.x !== x || pose.z !== z)
+    const active = now - last.at <= 300 && !!(last.x || last.z) && (pose.x !== x || pose.z !== z)
+    delayed = age >= 600 && active
+    held = age >= horizon && active
     if (correction) blendPosition(pose, correction, elapsed)
     return pose
   }
@@ -148,10 +167,15 @@ export function motionPrediction() {
         lead += (estimate - lead) * .35
       }
     }
-    const previous = base, burst = correction?.burst
+    const previous = base, burst = correction?.burst, catchingUp = correction?.recovery
+    // A delayed projection and a run of acknowledged straight steps are
+    // required. A fresh packet must never extend the recovery deadline.
+    if (delayed && previous?.speed) recoverUntil = now + 250
     correction = undefined
     base = {id,x,z,yaw,stamp,received:now}
     base.speed = straightSpeed(previous, base, confirmed)
+    if (recoverUntil && (now >= recoverUntil || !base.speed || p.combat > 0 || p.leap != null ||
+        p.duel || isFighter(world, p))) recoverUntil = 0
     if (prior) {
       const next = position(now)
       if (!next) return
@@ -162,10 +186,14 @@ export function motionPrediction() {
         correction = { x: dx, z: dz, duration }
       } else if (base.speed && previous.speed && (burst || now - previous.received < 40) &&
           input.x * dx + input.z * dz < 0 && Math.abs(input.x * dz - input.z * dx) <= precision) {
-        // A queue draining several straight steps in one frame can add up
-        // to more than a metre. Carry only a bounded trailing offset.
-        const scale = Math.min(1, base.speed * .3 / Math.hypot(dx, dz))
-        correction = { x: dx * scale, z: dz * scale, duration: 200, burst: true }
+        // The extra offset trails confirmed movement only. The forward
+        // projection and input lease still stop at 300 ms of travel.
+        const distance = Math.hypot(dx, dz)
+        const recovery = recoverUntil > now && distance > base.speed * .3 &&
+          (catchingUp || now - previous.received < 16)
+        const scale = Math.min(1, base.speed * (recovery ? 1 : .3) / distance)
+        correction = { x: dx * scale, z: dz * scale, duration: recovery ? recoverUntil - now : 200,
+          burst: true, recovery }
       }
     }
     // Return to the ordinary track once stopped and settled.

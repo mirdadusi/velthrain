@@ -7,6 +7,14 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**[Alpha feedback patch 0.45.1](../evidence/rollout-0451.md)** · [Release checks](../requirements/DD-081-release.md) · [Android feedback route](../../mobile/play/closed-test-feedback.md)
+
+**[Phase 17 · Choosing a mage and walking through delays](../evidence/phase-17.md)** covers [separate journeys](../requirements/DD-056-characters.md), [cloak motion](../requirements/DD-049-motion.md), [movement](../requirements/DD-070-responsiveness.md) and [transport checks](../design/delivery-timing.md#isolating-a-pause).
+
+**[Phase 16 · Delayed updates and movement recovery](../evidence/phase-16.md)** covers [delivery timing](../requirements/DD-008-delivery.md), [walking](../requirements/DD-070-responsiveness.md) and [browser event age](../guide/diagnostic-reports.md#browser-event-age).
+
+**[Phase 15 · Crowds and the Crypt](../evidence/phase-15.md)** compares callback delays, [mobile visibility](../requirements/DD-050-displays.md) and [cold masonry](../requirements/DD-060-crossings.md) with Phase 14. See the [touch check](../guide/frame-time.md#repeat-the-opening-on-a-touch-layout).
+
 **[Phase 14 · Cold entry and WebKit](../evidence/phase-14.md)** compares the development branch with the [hosted game](../evidence/rollout-0450.md). Follow [ground ownership](../requirements/DD-054-streaming.md), [startup](../requirements/DD-059-arrival.md) and [cave geometry](../requirements/DD-060-crossings.md).
 
 **[Hosted 0.45.0](../evidence/rollout-0450.md)** · Check web revision `tVsQAa3L` in Settings. Android 4500 was [submitted for closed Alpha review](../evidence/rollout-0450.md#android).

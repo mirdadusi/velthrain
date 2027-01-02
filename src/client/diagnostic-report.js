@@ -30,11 +30,11 @@ export function diagnosticTiming() {
       if (now - lastFrame > 100) slowFrame = true
       lastFrame = now
     },
-    received(now, stamp, dt, decodeMs) {
+    received(now, stamp, dt, decodeMs, eventStamp) {
       if (last !== undefined) {
         const gap = now - last
         const keptUp = !slowFrame && now - lastFrame <= 100
-        delivery.receive(now, gap, dt, decodeMs, keptUp)
+        delivery.receive(now, gap, dt, decodeMs, keptUp, eventStamp)
         longestGapMs = Math.max(longestGapMs, duration(gap))
         if (gap >= 250) {
           gaps++

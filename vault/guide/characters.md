@@ -179,6 +179,8 @@ Find `crownBand` in [plating.js](../../src/render/actors/plating.js). The metal 
 
 ## 5. Turn time into motion
 
+For a cloak that shakes after several minutes, check the [idle wave](../design/ADR-002-rigs.md#cloak-motion) on the same actor at the start and an hour later. Keep the camera and outfit fixed. A changing rate multiplied by session time can make the hem jitter even with a stationary skeleton.
+
 The render clock is in seconds. `t` is a sample time. `dt` is time elapsed since the previous frame. At 60 frames per second, `dt` is approximately 0.0167. Advancing a rotation by the same amount on every frame would make a fast display play the animation faster.
 
 [spell-duration.js](../../src/core/spell-duration.js) gives the length of the visual gesture. Fireball takes 0.451 seconds. At 0.2255 seconds after it starts, `cast` is 0.5. [choreography.js](../../src/render/motion/choreography.js) computes progress as `1 - clamp(cast, 0, 1)`. It shapes that progress with `smoothstep`, an eased transition that starts and ends with zero slope.

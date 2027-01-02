@@ -37,7 +37,9 @@ export function drapery(b, phase) {
     const high = lift(0.06 + run * 0.3 + (1 - run) * gust * 0.17 + 0.115 * attack, dt)
     const low = drag(0.07 + 0.24 * run + (high - 0.3) * 0.45 + 0.16 * gust, dt)
     const swing = twist(clamp(-rate * 0.095, -0.7, 0.7), dt)
-    const wave = time * (2.7 + gust * 0.05) + phase
+    // Modulate phase, never elapsed time. Changing the multiplier made
+    // even a small gust whip the hem faster with every minute of play.
+    const wave = time * 2.7 + phase + gust * 0.05
     // Keep a fallen cloak on the floor instead of rotating it through the stone.
     b.mantle.rotation.set(
       high * (1 - fall) + 0.036 * sin(wave) + 0.51 * fall,

@@ -32,6 +32,8 @@ The order for a real arrival stays unchanged. Measurements must distinguish focu
 
 ## Slices, ownership and memory
 
+For the first Crypt visit, recognize the shared identity rotation of a masonry primitive. Translate its scaled template directly. Keep axial box normals and apply the existing inverse scale to curved primitives. Angled blocks still use their rotation matrix. Both paths share the UV edits and final authored geometry pass.
+
 For [DD-060](../requirements/DD-060-crossings.md), pack each complete masonry part in an ordinary function between generator yields. Keep the existing 1,024-vertex scheduling threshold and material order. Calculate bounds of packed static XYZ arrays in [two bounded passes](../../src/render/packed-bounds.js), using 4,096 vertices for masonry and 8,192 in caverns. Use Three's box midpoint then farthest vertex. Do not apply this shortcut to skinned, interleaved or morphed positions. For [visibility](../../src/render/world/visibility.js), collect each indexed run’s coordinate extrema with the attribute accessors. Keep the existing eight-run yield, world translation and 0.1 m margin. No visibility math is added to the play loop.
 
 A generator keeps its local arrays between calls to `next()`. [runSlices](../../src/render/slices.js) spends a short budget inside a browser task and returns control via a MessageChannel. A budget is checked **between** steps. A single geometry constructor or driver call can overrun it. `finishNow` drains the same recipe when the result is needed immediately. Test the worst individual step as well as total work.

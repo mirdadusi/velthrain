@@ -1,5 +1,6 @@
+import { drapery } from '../src/render/motion/motion.js'
 import assert from 'node:assert/strict'
-import { Box3, Color, Group, PerspectiveCamera, Scene, Vector3 } from 'three'
+import { PlaneGeometry, Box3, Color, Group, PerspectiveCamera, Scene, Vector3 } from 'three'
 import { riftArt } from '../src/expeditions/rifts/rift-art.js'
 import { stageMountainBelt } from '../src/render/world/escarpment.js'
 import { fauna } from '../src/render/world/fauna.js'
@@ -7,7 +8,7 @@ import { finishNow } from '../src/render/slices.js'
 import { breakableArt } from '../src/render/world/breakable-art.js'
 import { breakables } from '../src/core/breakables.js'
 import { actorVisibility } from '../src/render/actor-visibility.js'
-import { buildingFrustum } from '../src/render/world/visibility.js'
+import { buildingFrustum, stageVisibility } from '../src/render/world/visibility.js'
 import { cacheableAsset } from '../src/server/static-site.js'
 import { wheelZoom } from '../src/client/controls.js'
 import { ultimateButton } from '../src/client/grimoire.js'
@@ -20,6 +21,32 @@ import { callbackStats } from './frame-cadence.js'
 import { cameraRig } from '../src/render/camera.js'
 import { cameraGround } from '../src/render/ground-sampling.js'
 export const frameSteps = {
+  'a standing mage in a steady view'(c) {
+    c.folds = ['mantle', 'hem', 'train-1', 'train1', 'tail-1', 'tail1']
+  },
+  'the cloak is sampled at the beginning and after an hour'(c) {
+    c.samples = []
+    for (const hz of [30, 60, 120]) for (const start of [0, 3600]) {
+      const bones = Object.fromEntries(c.folds.map(key => [key, new Group()]))
+      const animate = drapery(bones, .7)
+      let fastest = 0, travel = 0
+      for (let i = 0; i < hz * 6; i++) {
+        const before = Object.values(bones).map(b => b.quaternion.clone())
+        animate(0, start + i / hz, 1 / hz, 0, 0, 0, 0)
+        if (i < hz) continue
+        c.folds.forEach((key, j) => {
+          const angle = before[j].angleTo(bones[key].quaternion)
+          fastest = Math.max(fastest, angle * hz)
+          if (key === 'hem') travel += angle
+        })
+      }
+      c.samples.push({ start, hz, fastest, travel })
+    }
+  },
+  'each fold moves gently at all three refresh rates'(c) {
+    for (const sample of c.samples)
+      assert.ok(sample.fastest < 1.2 && sample.travel > .5, JSON.stringify(sample))
+  },
   'a cold outdoor arrival'(c) {
     c.scene = new Scene()
     c.hero = { x: 0, z: 0 }
@@ -230,6 +257,27 @@ export const frameSteps = {
   'skip only the fully concealed or offscreen rig and keep its shadow when needed'(c) {
     assert.deepEqual(c.draws, [false, true, false, true])
   },
+  'three adjacent runs of street triangles'(c) {
+    c.street = new PlaneGeometry(10, 10, 64, 3)
+    c.original = c.street.index.array.slice()
+    c.cull = finishNow(stageVisibility(c.street, new Vector3()))
+  },
+  'the near and far runs remain visible around a hidden middle'(c) {
+    c.cull({ intersectsBox: box => box.min.y > 0 || box.max.y < 0 })
+  },
+  'transfer only the moved run and restore only the overwritten slot at full detail'(c) {
+    const { index, drawRange } = c.street
+    const stride = 128 * 3
+    const moved = [{ start: stride, count: stride }]
+    assert.equal(drawRange.count, 2 * stride)
+    assert.deepEqual(index.array.slice(stride, 2 * stride), c.original.slice(2 * stride))
+    assert.deepEqual(index.updateRanges, moved)
+    index.clearUpdateRanges()
+    c.cull(null)
+    assert.deepEqual(index.array, c.original)
+    assert.deepEqual(index.updateRanges, moved)
+  },
+
   'the moon and the player look in different directions'(c) {
     c.sample = buildingFrustum(new PerspectiveCamera(60, 1, .2, 60), { quality: 2, shadow: 2048 })
     c.moon = { intersectsBox: box => box.min.x > 10 }

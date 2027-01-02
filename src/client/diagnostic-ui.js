@@ -68,6 +68,7 @@ function preview(container, report) {
   if (timing.delivery) {
     line('small', t('diagnostic.delivery', timing.delivery))
     if (timing.delivery.peak) line('small', t('diagnostic.deliveryPeak', timing.delivery.peak))
+    if (timing.delivery.peak?.eventAgeMs !== undefined) line('small', t('diagnostic.eventAge', timing.delivery.peak))
     if (timing.delivery.renderGaps !== undefined) line('small', t('diagnostic.renderGaps', timing.delivery))
   }
   const rendering = session?.rendering

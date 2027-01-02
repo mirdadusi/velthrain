@@ -32,6 +32,9 @@ function finishDuel({ w, a, b }) {
   assert.equal(a.duel, undefined)
 }
 export const ringSteps = {
+  'both forms explain that online and solo progress are separate'({ register, login }) {
+    for (const form of [register, login]) assert.match(form, /online.*separate.*solo/i)
+  },
   'a registration form for the first mage'(c) {
     c.register = accountForm(false, 'Willow', '')
     assert.equal(c.register.match(/autocomplete="new-password"/g)?.length, 2)

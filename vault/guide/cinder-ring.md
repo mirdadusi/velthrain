@@ -23,6 +23,14 @@ Use [the Vaultbench project](../projects/velthrain.md) to start with a behaviour
 
 [Vite](../../vite.config.js) derives a SHA-256 revision for each public material. [The static server](../../src/server/static-site.js) checks the exact URL shape, byte limit and revision of the actual bytes. [The worker](../../public/vale-worker.js) may retain up to 16 matching material requests of 1.5 MiB each and 32 generated bundles of 1 MiB each if a proxy rewrites immutable headers. The maximum combined response body allowance is 56 MiB per scope. The browser manages its own HTTP cache separately. A digest mismatch, private or no-store response, redirect, partial range, signed-in API call or invitation must never become a worker entry. Stale versions leave in insertion order. Do not clear the browser profile to fix rendering problems. It can contain solo saves and private party keys.
 
+## Choosing a journey
+
+On the title screen, **Play solo** starts a local mage. **Continue solo** shows the name used when resuming the device save. **The Ashen Vale** marks the online route. On either account form, the solo button below the form uses that same device save. When there is no solo save, the solo appearance controls on Sign in belong below the account form. A returning online mage already has an appearance.
+
+Use your first online mage’s name to sign in. **Sign in and play** resumes the account’s last active slot. **Your characters** shows the roster after authentication. A solo mage with the same name is independent. A private party has its own entry. Switching journeys should never copy equipment, replace the solo save or expose dormant online names before authentication.
+
+The [menu](../../src/main.js) reads the existing solo save and local name preference. The [gateway](../../src/client/community.js) escapes that name before putting it on the solo control. Only a remembered account name can prefill sign-in. No new storage or save conversion is needed. Verify [DD-056](../requirements/DD-056-characters.md) with the [two-journey browser test](../../tests/roster-browser.mjs) and [Phase 17 results](../evidence/phase-17.md).
+
 ## Browser sign-in and AutoFill
 
 [DD-056](../requirements/DD-056-characters.md) covers the original mage name across entry and character selection. The browser may have a saved password even when Velthrain has no local `dd.accountName`. In that case select **Sign in** from the initial registration screen. A remembered name opens sign-in directly.

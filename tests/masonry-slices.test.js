@@ -6,6 +6,22 @@ import { finishNow } from '../src/render/slices.js'
 import { CASTLES, DUNGEONS } from '../src/world/places.js'
 import { BUILDINGS } from '../src/world/houses.js'
 import { floors } from '../src/expeditions/abyss/abyss-plan.js'
+import { masonryKit } from '../src/render/world/masonry.js'
+
+test('plain Crypt blocks skip rotation work even after an angled block in the same material', t => {
+  const b = masonryKit(() => null, () => new T.Sprite()).region(0, 0, true)
+  t.after(() => b.dispose())
+  b.box('stone', 0xababab, 1, 2, 3, 2, 3, 4, .45)
+  b.box('stone', 0xababab, -2, 5, 6, 2, 4, 8)
+  const spy = t.mock.method(T.Matrix4.prototype, 'makeRotationFromQuaternion')
+  const g = b.finish().group.getObjectByName('stone').geometry
+  const rotations = spy.mock.callCount()
+  spy.mock.restore()
+  const cube = new T.BoxGeometry(2, 4, 8).translate(-2, 5, 6)
+  assert.deepEqual(g.attributes.position.array.slice(72), cube.attributes.position.array)
+  assert.deepEqual(g.attributes.normal.array.slice(72), Int16Array.from(cube.attributes.normal.array, n => n * 32767))
+  assert.equal(rotations, 1)
+})
 
 function fixture(onReady) {
   return createArchitecture(

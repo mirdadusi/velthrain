@@ -10,6 +10,8 @@ status: active
 
 Map previews and the approaching camera may request the same scene. A crossing must always publish one complete mesh. Background preparation stays bounded.
 
+Keep the first [Crypt packing pass](../design/travel-preparation.md#slices-ownership-and-memory) bounded even when the approach was skipped. Axis-aligned boxes need no per-part rotation matrix. Angled masonry and authored adjustments must retain their exact normals, UVs, winding and bounds.
+
 ## Acceptance criteria
 
 Use the same [static bounds calculation](../design/travel-preparation.md#slices-ownership-and-memory) for prepared halls and caves. Preserve the original 4,096-vertex masonry limit per block, publish the complete sphere after both passes and compute it from the final authored positions. Visiting a crypt during construction must keep the original triangle, material and visibility order. Compact and detailed runs must keep their world offsets, padding and partial last run.

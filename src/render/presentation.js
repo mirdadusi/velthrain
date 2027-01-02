@@ -48,3 +48,9 @@ export function present(track, point, stamp, dt, distance = 3) {
   }
   return track
 }
+
+// A predicted walk can ease below 8 mm per frame on fast displays.
+// Preserve the displacement threshold for interpolated and solo actors.
+export function walkingFrame(distance, dt, predicted) {
+  return distance > (predicted ? .06 * dt : .008) && distance <= 3
+}

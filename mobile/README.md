@@ -1,6 +1,6 @@
 # Velthrain mobile clients
 
-Android sources **0.45.0 (4500)** and iPhone and iPad **0.32.0 (3200)** retain the application identifier `tech.inspaired.velthrain`. Update through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. Settings shows the downloaded game and installed native client versions separately.
+Android sources **0.45.1 (4501)** and iPhone and iPad **0.32.0 (3200)** retain the application identifier `tech.inspaired.velthrain`. Update through the same distribution channel to preserve local saves and preferences. Removing the app can erase solo progress. Settings shows the downloaded game and installed native client versions separately.
 
 The [hosted game](../vault/evidence/rollout-0450.md) is **0.45.0** at revision `tVsQAa3L`. Android 4500 was submitted for [closed Alpha review](play/README.md) on 1 January 2027. Check Play availability separately.
 

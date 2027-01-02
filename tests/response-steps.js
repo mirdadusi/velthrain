@@ -6,6 +6,18 @@ import { frameReport } from '../src/client/frame-report.js'
 import { acceptInput, inputForStep } from '../src/server/realm-input.js'
 
 export const responseSteps = {
+  'the client keeps renewing east for 1168 milliseconds without a state'(c) {
+    c.tail = []
+    for (let t = 301; t <= 1468; t++) {
+      if (t % 166 === 0) c.walk.sent({ x: 1 }, t)
+      if (t >= 968 && (1468 - t) % 10 === 0) c.tail.push(c.walk.position(t).x)
+    }
+  },
+  'the last half second still advances within the original travel limit'(c) {
+    assert.ok(c.tail.at(-1) <= .6 * 5.8 + 1e-8)
+    assert.ok(c.tail.at(-1) - c.tail[0] > .1)
+    assert.ok(c.tail.every((x, i) => !i || x > c.tail[i - 1]))
+  },
   'an active frame with a shadow pass and program growth'(c) {
     let t = 0
     c.frames = frameReport(undefined, () => t)
@@ -115,6 +127,29 @@ export const responseSteps = {
     c.receive(.2, c.ack, 200)
     c.receive(.3, c.ack, 300)
   },
+  'a held walk receives eleven straight steps together after a long gap'(c) {
+    for (let t = 332; t <= 1400; t += 166) c.ack = c.walk.sent({ x: 1 }, t)
+    c.before = c.walk.position(1400).x
+    assert.equal(c.walk.held, false) // Still easing when the burst arrives.
+    for (let i = 4; i <= 14; i++) c.receive(i / 10, Math.min(c.ack, Math.floor(i * 100 / 166) + 1), 1400)
+  },
+  'the displayed mage resumes without jumping and catches up within a quarter second'(c) {
+    const start = c.walk.position(1400).x
+    assert.ok(Math.abs(start - c.before) < .01, 'burst jumped ' + (start - c.before))
+    assert.ok(c.walk.position(1500).x > start)
+    assert.ok(c.walk.position(1650).x >= 1.4 * 5.8)
+  },
+  'a delayed browser message reaches the handler with a usable event timestamp'(c) {
+    c.clock.received(1200, .05, [50, 1, 0, 0, 0, 0], 3, 477.6)
+  },
+  'report its age separately from decode and host spacing without saving the timestamp'(c) {
+    const { peak } = c.clock.snapshot().delivery
+    assert.equal(peak.eventAgeMs, 722)
+    assert.equal(peak.spacingMs, 50)
+    assert.equal(peak.decodeMs, 3)
+    assert.ok(!JSON.stringify(peak).includes('477.6'))
+  },
+
   'a world update arrives after a 250 ms gap'(c) {
     const next = c.walk.sent({ x: 1 }, 333)
     c.walk.sent({ x: 1 }, 500)

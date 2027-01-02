@@ -77,6 +77,11 @@ Scenario: A street performer passes behind a building
   When the wall fades and the camera turns away under a moving light
   Then skip only the fully concealed or offscreen rig and keep its shadow when needed
 
+Scenario: A turn reveals two separated parts of a street
+  Given three adjacent runs of street triangles
+  When the near and far runs remain visible around a hidden middle
+  Then transfer only the moved run and restore only the overwritten slot at full detail
+
 Scenario: A tower casts a shadow from outside the screen
   Given the moon and the player look in different directions
   When the city checks masonry against both views
@@ -129,6 +134,8 @@ On a forest walk or camera turn, skip unchanged instance matrices in GPU updates
 Full character detail applies at creation to monsters and residents as well as the mage. Keep the compact automatic budgets available when the player prefers performance. Check the [monster render audit](../evidence/monster-render.md) and [frame budget](../../src/render/frame-budget.js). [Street residents](../../src/render/world/city.js) follow the same character detail preference.
 
 During crowded play, bound [remote outfit changes](../design/renderer-pacing.md#live-outfit-changes) independently of first arrivals. Preserve the local mage, attack clocks, warning, motion and chosen quality. Abandon obsolete requests. Measure the worst live interval separately from capture delay on Low touch and Ultra.
+
+During a turn in Low, keep unchanged sections in the current index buffer. Preserve exact triangle order across a hidden gap, delayed draws, shadows and a change to full detail. For [crowd timing](../design/renderer-pacing.md#timing-the-longest-interval), record callback timestamps and entry times separately. Keep diagnosis local to the test page.
 
 ## Decisions
 

@@ -15,7 +15,7 @@ export function accountForm(login, last, rules) {
         <input id="username" name="username" ${account}></label>
       <label for="current-password">${tr('entry.password')}
         <input id="current-password" name="password" autocomplete="current-password" ${password}></label>
-      <small>${tr('entry.signInWithYourFirstMage')}</small>
+      <small>${tr('entry.signInWithYourFirstMage')} ${tr('entry.separateProgress')}</small>
       ${feedback}
       <button type="submit" class="primary">${tr('entry.signInAndPlay')}</button>
       <button type="submit" class="framed" id="chooseCharacters">${tr('entry.yourCharacters')}</button>
@@ -31,7 +31,7 @@ export function accountForm(login, last, rules) {
     <label for="passAgain">${tr('entry.confirmPassword')}
       <input id="passAgain" name="confirm-password" autocomplete="new-password" type="password"
         maxlength="128" required placeholder="${tr('entry.repeatPassword')}"></label>
-    <small>${tr('entry.yourFirstMageSPublicName')}</small>
+    <small>${tr('entry.yourFirstMageSPublicName')} ${tr('entry.separateProgress')}</small>
     ${feedback}
     <button type="submit" class="primary">${tr('entry.createEnter')}</button>
   </form>`

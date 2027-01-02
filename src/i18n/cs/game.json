@@ -19,8 +19,6 @@
   "game.sessionFrames": "Od vstupu do hry · snímky ≥ 250 ms: {stalls} · nejdelší {longest} ms",
   "game.healingPotion": "Léčivý lektvar",
   "game.recover55OfYourMaximumHealth": "Obnoví 55 % maximálního zdraví. U sebe můžeš mít až pět lektvarů.",
-  "game.continueJourney": "Pokračovat v cestě",
-  "game.beginJourney": "Vydat se na cestu",
   "game.sCooldown": "s do obnovení",
   "game.overheadView": "Pohled shora",
   "game.landscapeView": "Pohled do krajiny",

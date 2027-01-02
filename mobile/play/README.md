@@ -1,16 +1,20 @@
 # Velthrain · Google Play preparation
 
-**Android 0.45.0 (4500)** was submitted for closed Alpha review on 1 January 2027. At submission 4200 was the latest version available to testers. Check the release status in Play Console before reporting an upgrade.
+[Android 0.45.1 (4501)](../../vault/evidence/rollout-0451.md) is the Alpha feedback patch. Play Console confirmed that 4500 was published on the existing closed Alpha track before this update.
 
 ## Update existing closed testers
 
-The [hosted game 0.45.0](../../vault/evidence/rollout-0450.md) runs in existing launchers. Keep the same app, account, installation, saved data and closed Alpha enrollment.
+The [hosted game](../../vault/evidence/rollout-0451.md) runs in existing launchers. Keep the same app, account, installation, saved data and closed Alpha enrollment.
 
-1. Fully close Velthrain and reopen it online. In Settings check **Game 0.45.0** and web revision `tVsQAa3L`. Build 3200 reports **Client Android 0.32.0**. Build 4200 reports **Client Android 0.42.0**. After a successful 4500 update check for **Client Android 0.45.0**.
+1. Fully close Velthrain and reopen it online. In Settings check **Game 0.45.1** and web revision `DAZn-Qkc`. Build 3200 reports **Client Android 0.32.0**. Build 4200 reports **Client Android 0.42.0**. Build 4500 reports **Client Android 0.45.0**. After a successful 4501 update check for **Client Android 0.45.1**.
 2. Open a saved mage, check the touch layout, rotate the device, switch apps and return to the same session. Record the outcome and both versions in the [feedback log](closed-test-feedback.md). Leave out account details.
 3. For an older launcher, first check which release is available to the enrolled account. Open the [Play listing](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain) and choose **Update** if offered. If the device is enrolled in another track, check [Google's track and version rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) before changing any enrollment.
 
 For each Android release, run `node mobile/android/version.mjs --write` after updating the game version. Check the latest uploaded code and use a higher unused number. Keep the same application ID, upload key, existing **closed Alpha** track, lists and countries. Do not pause or replace the test. Review the [track eligibility rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) and [continuous enrollment requirement](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en). Switching into Internal changes eligibility for Alpha. Each tester should stay in their current test. Verify the signed bundle, privacy disclosures and upgrade behavior, then submit only the intended release for review.
+
+### Android 0.45.1 (4501) closed test notes
+
+> Thanks for your Alpha feedback! We fixed a cloak that shook more the longer you played. Continue solo now shows your device’s mage, and The Ashen Vale is marked Online. Walking eases through brief delays, and controls keep responding when the browser slows its timer. Please try switching characters, walking through a crowd and returning to the Crypt.
 
 ### Android 0.45.0 (4500) closed test notes
 

@@ -19,8 +19,6 @@
   "game.sessionFrames": "This session · {stalls} frames ≥ 250 ms · longest {longest} ms",
   "game.healingPotion": "Healing Potion",
   "game.recover55OfYourMaximumHealth": "Recover 55% of your maximum health. Carry up to five potions.",
-  "game.continueJourney": "Continue Journey",
-  "game.beginJourney": "Begin Journey",
   "game.sCooldown": "s cooldown",
   "game.overheadView": "Overhead view",
   "game.landscapeView": "Landscape view",

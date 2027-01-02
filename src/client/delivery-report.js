@@ -22,7 +22,7 @@ export function deliveryReport() {
     if (Number.isFinite(renderMs) && renderMs >= 0)
       renderMaxMs = Math.max(renderMaxMs ?? 0, Math.min(60000, Math.floor(renderMs)))
   }
-  function receive(now, elapsed, dt, decode, framesKeptUp) {
+  function receive(now, elapsed, dt, decode, framesKeptUp, eventStamp) {
     if (!measured(dt) || !(elapsed >= 0)) return pause()
     totals ??= { samples: 0, gaps: 0, hostGaps: 0, burstGaps: 0, heldGaps: 0, maxDecodeMs: 0, peak: null }
     const [spacingMs, simulationMs, publicationMs, preparationMs, queuedKiB, skip] = dt
@@ -53,7 +53,13 @@ export function deliveryReport() {
         row.renderMaxMs = renderMaxMs
         totals.renderGaps = (totals.renderGaps ?? 0) + Number(renderMaxMs >= 250)
       }
-      if (!totals.peak || gapMs > totals.peak.gapMs) totals.peak = row
+      if (!totals.peak || gapMs > totals.peak.gapMs) {
+        // MessageEvent creation can be much later than socket receipt.
+        // Never mix an epoch timestamp with the local performance clock.
+        if (Number.isFinite(eventStamp) && eventStamp > 0 && eventStamp <= now)
+          row.eventAgeMs = Math.min(60000, Math.round(now - eventStamp))
+        totals.peak = row
+      }
       pending = { row, until: now + 50 }
     }
     renderMaxMs = undefined

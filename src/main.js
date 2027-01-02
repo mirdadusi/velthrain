@@ -301,7 +301,10 @@ const cmd = (id, label, style = 'menuBtn') =>
   '<button class="' + style + '" data-do="' + id + '">' + label + '</button>'
 const row = (a, b) => '<div class="row"><b>' + a + '</b><span>' + b + '</span></div>'
 const lore = (s) => '<p class="lore">' + s + '</p>'
-const titleLabel = () => put('#enter', saved ? tr('game.continueJourney') : tr('game.beginJourney'))
+function titleLabel() {
+  put('#enter span', saved ? tr('entry.continueSolo') : tr('entry.playSolo'))
+  put('#enter small', saved ? prefs.name : tr('entry.onDevice'))
+}
 function toast(title, desc = '', delay = 2900) {
   clearTimeout(noticeTimer)
   $('#toast').innerHTML = esc(title) + (desc ? '<small>' + esc(desc) + '</small>' : '')
@@ -514,6 +517,7 @@ function saveSettings() {
   prefs.name = cleanName(el.value)
   if (saved && state.panel !== 'coop') saved.players.me.name = prefs.name
   if (self() && !online()) self().name = prefs.name
+  titleLabel()
   save('settings', prefs)
 }
 function open(key, returnTo = '') {
@@ -579,7 +583,7 @@ function open(key, returnTo = '') {
   if (gate(key)) {
     heading = 'The Ashen Vale'
     mode = 'gate'
-    body = gateway(entered || read('accountName'), key === 'login', !!saved, newMage(), read('conduct') === 1, lineageOf(prefs).id)
+    body = gateway(entered || read('accountName'), key === 'login', saved && prefs.name, newMage(), read('conduct') === 1, lineageOf(prefs).id)
   }
   if (key === 'privacy') {
     heading = tr('game.privacySafety')
@@ -1537,7 +1541,7 @@ function listen(ws, url, citizen, deadline) {
       // public realm and invitation parties, including sparse field updates.
       if (received === undefined) timing.pause()
       else {
-        timing.received(received, m.world.time, m.dt, performance.now() - received)
+        timing.received(received, m.world.time, m.dt, performance.now() - received, e.timeStamp)
         if (profile.running) profile.received(received)
       }
       state.world = m.world
@@ -1982,11 +1986,16 @@ function sendControls(input) {
   const packet = sessionInput.packet(input, performance.now())
   if (packet) socket.send(JSON.stringify(packet))
 }
-setInterval(() => {
+// A mobile browser can defer timers while visible frames continue. Poll
+// live controls once on a late frame, never replay missed timer ticks.
+let lastPoll = 0
+function pollControls(now) {
+  lastPoll = now
   if (online() && !sessionInput.paused && socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 64000) {
     sendControls(control.input())
   }
-}, 1000 / 30)
+}
+setInterval(() => pollControls(performance.now()), 1000 / 30)
 
 const arrivalTransient = new Set(['attack', 'cast', 'hit', 'blink', 'fire', 'storm', 'nova', 'slam'])
 function feedback(e, events) {
@@ -2347,6 +2356,7 @@ function frame(now) {
   control.pollPad(dt)
   if (!state.world || state.loading) return
   const began = performance.now()
+  if (online() && !state.panel && began - lastPoll >= 50) pollControls(began)
   performanceReport.sample(now, !state.panel, !!state.panel)
   if (prefs.adaptive && !state.panel) {
     // Drop partial windows on return from a menu, preserving the live tier.

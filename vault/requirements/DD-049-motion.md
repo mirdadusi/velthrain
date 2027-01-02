@@ -12,9 +12,16 @@ A walk should look steady at 30, 60 and 120 Hz. Keep locations, hit tests and co
 
 At 15, 30, 60 and 120 Hz the same accelerating Mirror Hound or Hadrun should arrive on the same pair of paws. A stop should settle within 0.4 seconds. The [strike requirement](DD-004-combat.md) covers bracing through the next attack.
 
+Keep the idle cloak moving gently even after an hour. Its hem and both tails must keep breathing at the same pace regardless of session length. Preserve reactions to steps, turns and falls. See [cloak motion](../design/ADR-002-rigs.md#cloak-motion).
+
 ## Acceptance criteria
 
 ```gherkin
+Scenario: A cloak stays calm late in a session
+  Given a standing mage in a steady view
+  When the cloak is sampled at the beginning and after an hour
+  Then each fold moves gently at all three refresh rates
+
 Scenario: Walking between snapshots
   Given a mage moving east at six metres per second
   When the browser draws a 20 Hz walk at three refresh rates

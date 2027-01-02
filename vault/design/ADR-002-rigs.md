@@ -19,6 +19,12 @@ A rigid string stretched during bow draw, a frozen attack could snap to guard, a
 
 Share immutable geometry buffers. Give each actor a skeleton and local transition state. Use a shorter draw range on a separate geometry view during face and armor inspection. Keep the full figure unchanged. Align the corneal surface and eyelids with the same eye rig. Let the hunter’s bow limbs flex on draw. Support the front foot during the strike, blend interruptions from the current pose and start falls from the pose that was hit.
 
+## Cloak motion
+
+The [drapery function](../../src/render/motion/motion.js) shares an idle wave across the mantle, hem, corners and tails. Multiplying elapsed seconds by a wind-dependent rate amplified each change in wind with session age. Use a constant 2.7 radians per second plus the actor phase and a bounded offset of 0.05 radians times the gust. Turn, spring, gait, attack and fall inputs stay independent. No cloth simulation, extra per-frame storage, mesh, rig or shader change is needed.
+
+[DD-049](../requirements/DD-049-motion.md) compares six joints at 30, 60 and 120 Hz after a second of settling. Require peak sampled idle speed below 1.2 radians per second and at least 0.5 radians of total hem travel over five seconds. Check the [replay and limits](../evidence/phase-17.md) before tuning the spring constants.
+
 ## Painted skin and entry stills
 
 [DD-005](../requirements/DD-005-gear.md) covers two face meshes per appearance. Keep the eight [landmark rows](../../src/render/actors/visages.js) in the same 1774 × 887 coordinate space on both. Pigment follows bind-space coordinates. Eyes and hair have their own geometry. The six [entry stills](../../tools/mage-portraits.mjs) capture the live model under studio lighting. Repainting only a still leaves the moving mage unchanged and the next capture replaces it. Check the [image matrix](../guide/visual-editing.md#image-matrix) and [coverage limits](visual-authoring.md#what-was-checked) before reviewing a replacement.
