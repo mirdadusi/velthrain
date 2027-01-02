@@ -73,7 +73,76 @@ export function* stageMountainBelt(coarse) {
   return geo
 }
 
-export function escarpment(scene, key, geometry) {
+// Build after the shared normals. Store consecutive angular sectors twice
+// so a view crossing north still needs only one draw and no index uploads.
+export function* stageMountainWindow(geometry) {
+  const sectors = 32
+  const position = geometry.attributes.position
+  const original = geometry.index.array
+  const stride = original[2]
+  const columns = stride / sectors
+  const size = original.length / sectors
+  const indices = new Uint16Array(original.length * 2)
+  const boxes = []
+  const point = new T.Vector3()
+  for (let i = 0; i < sectors; i++) {
+    if (i % 8 === 0) yield
+    const box = new T.Box3()
+    const first = i * columns
+    let dest = i * size
+    for (let row = 0; row < position.count; row += stride) {
+      // Include both ends of each strip, including the seam vertex.
+      for (let col = first; col <= first + columns; col++)
+        box.expandByPoint(point.fromBufferAttribute(position, row + col % stride))
+      if (row + stride >= position.count) break
+      const start = (row + first) * 6
+      indices.set(original.subarray(start, start + columns * 6), dest)
+      dest += columns * 6
+    }
+    boxes.push(box.expandByScalar(.1))
+  }
+  indices.copyWithin(original.length, 0, original.length)
+  geometry.setIndex(new T.BufferAttribute(indices, 1))
+  geometry.setDrawRange(0, original.length)
+  const clip = new T.Matrix4(), last = new T.Matrix4(), frustum = new T.Frustum()
+  let valid = false
+  function visible(box) {
+    // The shader overrides depth. Only x and y clip planes apply here.
+    for (let i = 0; i < 4; i++) {
+      const plane = frustum.planes[i], n = plane.normal
+      point.set(n.x > 0 ? box.max.x : box.min.x, n.y > 0 ? box.max.y : box.min.y,
+        n.z > 0 ? box.max.z : box.min.z)
+      if (plane.distanceToPoint(point) < 0) return false
+    }
+    return true
+  }
+  return camera => {
+    clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    if (valid && last.equals(clip)) return
+    last.copy(clip)
+    valid = true
+    frustum.setFromProjectionMatrix(clip)
+    // Exclude the longest circular run of definitely hidden sectors.
+    let first = -1, previous = -1, skip = 0, start = 0
+    for (let i = 0; i < sectors; i++) {
+      if (!visible(boxes[i])) continue
+      if (first < 0) first = i
+      if (i - previous - 1 > skip) {
+        start = i
+        skip = i - previous - 1
+      }
+      previous = i
+    }
+    const seam = sectors - previous + first - 1
+    if (seam >= skip) {
+      start = first
+      skip = seam
+    }
+    geometry.setDrawRange(Math.max(0, start) * size, first < 0 ? 0 : (sectors - skip) * size)
+  }
+}
+
+export function escarpment(scene, key, geometry, select) {
   const uniforms = {
     grain: { value: patina() },
     mist: { value: scene.fog.color },
@@ -132,11 +201,13 @@ export function escarpment(scene, key, geometry) {
   )
   peaks.name = 'Outer ranges'
   peaks.frustumCulled = false
-  peaks.renderOrder = -19
+  // Let opaque foreground depth reject hidden mountain fragments on touch.
+  peaks.renderOrder = select ? 998 : -19
   scene.add(peaks)
-  return (visible, cloud, frost) => {
+  return (visible, cloud, frost, camera) => {
     peaks.visible = visible
     if (!visible) return
+    select?.(camera)
     uniforms.sun.value.subVectors(key.position, key.target.position).normalize()
     uniforms.glow.value.copy(key.color).multiplyScalar(key.intensity * 0.32)
     uniforms.cloud.value = cloud

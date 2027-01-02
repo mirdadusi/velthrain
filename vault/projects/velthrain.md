@@ -7,6 +7,10 @@ tags: [velthrain, sdd, bdd, tdd]
 
 # Velthrain
 
+**[Alpha feedback patch 0.45.2](../evidence/rollout-0452.md)** · [Release checks](../requirements/DD-081-release.md) · [Android test route](../../mobile/play/closed-test-feedback.md)
+
+**[Phase 19 · Tablet frame time and image quality](../evidence/phase-19.md)** · Local work on [resolution recovery](../design/adaptive-recovery.md), [lighting and visibility](../design/renderer-pacing.md#tablet-frame-budget), the [mage silhouette](../evidence/phase-19.md#white-outline-on-the-local-mage) and the [device check](../guide/frame-time.md#measure-one-minute-on-a-tablet).
+
 **[Phase 18 · Steering during a delayed update](../evidence/phase-18.md)** · Local follow-up to 0.45.1 covering [rapid turns](../design/walk-continuity.md#rapid-steering) and [stick release](../design/delivery-timing.md#isolating-a-pause).
 
 **[Alpha feedback patch 0.45.1](../evidence/rollout-0451.md)** · [Release checks](../requirements/DD-081-release.md) · [Android feedback route](../../mobile/play/closed-test-feedback.md)

@@ -9,6 +9,8 @@
   "diagnostic.profileFrames": "{seconds} s · {count} frames · {slow} ≥50 ms · {stalls} ≥250 ms",
   "diagnostic.profileLegend": "Average / 95th percentile in milliseconds",
   "diagnostic.profileFrame": "Frame interval",
+  "diagnostic.profileAfter": "End of game work to next callback",
+  "diagnostic.profileCallbackAge": "Frame timestamp age at callback",
   "diagnostic.profileClient": "Game logic and HUD",
   "diagnostic.profileScene": "Scene preparation",
   "diagnostic.profileWorld": "↳ Camera and world",

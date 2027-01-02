@@ -88,6 +88,7 @@ test('only an outdoor landscape needs the ring and abandoned geometry stays deta
     assert.equal(sky.prepare(1, room).next().done, true)
     assert.deepEqual(ranges(), [ring])
   }
+  assert.ok(ring.geometry.drawRange.count < 384 * 28 * 3, 'omit the hidden half of the touch skyline')
 })
 
 test('full fog keeps the road visible across weather tiers without exposing the terrain edge', t => {

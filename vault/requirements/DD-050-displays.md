@@ -12,11 +12,18 @@ Change the 3D cost independently from the HUD. A poor stretch should recover gra
 
 ## Acceptance criteria
 
+Target sustained 30 fps on constrained tablets while keeping Ultra at 60 fps or faster on capable devices. A stable 20–23 fps after a slow start may try one sharper step. Give it back promptly when it costs too much. Never cap a fast display or override fixed settings. Preserve the visible skyline, labels, warnings and control coordinates. The [tablet design](../design/renderer-pacing.md#tablet-frame-budget) separates local callback timing from GPU time.
+
 For 0.44.0 a stationary landscape view may reuse [static floor samples](../design/ground-sampling.md#standing-still) at identical coordinates. Keep camera motion, wall avoidance, tides, animation and every world draw live. A shift in either coordinate must read the new terrain immediately.
 
 Keep the [standing HUD](../design/renderer-pacing.md#standing-controls) responsive to a changed action, shortcut or danger on its usual update. Avoid rewriting the same quest action, signature visibility or key label and rift visibility.
 
 ```gherkin
+Scenario: Recover some definition after a slow tablet start
+  Given a tablet using automatic detail at its lowest scene tier
+  When a slow start settles at twenty frames per second for eight seconds
+  Then try the middle resolution and retreat if the extra pixels slow the tablet
+
 Scenario: A mage waits without a signature spell
   Given a hidden signature control and a mage without a school
   When the HUD refreshes twice and a stale control becomes visible between refreshes
@@ -164,6 +171,8 @@ During a turn in Low, keep unchanged sections in the current index buffer. Prese
 [Runtime](../../src/client/mobile-runtime.js) · [Resolution policy](../../src/render/frame-budget.js) · [Scene](../../src/render/view.js) · [Local profiler](../../src/client/local-profile.js) · [GPU timer](../../src/render/gpu-profile.js) · [Diagnostics screen](../../src/client/diagnostic-ui.js)
 
 ## Verification
+
+[Phase 19 measurements and physical acceptance](../evidence/phase-19.md) · [Automatic image replay](../../tests/adaptive-browser.mjs) · [Skyline coverage](../../tests/escarpment.test.js)
 
 [Intervals during repeated travel](../design/sustained-play.md#messages-between-draws) · [Phase 12 measurements](../evidence/character-return.md)
 

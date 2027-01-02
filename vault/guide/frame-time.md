@@ -145,7 +145,7 @@ Open the production client from a clean browser context. Sign in or enter solo o
 
 Run `node tests/viewport-browser.mjs` to force a real browser scale change in Chromium. To compare a previous production bundle, append its dist directory. Set `WEBKIT_BIN` to an existing Playwright WebKit executable for a separate event replay. See the [coordinate conversion](../design/play-viewport.md) and [coverage limits](../evidence/viewport-0345.md).
 
-To separate slow-frame recovery from page zoom, run `node tests/adaptive-browser.mjs "$REFERENCE/dist"`. It uses a real renderer with synthetic callback times. The expected Low drawing widths are 822, 658, 731 and 822 pixels. The movement control stays in CSS coordinates throughout. For Winter Crown use `VELTHRAIN_COMBAT=falls node tests/visibility-browser.mjs "$REFERENCE"` in addition to the Sanctuary run. The two views use identical equipment.
+To separate slow-frame recovery from page zoom, run `node tests/adaptive-browser.mjs "$REFERENCE/dist"`. It uses a real renderer with synthetic callback times. The expected Low drawing widths are 822, 658, 731 and 822 pixels. The synthetic clock runs at 15, 20.3 and 30 Hz. The middle width must return during the 20.3 Hz segment. The test also counts redundant clears of an already empty label canvas. The movement control stays in CSS coordinates throughout. For Winter Crown use `VELTHRAIN_COMBAT=falls node tests/visibility-browser.mjs "$REFERENCE"` in addition to the Sanctuary run. The two views use identical equipment.
 
 ## Measure crossings and returns
 
@@ -174,6 +174,8 @@ Each row shows the mean and the 95th percentile in milliseconds. The summary als
 | Row | What is measured | Next check |
 | --- | --- | --- |
 | Frame interval | Time between active animation callbacks | Compare repeat runs and the two hitch counts. Browser scheduling and display refresh affect this interval. |
+| End of game work to next callback | Time after the completed game loop until the next active callback begins | Some waiting is normal at display cadence. Compare with frame interval, WebGL and GPU rows. Browser tasks, display pacing and GPU pressure can overlap. |
+| Frame timestamp age at callback | Time from the browser’s supplied animation timestamp to actual callback entry | Look for a rise during stalls. This overlaps the preceding row. Never add the two. |
 | Game logic and HUD | Controls, solo simulation or online movement prediction, event handling and the HUD inside the client loop | Compare solo and online, then idle and casting. Server simulation and asynchronous packet handling occur outside this span. |
 | Scene preparation | Actor and terrain updates, animation and scene matrices before drawing | Rotate in place, enter a crowded street and revisit it. Look for large changes during first use. |
 | ↳ Camera and world | Camera, sky, weather, wildlife, shadow scheduling, scenery, residents and world markers | Compare the first turn and the same turn after streaming finishes. |
@@ -184,7 +186,7 @@ Each row shows the mean and the 95th percentile in milliseconds. The summary als
 | GPU | A subset of draw submissions with valid hardware timer results | Lower resolution first. GPU work can overlap CPU work, so adding this time to the other rows would double count some work. |
 | World update gap | Elapsed time between consecutive state messages as observed on the client | Compare with frame hitches. The average absolute change between adjacent gaps measures jitter. Server pacing, the link and a busy browser can all change this value. It is not a round-trip measurement. |
 
-The [client sampler](../../src/client/local-profile.js) allocates ten fixed histograms totalling 76,960 bytes on demand. It keeps totals and counts, without recording individual events. Percentiles use tenths below 100 ms and whole milliseconds above, with an overflow bucket at 1,023 ms. The maximum retains longer intervals. The [GPU timer](../../src/render/gpu-profile.js) allows a single WebGL2 elapsed-time query in flight, checks readiness on a later frame and polls a busy query at most every 125 ms. Disjoint or unavailable results are skipped. A missing GPU row means no valid sample was available. Sampling can itself add overhead. Repeat with the test off when investigating a borderline case.
+The [client sampler](../../src/client/local-profile.js) allocates twelve fixed histograms totalling 92,352 bytes on demand. It keeps totals and counts, without recording individual events. Percentiles use tenths below 100 ms and whole milliseconds above, with an overflow bucket at 1,023 ms. The maximum retains longer intervals. The [GPU timer](../../src/render/gpu-profile.js) allows a single WebGL2 elapsed-time query in flight, checks readiness on a later frame and polls a busy query at most every 125 ms. Disjoint or unavailable results are skipped. A missing GPU row means no valid sample was available. Sampling can itself add overhead. Repeat with the test off when investigating a borderline case.
 
 The counters below the table use the renderer's existing totals across shadow, world and film passes. Draw calls and triangles are means per submitted frame. Texture and geometry counts are independent peaks. They cannot establish GPU memory usage. No additional readback or diagnostic upload is needed.
 
@@ -296,7 +298,7 @@ When [the governor](../../src/client/mobile-runtime.js) reaches 0.60, Automatic 
 | --- | --- | --- |
 | 0.75 | 822 × 494 | Below 27 fps go to the intermediate scale. Below 20 fps go straight to emergency. |
 | 2/3 | 731 × 439 | Below 18.5 fps use emergency. Normally two windows at 36 fps or better, or four steady 30 Hz windows, restore 0.75. |
-| 0.60 | 658 × 395 | Normally two consecutive windows at 24 fps or better restore the intermediate scale. |
+| 0.60 | 658 × 395 | Normally two consecutive windows at 24 fps or better restore the intermediate scale. Four consecutive windows from 20 to below 24 fps can try it too. The next complete window must retain at least 95% of the last rate. See [Phase 19](../evidence/phase-19.md). |
 
 Both lower scales retain the 340,000-pixel limit at 100%, so a large tablet can hit the same limit at either scale. Sharp image pins the selected preset’s pixel scale, while Frame rate follows the scene tier directly. See the [measured comparison](../evidence/clarity.md). Fixed Ultra uses its existing budgets. A Full override builds the high-detail rig for monsters and residents as well as the mage on Low. Automatic keeps the lighter fallback. See [the appearance audit](../evidence/monster-render.md).
 

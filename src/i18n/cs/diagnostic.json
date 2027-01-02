@@ -9,6 +9,8 @@
   "diagnostic.profileFrames": "{seconds} s · počet snímků {count} · {slow} ≥50 ms · {stalls} ≥250 ms",
   "diagnostic.profileLegend": "Průměr / 95. percentil v milisekundách",
   "diagnostic.profileFrame": "Interval mezi snímky",
+  "diagnostic.profileAfter": "Od konce práce hry do dalšího volání",
+  "diagnostic.profileCallbackAge": "Stáří časové značky snímku při volání",
   "diagnostic.profileClient": "Herní logika a rozhraní",
   "diagnostic.profileScene": "Příprava scény",
   "diagnostic.profileWorld": "↳ Kamera a svět",

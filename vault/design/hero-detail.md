@@ -23,6 +23,12 @@ Nearby mages share this outfit. Distant companions keep their separate silhouett
 
 The [surface shader](../../src/render/actors/surface-detail.js) adds a soft reflection on the camera side of the local mage on mobile Low. The effect scales with how much of the model fits in one pixel. Metal highlights broaden as the detail shrinks. The shader reuses the existing footprint calculation. A separate material cache entry enables the effect without changing a companion or portrait using the same school colors. It adds one scalar uniform and no texture, scene light or render pass.
 
+## Low silhouette
+
+The local mage on Low already has a camera-facing fill. A second blue-white edge added to the general material rim can turn a single hair or sleeve pixel pale. At a small drawing size that pixel covers several display pixels. Use the existing local fill selection to suppress the two synthetic rim contributions. Preserve the actual light response, gem and crest emission, and the independent damage pulse. This needs no edge filter or additional render pass.
+
+Run `HERO_EDGES=1 node tests/ultra-clarity-browser.mjs` to check the dark Sanctuary view at Low and emergency resolution. Check pale hair and sleeve pixels separately from the bright staff and crest. The [material selection test](../../tests/actor-pressure.test.js) covers companions and portraits.
+
 ## Measurements and checks
 
 | Repeatable check | Earlier | Current |

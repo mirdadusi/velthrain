@@ -1,6 +1,6 @@
 import { gpuProfile } from '../render/gpu-profile.js'
 
-// Allocate only on Start. Ten distributions use 76,960 bytes together.
+// Allocate only on Start. Twelve distributions use 92,352 bytes together.
 // Resolve sub-millisecond work below 100 ms and whole milliseconds above.
 function timings() {
   const bins = new Uint32Array(1924)
@@ -55,6 +55,7 @@ export function localProfile(clock = () => performance.now()) {
     reset()
     data = {
       frame: timings(), client: timings(), scene: timings(), draw: timings(), gpu: timings(), updates: timings(),
+      after: timings(), age: timings(),
       world: timings(), actors: timings(), effects: timings(), transforms: timings(),
       sequence: 0, maximum: 0, worst: null,
       draws: 0, calls: 0, triangles: 0, textures: 0, geometries: 0,
@@ -124,6 +125,10 @@ export function localProfile(clock = () => performance.now()) {
     // The animation timestamp may already be stale when the callback starts.
     const interval = began - lastFrame
     if (interval > 0) {
+      if (finished >= lastFrame && finished <= began) {
+        data.after.add(began - finished)
+        data.age.add(Math.max(0, began - scheduled))
+      }
       if (interval > data.maximum) {
         data.maximum = interval
         data.worst = lastFrame <= drawStart && drawStart <= drawEnd && drawEnd <= finished && finished <= began
@@ -151,6 +156,7 @@ export function localProfile(clock = () => performance.now()) {
         age: round(peak.age), gpu: peak.gpu === null ? null : round(peak.gpu) },
       elapsedMs: Math.round(data.elapsedMs), hitches50: data.hitches50, hitches250: data.hitches250,
       frame: data.frame.read(), client: data.client.read(), scene: data.scene.read(), draw: data.draw.read(),
+      after: data.after.read(), age: data.age.read(),
       world: data.world.read(), actors: data.actors.read(), effects: data.effects.read(), transforms: data.transforms.read(),
       resources: data.draws ? {
         calls: Math.round(data.calls / data.draws), triangles: Math.round(data.triangles / data.draws),

@@ -13,6 +13,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { terrainHeight as height, trail, clear } from '../../world/land.js'
 import { grove, stream, sectorSize } from '../../world/grove.js'
 import { sceneryQuality } from '../frame-budget.js'
+import { guardLandscapeLights } from '../landscape-lights.js'
 import { detailRanges, instanceBatch, lightScenery } from './visibility.js'
 
 const V = THREE.Vector3
@@ -704,6 +705,7 @@ export function* wildsSteps(scene, camera, surfaceMap, settings, maps = requestW
   const foliage = wildMaterial({ ...leafOptions, map: pineMap }, wind)
   const blades = wildMaterial(leafOptions, wind, true)
   const autumn = wildMaterial(leafOptions, wind)
+  for (const material of [bark, stone, foliage, blades, autumn]) guardLandscapeLights(material, settings)
   const batches = []
   const batchIds = new Map()
   function batch(geometry, material, name, size, shadow = false) {

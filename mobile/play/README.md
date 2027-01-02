@@ -12,6 +12,12 @@ The [hosted game](../../vault/evidence/rollout-0451.md) runs in existing launche
 
 For each Android release, run `node mobile/android/version.mjs --write` after updating the game version. Check the latest uploaded code and use a higher unused number. Keep the same application ID, upload key, existing **closed Alpha** track, lists and countries. Do not pause or replace the test. Review the [track eligibility rules](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) and [continuous enrollment requirement](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en). Switching into Internal changes eligibility for Alpha. Each tester should stay in their current test. Verify the signed bundle, privacy disclosures and upgrade behavior, then submit only the intended release for review.
 
+### Android 0.45.2 (4502) closed test notes
+
+> Thanks for your Alpha feedback! We fixed the pale outline around your mage on Low, reduced drawing work on tablets and improved image recovery after a slow start. Quick turns and stops respond better during brief online delays. Please try a crowded fight and check your mage in daylight and at night. Keep your app data when updating.
+
+[Release record](../../vault/evidence/rollout-0452.md) · [Upgrade checks](closed-test-feedback.md)
+
 ### Android 0.45.1 (4501) closed test notes
 
 > Thanks for your Alpha feedback! We fixed a cloak that shook more the longer you played. Continue solo now shows your device’s mage, and The Ashen Vale is marked Online. Walking eases through brief delays, and controls keep responding when the browser slows its timer. Please try switching characters, walking through a crowd and returning to the Crypt.

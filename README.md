@@ -4,6 +4,18 @@ Velthrain is a dark fantasy action RPG for the browser, Android and iOS. Explore
 
 **[Play online](https://relax.inspaired.tech/velthrain/)** · [Download version 0.31.0](https://github.com/mirdadusi/velthrain/releases/tag/v0.31.0) · [Privacy policy](https://relax.inspaired.tech/velthrain/privacy.html) · [Controls](#controls) · [Hosting](#host-online) · [Licenses and credits](#licenses-and-credits)
 
+## Alpha feedback fixes · 0.45.2
+
+[Release status](vault/evidence/rollout-0452.md) · [Android upgrade and testing](mobile/play/closed-test-feedback.md)
+
+Low removes the pale glow around the mage’s hair and sleeves. The staff and crest still shine. Tablet views skip hidden mountain sections and unnecessary lighting work. The image can sharpen after a slow start. Quick turns and stops during a delayed update use the latest steering input.
+
+### Tablet graphics
+
+On a slower tablet, start with **Low**, **Adaptive resolution** on and **Adaptive priority → Automatic**. After a slow start, give the image a few seconds to sharpen. If turning still feels slow, try **Frame rate** on the same route. Choose **Sharp image** to keep the selected resolution. On faster hardware try **Ultra**. The game adds no 30 fps cap.
+
+Compare the same walk and fight using **Settings → Game diagnostics → Local performance test**. The [one-minute check](vault/guide/frame-time.md#measure-one-minute-on-a-tablet) stays on the device. Read the results before leaving the game or starting another test.
+
 ## Alpha feedback fixes · 0.45.1
 
 [Release checks and availability](vault/evidence/rollout-0451.md) · [Android upgrade instructions](mobile/play/closed-test-feedback.md)

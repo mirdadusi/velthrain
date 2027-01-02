@@ -57,6 +57,8 @@ Keep the same shadow edges, contrast and update timing in the world and portrait
 
 ## Low lighting
 
+On touch devices starting at Low, skip surface lighting work for inactive point lights and fragments outside their reach. Keep the existing light slots, falloff, shadow rules and visible fire, spell and staff illumination. Preserve the standard lighting path on higher presets and desktop. See the [tablet frame budget](../design/renderer-pacing.md#tablet-frame-budget).
+
 Keep a backlit monster's silhouette and clothing distinguishable without a reflection map. Use the existing hemisphere light to follow weather and interiors. Preserve the local mage's dedicated lighting and the full reflection path. See the [material shader](../../src/render/actors/surface-detail.js), [rendered comparison](../../tests/ultra-clarity-browser.mjs) and [evidence](../evidence/clarity.md).
 
 ## Decisions
@@ -72,6 +74,8 @@ When a building crosses the edge of the screen, keep any shadow it casts into vi
 [Shadow target](../../src/render/shadow-target.js) · [Portrait lighting](../../src/render/conversation.js)
 
 ## Verification
+
+[Phase 19 light comparison](../evidence/phase-19.md#isolating-light-cost) · [Landscape guard](../../src/render/landscape-lights.js) · [Material and preset checks](../../tests/graphics-preferences.test.js)
 
 [First light and full-day tests](../../tests/lighting-work.test.js) · [Shadow pass counts](../../tests/lighting-profile.mjs)
 

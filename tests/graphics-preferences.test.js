@@ -1,11 +1,52 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { ShaderChunk, ShaderLib, MeshStandardMaterial, MeshLambertMaterial } from 'three'
+import { guardLandscapeLights } from '../src/render/landscape-lights.js'
 import { adaptiveBuffer, reducedActors, compactActors, sceneryQuality, weatherQuality } from '../src/render/frame-budget.js'
 import { graphicsPreferences } from '../src/client/graphics-settings.js'
 import { frameReport } from '../src/client/frame-report.js'
 import { adaptiveGraphics, renderScale } from '../src/client/mobile-runtime.js'
 
 const mobile = { mobile: true, preset: .75, quality: .75, adaptive: true }
+test('mobile Low skips only zero point light contributions on selected landscape materials', () => {
+  const stock = ShaderChunk.lights_fragment_begin
+  for (const [Material, program] of [[MeshStandardMaterial, ShaderLib.standard], [MeshLambertMaterial, ShaderLib.lambert]]) {
+    for (const settings of [mobile, { ...mobile, mobile: false }, { ...mobile, quality: 2 }]) {
+      const material = new Material()
+      material.onBeforeCompile = shader => { shader.fragmentShader += '\n// original hook' }
+      const key = material.customProgramCacheKey()
+      guardLandscapeLights(material, settings)
+      const shader = { fragmentShader: program.fragmentShader }
+      material.onBeforeCompile(shader)
+      assert.match(shader.fragmentShader, /original hook$/)
+      if (settings === mobile) {
+        assert.notEqual(material.customProgramCacheKey(), key)
+        assert.match(shader.fragmentShader, /if \( pointLight.color != vec3\( 0.0 \) \) \{\s+getPointLightInfo/)
+        assert.equal(shader.fragmentShader.match(/if \( directLight.visible \) RE_Direct/g)?.length, 1)
+        assert.ok(shader.fragmentShader.includes(stock.slice(stock.indexOf('#if ( NUM_SPOT_LIGHTS'))))
+      } else {
+        assert.equal(material.customProgramCacheKey(), key)
+        assert.equal(shader.fragmentShader, program.fragmentShader + '\n// original hook')
+      }
+    }
+  }
+  assert.equal(ShaderChunk.lights_fragment_begin, stock)
+})
+
+test('a slower first window rolls a tablet image trial back and delays the next try', () => {
+  const gfx = { ...mobile, quality: .6 }
+  const pixels = adaptiveBuffer()
+  function run(fps, seconds) {
+    for (let i = 0; i < fps * seconds; i++) pixels.sample(1 / fps, gfx)
+    return pixels.quality(gfx)
+  }
+  assert.equal(run(15, 2), .6)
+  assert.equal(run(23, 8), 2 / 3)
+  assert.equal(run(20, 2), .6)
+  assert.equal(run(23, 14), .6)
+  assert.equal(run(23, 2), 2 / 3)
+})
+
 test('Low weather saves work before sacrificing the image, without affecting desktop defaults', () => {
   const values = { ...mobile }
   for (const [quality, weather, compact] of [[1,'full',false],[.75,'light',false],[.6,'minimal',true]]) {

@@ -375,6 +375,20 @@ export const frameSteps = {
   'it holds 23 frames per second for six seconds'({ buffer, gfx }) {
     for (let i = 0; i < 138; i++) buffer.sample(1 / 23, gfx)
   },
+  'a slow start settles at twenty frames per second for eight seconds'(c) {
+    c.runBuffer = (fps, seconds) => {
+      for (let i = 0; i < fps * seconds; i++) c.buffer.sample(1 / fps, c.gfx)
+      return c.buffer.quality(c.gfx)
+    }
+    assert.equal(c.runBuffer(15, 4), .6)
+    c.settled = c.runBuffer(20, 8)
+  },
+  'try the middle resolution and retreat if the extra pixels slow the tablet'(c) {
+    assert.equal(c.settled, 2 / 3)
+    assert.equal(c.runBuffer(17, 3), .6)
+    assert.equal(c.runBuffer(20, 8), .6)
+    assert.equal(c.runBuffer(60, 16), .75)
+  },
   'keep an intermediate resolution with the emergency scale reserved for heavier load'({ buffer, gfx }) {
     const width = () => Math.floor(1097 * renderScale(buffer.quality(gfx), 1097, 659, 1.75, true))
     assert.equal(width(), 731)

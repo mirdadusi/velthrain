@@ -9,6 +9,7 @@ import { createServer } from 'vite'
 
 const root = resolve(process.argv[2] || '.')
 const label = process.env.ULTRA_CAPTURE
+const edges = process.env.HERO_EDGES === '1'
 const sweep = process.env.CLARITY_SWEEP === '1'
 if (label) {
   assert.match(label, /^[a-z0-9-]+$/)
@@ -34,9 +35,10 @@ let browser
 try {
   await server.listen()
   browser = await chromium.launch(existsSync(chromium.executablePath()) ? {} : { channel: 'chrome' })
-  for (const kind of (sweep ? ['desktop', 'touch', 'compact'] : ['desktop', 'touch'])) {
+  const profiles = sweep ? ['desktop', 'touch', 'compact'] : ['desktop', 'touch']
+  for (const kind of (edges ? ['emergency', 'low'] : profiles)) {
     const mobile = kind !== 'desktop'
-    const compact = kind === 'compact'
+    const compact = edges || kind === 'compact'
     const page = await browser.newPage({
       viewport: compact ? { width: 1097, height: 659 } : { width: 960, height: 540 }, deviceScaleFactor: compact ? 1.75 : 2, isMobile: mobile, hasTouch: mobile,
     })
@@ -48,7 +50,7 @@ try {
       body: '<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;overflow:hidden}canvas{width:100vw;height:100vh}</style><link rel="icon" href="data:,"><canvas id="realm"></canvas><canvas id="labels" hidden></canvas>',
     }))
     await page.goto(server.resolvedUrls.local[0] + 'ultra.html')
-    const result = await page.evaluate(async ({ mobile, capture, compact, sweep }) => {
+    const result = await page.evaluate(async ({ mobile, capture, compact, sweep, edgeScale }) => {
       let seed = 937
       Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
       const { createView, observeImages } = await import('/src/render/view.js')
@@ -61,7 +63,8 @@ try {
         characters: 'auto', scenery: 'auto', weather: 'auto', bufferQuality: 2 / 3,
       })
       const world = createWorld()
-      world.time = 35
+      world.time = edgeScale ? 480 : 35
+      if (edgeScale) settings.bufferQuality = settings.quality = edgeScale
       const hero = join(world, 'me', 'Rune')
       const canvas = document.querySelector('#realm')
       const images = observeImages()
@@ -133,7 +136,26 @@ try {
           sky: compact ? patch(330, 4, 540, 100) : patch(850, 10, 1450, 300),
           png: capture ? canvas.toDataURL('image/png').split(',')[1] : undefined,
         }
-        if (sweep) {
+        if (edgeScale) {
+          // Fixed night pose. Dark hair and the left cuff should not glow.
+          // Keep the intended highlights on the crystal and embroidered seal.
+          function bright(x0, y0, x1, y1, threshold) {
+            let count = 0
+            for (let y = Math.round(y0 * height / 494); y < Math.round(y1 * height / 494); y++)
+              for (let x = Math.round(x0 * width / 822); x < Math.round(x1 * width / 822); x++) {
+                const i = ((height - 1 - y) * width + x) * 4
+                if (Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) > threshold) count++
+              }
+            return count
+          }
+          metrics.silhouette = {
+            // Stop above the warm skin at the ear and neck.
+            hair: bright(318, 198, 343, 215, 80),
+            cuff: bright(280, 243, 302, 281, 100),
+            staff: bright(279, 200, 304, 231, 155),
+            crest: bright(308, 254, 342, 313, 155),
+          }
+        } else if (sweep) {
           const { clock } = await import('/src/core/almanac.js')
           const { climate } = await import('/src/world/climate.js')
           metrics.phases = []
@@ -187,11 +209,20 @@ try {
         sample.dispose()
         view.clearActors()
       }
-    }, { mobile, capture: !!label, compact, sweep })
+    }, { mobile, capture: !!label, compact, sweep, edgeScale: edges ? (kind === 'low' ? .75 : .6) : 0 })
     const { png, ...metrics } = result
     console.log(JSON.stringify({ kind, ...metrics }))
     if (png) writeFileSync('test-results/ultra-' + label + '-' + kind + '.png', Buffer.from(png, 'base64'))
     assert.deepEqual(errors, [])
+    if (edges) {
+      assert.deepEqual([result.width, result.height], kind === 'low' ? [822, 494] : [658, 395])
+      assert.equal(result.error, 0)
+      const { hair, cuff, staff, crest } = result.silhouette
+      assert.ok(hair <= 2 && cuff < 35, kind + ' pale edge on dark hair or cuff')
+      assert.ok(staff >= 4 && crest >= 45, kind + ' lost crystal or school crest')
+      await page.close()
+      continue
+    }
     if (sweep) {
       assert.equal(result.phases.length, 10)
       for (const { location, mage, blends, errors } of result.routes) {

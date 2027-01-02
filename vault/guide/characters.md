@@ -175,6 +175,8 @@ Follow `surface()` into [surface-detail.js](../../src/render/actors/surface-deta
 
 ### A material debugging exercise
 
+If a white contour follows the local mage on mobile Low, compare the [night silhouette](../design/hero-detail.md#low-silhouette) with the same view at a higher preset. The local fill keeps the colour of the underlying material. Check the hair and dark sleeves before changing the cape’s gold piping, staff crystal or crest. Run `HERO_EDGES=1 node tests/ultra-clarity-browser.mjs` for the two small buffers.
+
 Find `crownBand` in [plating.js](../../src/render/actors/plating.js). The metal rim, inset liner and embroidered bands follow one profile. Changing a radius in just one consumer could make polished trim hover over the leather. Inspect the same crown on a human, dark elf and dwarf. Rotate from front to side, then compare the forge light with studio light. A gap that remains in silhouette is geometric. A highlight that travels over an otherwise continuous shape is a lighting response.
 
 ## 5. Turn time into motion

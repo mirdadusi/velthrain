@@ -145,6 +145,22 @@ function loop(gl) {
   }
 }
 
+test('ordinary callback wait and timestamp age exclude menu time and unfinished work', () => {
+  const { p, draw } = loop(null)
+  draw(0)
+  draw(50, 5, 47)
+  p.pause()
+  draw(15000)
+  draw(15040, 5, 15030)
+  p.frame(15090, 15090)
+  p.frame(15140, 15140)
+  const result = p.read()
+  assert.equal(result.after?.count, 3)
+  assert.equal(result.after.mean, 41.7)
+  assert.equal(result.age.p95, 10)
+  assert.equal(result.gpu, null)
+})
+
 test('a late GPU result belongs only to the loop that issued it', () => {
   for (const replace of [false, true]) {
     const { gl, calls } = context()

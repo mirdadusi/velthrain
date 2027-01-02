@@ -372,11 +372,14 @@ const relief = `
   // Broaden that reflection and return a little soft sky light to the
   // camera side of the player's face, shoulders and weapon.
   if (heroFill > .5) {
+    // At Low a single grazing pixel can span several display pixels.
+    // Keep the material-coloured fill without tracing the mage in white.
+    rim = vec3(0.);
     float small = smoothstep(.005,.021,bindWidth);
     float key = max(0.,dot(normal,vec3(-.44,.62,.65)));
     roughnessFactor = max(roughnessFactor, .53*metal*small);
     vec3 fill = diffuseColor.rgb*(.18+.41*key) + (.008+.033*key)*metal;
-    totalEmissiveRadiance += small*(fill + .12*rim)*(1.-.6*occlusion);
+    totalEmissiveRadiance += small*fill*(1.-.6*occlusion);
   }
   #if !defined(USE_ENVMAP) && NUM_HEMI_LIGHTS > 0
     // Replace the broad sky reflection when the device skips the probe.

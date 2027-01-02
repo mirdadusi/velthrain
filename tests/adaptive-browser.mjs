@@ -25,6 +25,19 @@ async function replay(dist, reference) {
     page.on('pageerror', e => errors.push(e.message))
     await page.addInitScript(() => {
       localStorage.setItem('dd.settings', JSON.stringify({ quality: .75, resolution: 100, adaptive: true, priority: 'auto' }))
+      localStorage.setItem('dd.localLandscape', 'true')
+      const labels = window.labelsProbe = { marked: false, redundant: 0 }
+      const context = CanvasRenderingContext2D.prototype
+      for (const op of ['fillRect', 'fillText', 'fill', 'stroke', 'clearRect']) {
+        const paint = context[op]
+        context[op] = function (...args) {
+          if (this.canvas.id === 'labels') {
+            if (op === 'clearRect' && !labels.marked) labels.redundant++
+            labels.marked = op !== 'clearRect'
+          }
+          return paint.apply(this, args)
+        }
+      }
       const frame = window.requestAnimationFrame.bind(window)
       let last = -1
       window.requestAnimationFrame = callback => frame(time => {
@@ -33,7 +46,8 @@ async function replay(dist, reference) {
         if (time !== last) {
           last = time
           run.clock ??= time
-          run.clock += 1000 / (run.step++ < 450 ? 15 : 30)
+          run.clock += 1000 / (run.step < 150 ? 15 : run.step < 450 ? 20.3 : 30)
+          run.step++
         }
         callback(run.clock)
       })
@@ -60,7 +74,7 @@ async function replay(dist, reference) {
         }
         requestAnimationFrame(observe)
       })
-      return { rows, quality: JSON.parse(localStorage.getItem('dd.settings')).quality,
+      return { rows, redundant: window.labelsProbe.redundant, quality: JSON.parse(localStorage.getItem('dd.settings')).quality,
         lost: canvas.getContext('webgl2').isContextLost() }
     })
     console.log(JSON.stringify({ reference, ...samples }))
@@ -69,7 +83,11 @@ async function replay(dist, reference) {
     assert.equal(samples.quality, .75)
     assert.equal(samples.rows[0].width, 822)
     assert.ok(samples.rows.some(row => row.width === 658 && row.step < 450))
-    if (!reference) assert.deepEqual(samples.rows.map(row => row.width), [822, 658, 731, 822])
+    if (!reference) {
+      assert.deepEqual(samples.rows.map(row => row.width), [822, 658, 731, 822])
+      assert.ok(samples.rows[2].step < 450, 'middle image should recover before 30 Hz')
+      assert.equal(samples.redundant, 0)
+    }
   } finally {
     await page?.close()
     http.close()

@@ -76,6 +76,12 @@ A point on the cuff starts in that mesh's local coordinates. Skinning weights bl
 
 The world renderer selects ACES filmic tone mapping at exposure 1.13. The [portrait](../../src/render/conversation.js) uses its own lights and exposure. The main directional shadow map uses a limited orthographic area. Automatic shadows are off below Balanced and range from 1024 × 1024 at Balanced to 2048 × 2048 at Ultra. A manual override can change this. See [the frame budget](frame-time.md) for cadence, device limits and cut handling. Its coverage follows the action. Big coverage spreads the same texels over more metres. A bias helps prevent self-shadow noise. Too much bias makes feet float. A [local occlusion bake](../../src/render/actors/contact-shadow.js) calculates how enclosed each vertex is when constructing the outfit. The shadow map responds separately to the current light direction.
 
+## Tablet drawing
+
+For a missing ridge, trace [panorama preparation](../../src/render/vista.js) and the [mountain draw range](../../src/render/world/escarpment.js). On a coarse pointer the camera selects a contiguous part of the existing mesh. The extra index storage lives with that geometry. Check the seam at north, steep pitches and the edge of the playable world. For a dark patch inspect the [landscape light guard](../../src/render/landscape-lights.js) and compare the same point light on a higher preset. The compiler hook belongs to the material and never changes Three's global shader chunks.
+
+When adding an overlay mark in [the view](../../src/render/view.js), set `labelsDirty` when painting. Test a marked frame followed by two empty frames. The first must erase the mark, and the second must leave the empty canvas alone. See [the tablet checks](../evidence/phase-19.md).
+
 ## Read the scene as a collection of lifetimes
 
 Use [the ownership tables](client-lifetime.md#static-scenery) to trace an individual resource through startup, travel, inspection, a lost connection and the return to the menu.

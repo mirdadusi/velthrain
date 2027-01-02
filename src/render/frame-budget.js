@@ -57,8 +57,7 @@ export function lightBudget(settings) {
     : { fires: 4, missiles: 3 }
 }
 
-// Keep a CSS pixel per label pixel on mobile Low. The text layer gets
-// cleared and composited every frame, even when the 3D buffer is tiny.
+// Keep a CSS pixel per label pixel on mobile Low, independent of the 3D buffer.
 export function labelScale(width, height, dpr, reduced = false) {
   return Math.min(reduced ? 1 : 2, dpr, Math.sqrt(4_000_000 / Math.max(1, width * height)))
 }
@@ -133,10 +132,12 @@ export function adaptiveBuffer() {
   const middle = 2 / 3
   const recovery = recoveryGate()
   let scale = 0.75, elapsed = 0, frames = 0, capped = 0, sinceHitch = Infinity
+  let probeFloor = 0
   function reset() {
     scale = 0.75
     elapsed = frames = capped = 0
     sinceHitch = Infinity
+    probeFloor = 0
     recovery.reset()
   }
   function quality(settings) {
@@ -154,6 +155,7 @@ export function adaptiveBuffer() {
     if (!(delta > 0) || delta > 2) {
       elapsed = frames = capped = 0
       sinceHitch = Infinity
+      probeFloor = 0
       recovery.interrupt()
       return false
     }
@@ -172,22 +174,25 @@ export function adaptiveBuffer() {
     elapsed += delta
     frames++
     if (delta >= 0.031 && delta <= 0.036) capped++
-    if (elapsed < 2) return false
-    const fps = frames / elapsed
+    // Keep a 30-frame 15 Hz window and a 40-frame 20 Hz window intact
+    // despite sub-microsecond rounding of their accumulated durations.
+    if (elapsed < 2 - 1e-6) return false
+    const fps = Math.round(frames / elapsed * 1e6) / 1e6
     const limited = steadyThirty(fps, capped, frames)
     frames = elapsed = capped = 0
-    // Auto gets a middle step for sustained 20–26 fps. A tablet that has
-    // fallen to 0.60 can recover without needing three windows at 44 fps.
-    // Require spare headroom and successive windows before adding pixels.
+    // A slow entry can strand a tablet below the normal recovery rate.
+    // Try the same middle step as a steady start, then reject a costly
+    // probe on the very next complete window. Never increase scene cost.
     let next = scale
     if (scale === 0.75 && fps < 27) next = fps < 20 ? 0.6 : middle
-    else if (scale === middle && fps < 18.5) next = 0.6
+    else if (scale === middle && fps < Math.max(18.5, probeFloor)) next = 0.6
     else {
       const emergency = scale === 0.6
       const target = emergency ? middle : 0.75
-      const windows = fps >= (emergency ? 24 : 36) ? 2 : limited ? 4 : 0
+      const windows = fps >= (emergency ? 24 : 36) ? 2 : limited || (emergency && fps >= 20) ? 4 : 0
       if (recovery.ready(scale, target, scale < target ? windows : 0)) next = target
     }
+    probeFloor = scale === .6 && next === middle && fps < 24 ? fps * .95 : 0
     if (next === scale) return false
     if (next < scale) recovery.drop(scale)
     scale = next

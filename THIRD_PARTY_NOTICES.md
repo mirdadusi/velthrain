@@ -1,4 +1,4 @@
-# Velthrain 0.45.1 · Third-party notices
+# Velthrain 0.45.2 · Third-party notices
 
 The project MIT license covers original Velthrain software. The components below retain their own licenses and copyright notices. Keep these notices with redistributed copies.
 

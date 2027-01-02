@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { height, SITES } from '../world/land.js'
 import { patina } from './patina.js'
 import { groundTiles } from './ground-tiles.js'
+import { guardLandscapeLights } from './landscape-lights.js'
 import { flameAt, fireTime } from './world/fire.js'
 import { requestWildSurfaces, wildsSteps } from './world/wilds.js'
 import { coverRuins, ruinSections } from './world/ruin-sightlines.js'
@@ -244,6 +245,7 @@ function* landscape(scene, sky, warm, settings, camera) {
     `,
         )
   }
+  guardLandscapeLights(ground, settings)
   // Stream tiles on the same global lattice so both sides of each seam share
   // heights, UVs and road weights. Only the local patch reaches the GPU.
   const tiles = new Map()

@@ -9,6 +9,14 @@ status: active
 
 The [movement reports](../evidence/rendering-0375.md) placed long frames inside rendering. They could not isolate a particular driver call or generator. A code review found work that could grow with the number of nearby arrivals in the same frame. The decision below limits that work and keeps combat readable. It covers [DD-050](../requirements/DD-050-displays.md), [DD-054](../requirements/DD-054-streaming.md), [DD-059](../requirements/DD-059-arrival.md) and [DD-071](../requirements/DD-071-hero-detail.md).
 
+## Tablet frame budget
+
+For [DD-050](../requirements/DD-050-displays.md), compare active intervals with 33.3 ms on a constrained tablet and 16.7 ms on a fast screen. Use the existing animation callback at display cadence. No new frame limiter. Keep the 3D scene, image size and text overlay independent. A stable low cadence can warrant a cautious image trial because the preceding drop may have been temporary. Protect the original fast recovery path and back off if the trial loses speed.
+
+Cull only mountain sectors proved outside the side planes of the current view. The distant vertex shader replaces depth, so the usual far plane cannot reject the mountains. Keep the same triangle normals and silhouette. Clear the label surface once after the last mark disappears. In the opt-in local test measure the gap after completed game work separately from callback timestamp age. Neither measurement alone identifies a GPU bottleneck.
+
+For [DD-051](../requirements/DD-051-lights.md), choose the mobile Low light path once on creation. Let Three calculate visibility for active lights. Skip only zero contributions on the ground, rocks and vegetation. Leave actor and cue materials untouched and fall back to the original shader if the expected point-light loop changes.
+
 ## What stays live
 
 An enemy can first arrive in a snapshot halfway through an attack. Its target circle, health bar, bearing, facing, movement, hit feedback, spell socket and selection must be available immediately. The simulation owns the hit, collision and reward. The [view](../../src/render/view.js) only decides which body to draw. It calls the same update path for either body, including a shortened windup for a missed attack event.

@@ -19,13 +19,14 @@ const [, , device, label = String(Date.now())] = process.argv
 const allocationInterval = process.env.VELTHRAIN_SAMPLE_ALLOCATIONS === '1' ? 32768 : 0
 const presets = {
   redmi: { viewport: { width: 1097, height: 659 }, deviceScaleFactor: 1.75, hasTouch: true, isMobile: true, quality: .75 },
+  'tablet-ultra': { viewport: { width: 1097, height: 659 }, deviceScaleFactor: 1.75, hasTouch: true, isMobile: true, quality: 2 },
   // Force the emergency tier for the historical 658 × 395 report. This
   // does not change the preset, adaptive rules or user settings in-game.
   compact: { viewport: { width: 1097, height: 659 }, deviceScaleFactor: 1.75, hasTouch: true, isMobile: true, quality: .6 },
   mac: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, hasTouch: false, isMobile: false, quality: 2 },
 }
 assert.ok(Object.hasOwn(presets, device) && /^[a-zA-Z0-9_-]{1,60}$/.test(label),
-  'Use node tests/render-profile.mjs redmi|compact|mac [label]')
+  'Use node tests/render-profile.mjs redmi|compact|tablet-ultra|mac [label]')
 const { quality, ...viewport } = presets[device]
 const output = join('test-results', 'render-' + device + '-' + label + '.json')
 assert.ok(!existsSync(output), 'Choose a new label to preserve previous results')

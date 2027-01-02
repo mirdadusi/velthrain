@@ -100,6 +100,12 @@ try {
     const summary = await page.innerText('#profileResults')
     assert.match(summary, locale === 'en-US' ? /Scene preparation/ : /Příprava scény/)
     for (const label of (locale === 'en-US'
+      ? ['End of game work to next callback', 'Frame timestamp age at callback']
+      : ['Od konce práce hry do dalšího volání', 'Stáří časové značky snímku při volání'])) {
+      assert.ok(summary.includes(label), label)
+      assert.ok(!activeReport.includes(label))
+    }
+    for (const label of (locale === 'en-US'
       ? ['Frame p99', 'Longest interval', 'Browser timestamp age', 'Camera and world', 'Characters and monsters', 'Effects and labels', 'Scene matrices', 'draw calls', 'textures']
       : ['99. percentil', 'Nejdelší interval', 'Stáří časové značky', 'Kamera a svět', 'Postavy a nestvůry', 'Efekty a popisky', 'Matice scény', 'příkazy', 'textury']))
       assert.ok(summary.includes(label), label)

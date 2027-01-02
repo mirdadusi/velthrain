@@ -137,6 +137,8 @@ function showProfile(find, profile) {
       table.append(name, value)
     }
     row('diagnostic.profileFrame', p.frame)
+    if (p.after) row('diagnostic.profileAfter', p.after)
+    if (p.age) row('diagnostic.profileCallbackAge', p.age)
     row('diagnostic.profileClient', p.client)
     row('diagnostic.profileScene', p.scene)
     if (p.world) {

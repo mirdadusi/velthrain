@@ -9,7 +9,7 @@ status: active
 
 Ask the tester to open **Settings → Game diagnostics** during the affected session. In Czech the path is **Nastavení → Diagnostika hry**. The report is available to solo and online players. **How to play** also offers diagnostics from the menu, where there are no active-play samples. The tester can inspect the complete data, copy a snapshot or close the panel. Where submissions are enabled the tester can choose a problem category, check the one-time consent box and press **Send to developer**. Changing the category clears consent. Keep the receipt code if follow-up or early deletion is needed.
 
-The [one-minute local test](frame-time.md#read-the-longest-interval) has a separate clock. Its longest interval, prior work, WebGL time, browser timestamp age and matched GPU value stay on the device. They do not appear in the report. Refer to the same run and measurement method when comparing numbers. The reporting clock can differ from actual callback entry, particularly after a delay.
+The [one-minute local test](frame-time.md#read-the-longest-interval) has a separate clock. Its longest interval, prior work, WebGL time, browser timestamp age and matched GPU value stay on the device. [Phase 19](../evidence/phase-19.md) also keeps the average and p95 of the wait after game work and of timestamp age local. Compare these with the frame interval before attributing a pause to the network. They do not appear in the report. Refer to the same run and measurement method when comparing numbers. The reporting clock can differ from actual callback entry, particularly after a delay.
 
 ## What is in memory
 

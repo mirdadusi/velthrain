@@ -274,6 +274,7 @@ export async function createView(canvas, labels, settings, report, spawnHint) {
     cz = 0,
     cy = 0.1
   const ctx = labels.getContext('2d')
+  let labelsDirty = false
   const actors = new Map(),
     loot = new Map(),
     shots = new Map(),
@@ -335,6 +336,7 @@ export async function createView(canvas, labels, settings, report, spawnHint) {
     ) {
       labels.width = innerWidth * textScale
       labels.height = innerHeight * textScale
+      labelsDirty = false
       ctx.setTransform(textScale, 0, 0, textScale, 0, 0)
     }
   }
@@ -388,6 +390,7 @@ export async function createView(canvas, labels, settings, report, spawnHint) {
   }
   function text(str, x, y, color, size = 14) {
     if (!Number.isFinite(x + y)) return
+    labelsDirty = true
     ctx.font = '600 ' + size + 'px "Alegreya Sans", sans-serif'
     ctx.textAlign = 'center'
     ctx.fillStyle = color
@@ -430,6 +433,7 @@ export async function createView(canvas, labels, settings, report, spawnHint) {
       aimPos.copy(marker.root.position).y += 2.77
       const [x, y] = project(aimPos)
       plates.push({ x, y, half: 16 })
+      labelsDirty = true
       ctx.save()
       ctx.shadowColor = '#080c11'
       ctx.shadowBlur = 6
@@ -1236,6 +1240,7 @@ export async function createView(canvas, labels, settings, report, spawnHint) {
       // Show the bearing of a pursuing enemy, including threats behind you.
       const angle = Math.atan2(p.x - cx, cz - p.z) - rig.yaw
       const radius = Math.min(innerWidth, innerHeight) * 0.292
+      labelsDirty = true
       ctx.save()
       ctx.translate(innerWidth * 0.5 + radius * sin(angle), innerHeight * 0.5 - radius * cos(angle))
       ctx.rotate(angle)
@@ -1281,6 +1286,7 @@ export async function createView(canvas, labels, settings, report, spawnHint) {
     if (sx < -w / 2 - 2 || sx > innerWidth + w / 2 + 2 || sy < -5 || sy > innerHeight + 7) return
     const calm = p.peaceful && !p.aggro
     if (p.aggro || p.hp < p.maxHp || aimed || calm || (accent && (!cinematic || clearShot({ x: cx, z: cz }, p)))) {
+      labelsDirty = true
       ctx.fillStyle = '#080604e6'
       ctx.fillRect(sx - w / 2 - 2, sy - 2, w + 4, 7)
       ctx.fillStyle = p.frozen ? '#65dcff' : calm ? '#ffd16b' : '#d34234'
@@ -1482,7 +1488,12 @@ export async function createView(canvas, labels, settings, report, spawnHint) {
     if (loading) yield* wildlife.prepare(hero, world, wildlifeRoom)
     wildlife(hero, world, t, wildlifeRoom, air)
     plates.length = companions.length = 0
-    ctx.clearRect(0, 0, innerWidth, innerHeight)
+    // A clear alone can invalidate a full tablet-sized compositing layer.
+    // Erase the previous marks once, including the first empty frame.
+    if (labelsDirty) {
+      ctx.clearRect(0, 0, innerWidth, innerHeight)
+      labelsDirty = false
+    }
     const localName = (point, rise, color) =>
       nameplate(point.name, ...project(at(point.x, point.z, rise)), color, 15)
     // Call inactive renderers too, so that a departure always hides their roots.
@@ -1734,7 +1745,10 @@ export async function createView(canvas, labels, settings, report, spawnHint) {
       dustPos.addUpdateRange(0, count * 3)
       dustPos.needsUpdate = true
     }
-    if (entranceShot) titleCard(ctx, floor, lord, innerWidth, innerHeight)
+    if (entranceShot) {
+      labelsDirty = true
+      titleCard(ctx, floor, lord, innerWidth, innerHeight)
+    }
   }
   function render(world, me, dt, events, hover, network = false, pose, preview, sample) {
     localPose = pose

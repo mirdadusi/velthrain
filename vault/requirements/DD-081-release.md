@@ -12,6 +12,8 @@ An operator needs to trace a candidate from source to the built browser files an
 
 For the [0.45.1 Alpha patch](../design/release-checks.md#alpha-patch-0451), identify the published 0.45.0 source and exercise the browser and host rollback path with that exact baseline. Confirm the Android upload certificate against 4500. Keep the existing closed Alpha audience and record publishing review separately from availability.
 
+For the [0.45.2 Alpha patch](../design/release-checks.md#alpha-patch-0452), rehearse upgrade and rollback from the exact published 0.45.1 source. Verify [the Low silhouette](DD-071-hero-detail.md#verification), tablet quality recovery and steering. Check Android code 4502 against the 4501 signing certificate. Preserve the existing Alpha audience and record each channel independently in [the release record](../evidence/rollout-0452.md).
+
 ## Acceptance criteria
 
 The [editable archive](../design/release-checks.md#local-045-rehearsal) must include the offline Blender launcher, workspace guidance and both reviewed workflow definitions. Check local Vaultbench links in the staged tree before creating the archive. Fail packaging on broken references without replacing the last good ZIP.

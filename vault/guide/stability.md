@@ -7,6 +7,10 @@ status: active
 
 # Architecture and stability · 0.45.0
 
+## Tablet rendering in Phase 19
+
+The [view](renderer.md#tablet-drawing) owns the visible mountain range, label clearing and landscape materials. [Automatic resolution](../design/adaptive-recovery.md) changes the local buffer only. The optional [timing distributions](frame-time.md#measure-one-minute-on-a-tablet) expire with the session. See [verification and rollback](../evidence/phase-19.md). No new network messages, account fields or persistent device profiles.
+
 ## Trace a standing pause
 
 Use the [standing comparison](frame-time.md#standing-in-chrome) to separate browser cadence, callback work and driver calls. The view owns [twelve static terrain samples](client-lifetime.md#camera-ground). The HUD checks the actual elements before changing visibility or actions. If the host also slows, compare elapsed time, thread CPU and context switches with the [local suite](../design/architecture.md#testing-beside-the-preview) stopped. A new camera or game session takes no scheduling state from a previous one.
@@ -228,7 +232,7 @@ The [Phase 5 workshop](../design/blender-workshop.md) owns private snapshots, gu
 
 [Direct edits](../design/direct-art.md) use a separate [source record](../../src/render/art-edits.json) and [renderer helpers](../../src/render/authored.js). The build validates the source and strips inactive features. Active geometry corrections happen at construction. Active wrist curves use a bounded lookup at recovery. Material expressions join existing programs. See the [cost comparison](../evidence/direct-art.md) and [rollback](direct-art.md#export-and-review).
 
-The [source audit](../../tools/code-atlas.mjs) found 517 source entries in this revision. The browser reaches 482 and the host reaches 141, including 110 shared by both. The simulation reaches 105. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
+The [source audit](../../tools/code-atlas.mjs) found 518 source entries in this revision. The browser reaches 483 and the host reaches 141, including 110 shared by both. The simulation reaches 105. Four additional operator entry points run independently. There were no unreachable source entries or import cycles. These counts describe the source graph. They do not measure installed bytes, loaded chunks or per-frame CPU. Literal dynamic imports and worker URLs can be followed. A generated path, native bridge, shader include or server message needs a separate runtime check.
 
 Run `node tools/code-atlas.mjs --audit` and then `node tools/code-atlas.mjs src/server/progress-commit.js` to find consumers before editing. The [boundary examples](../../tests/dhoram-steps.js) check that browser modules cannot import server code, rules cannot import a rendering adapter and server rooms cannot pull in the browser. The [Vaultbench workflow](../workflow.md) links an observable requirement, failing example, design decision, code and regression. Update this guide and the owning table whenever a resource, trust boundary, schema or lifetime changes.
 

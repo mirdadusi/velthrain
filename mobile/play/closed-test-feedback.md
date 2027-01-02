@@ -1,5 +1,13 @@
 # Velthrain Android closed test
 
+## 2 January 2027 · Tablet graphics and steering fixes 0.45.2
+
+[Release record](../../vault/evidence/rollout-0452.md) · [Google Play](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain)
+
+**English** · Stay in Alpha and update in place when offered. Keep app data. Reopen online and compare Game and Client Android in Settings. After both updates they should read 0.45.2. Try Low with Automatic, turn in a crowd, release the stick and check the outline of your mage in daylight and at night. Check the crest and staff. Compare a cold start with a second run after twenty minutes. Sharing a report is optional.
+
+**Česky** · Zůstaňte v testu Alpha a aktualizujte hru, až se aktualizace nabídne. Nemažte data aplikace. Spusťte hru online a porovnejte v nastavení verzi hry a klienta Android. Po obou aktualizacích má být u obou 0.45.2. Vyzkoušejte nízkou kvalitu s automatickým nastavením, otočte se v davu, pusťte páčku a zkontrolujte obrys postavy ve dne i v noci. Podívejte se také na znak a hůl. Porovnejte první spuštění s dalším pokusem po dvaceti minutách hraní. Odeslání hlášení je dobrovolné.
+
 ## 2 January 2027 · Alpha feedback patch 0.45.1
 
 [Release record](../../vault/evidence/rollout-0451.md) · [Google Play](https://play.google.com/store/apps/details?id=tech.inspaired.velthrain)

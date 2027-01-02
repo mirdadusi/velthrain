@@ -14,6 +14,8 @@ On mobile Low, the player should recognize their mage, staff and school crest wh
 
 ## Acceptance criteria
 
+On mobile Low, including the emergency buffer, keep dark hair and sleeves free of a pale artificial outline against the night sky. Keep the camera-facing fill, metal highlights, embroidered trim, glowing crest, staff crystal and hit feedback. Keep portraits, companions and higher detail lighting unchanged. See [the silhouette check](../design/hero-detail.md#low-silhouette).
+
 ```gherkin
 Scenario: A closer starting view on a tablet
   Given a Low tablet rendering the world at 658 by 395
@@ -46,6 +48,8 @@ Scenario: A Hadrun encounter interrupts background preparation
 [Frame budget](../../src/render/frame-budget.js) · [Camera and hero selection](../../src/render/view.js) · [Outfit](../../src/render/actors/actors.js) · [Cloth sampling](../../src/render/actors/patch-index.js) · [Light return](../../src/render/actors/surface-detail.js)
 
 ## Verification
+
+[Low silhouette measurements](../evidence/phase-19.md#white-outline-on-the-local-mage) · [Rendered regression check](../../tests/ultra-clarity-browser.mjs)
 
 [Interrupted build steps](../../tests/rig-work-steps.js) · [Rig comparison](../../tests/rig-profile.mjs)
 
